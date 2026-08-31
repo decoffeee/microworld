@@ -136,11 +136,11 @@ is `APP_TAGLINE`, passed as `brand.tagline`, which the shell prints after
 `brand.title` in the footer band: **MOJITO · INTELLIGENT MARKETING DONE RIGHT**.
 Passing a tagline is also what stops the band repeating the masthead.
 
-**The whole column shares one left edge.** In the split, `AuthShell` pins its
-content `Container` to `mx={0}` and gives the footer `px="xl"`, so the lockup,
-the form and the footer band all start at the same gutter. Centred, the
-container's auto margins would have indented the form away from the lockup by
-half the column's slack — 18px at 1440, 114px at 1920.
+**The whole column shares one measure.** In the split, `AuthShell` wraps the
+lockup, the act and the footer band in the same `Container`, so all three start
+on the same left edge — while keeping that container's auto margins, so the
+column's content stays horizontally centred in its 40% rather than pressed
+against the seam.
 
 ## Common edit targets
 

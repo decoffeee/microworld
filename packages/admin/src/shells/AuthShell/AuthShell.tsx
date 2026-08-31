@@ -147,6 +147,19 @@ export function AuthShell({
   const align = isSplit ? "flex-start" : "center";
   const textAlign = isSplit ? "left" : "center";
 
+  /*
+    The measure every band is set to in the split — one object, spread three
+    times, so the lockup, the act and the footer cannot end up on different left
+    edges.
+
+    Note what this is *not* doing: it does not pin the container left. `Container`
+    keeps its auto margins, so the column's content stays optically centred in
+    its 40% and keeps a real gutter on both sides. Aligning the three bands by
+    dragging them all out to the page edge instead would technically line them up
+    while leaving the form crammed against the seam.
+  */
+  const bandProps = { px: contentPadding, size: "xs" as const, w: "100%" };
+
   const column = (
     <Stack
       bg={PAGE_SURFACE}
@@ -171,17 +184,20 @@ export function AuthShell({
       <Box
         component="header"
         h={isSplit ? HEADER_BAND : undefined}
-        p="xl"
+        p={isSplit ? undefined : "xl"}
+        py={isSplit ? "xl" : undefined}
         style={isSplit ? { alignItems: "center", display: "flex" } : undefined}
       >
         {isSplit ? (
-          <Group align="center" gap="sm" wrap="nowrap">
-            {brand.mark}
+          <Container {...bandProps}>
+            <Group align="center" gap="sm" wrap="nowrap">
+              {brand.mark}
 
-            <Text fw={700} lh={1.35} size="xs" tt="uppercase">
-              {brand.masthead}
-            </Text>
-          </Group>
+              <Text fw={700} lh={1.35} size="xs" tt="uppercase">
+                {brand.masthead}
+              </Text>
+            </Group>
+          </Container>
         ) : (
           <Stack align="center" gap="xs">
             {brand.mark}
@@ -220,19 +236,7 @@ export function AuthShell({
           container, where the padding is the only thing keeping the fields off the
           screen edge.
         */}
-        {/* `mx={0}` in the split. `Container` centres itself in its parent, which
-            is right in a full-width column and wrong beside a seam: it would
-            indent the form away from the lockup above it by half the column's
-            slack — 18px at 1440, 114px at 1920 — so the two would visibly fail
-            to share a left edge. Pinned to 0, the container's own `px` becomes
-            the column's single left gutter, the same `xl` the header and footer
-            use. */}
-        <Container
-          mx={isSplit ? 0 : undefined}
-          px={contentPadding}
-          size="xs"
-          w="100%"
-        >
+        <Container {...bandProps}>
           <Stack gap="xl">
             <Stack gap="xs">
               {/*
@@ -307,22 +311,33 @@ export function AuthShell({
 
       {/* The masthead a second time, at the foot. Not decoration: the header scrolls
           away on a short viewport, and whose system this is should survive that. */}
-      {/* `px="xl"` in the split so the band starts on the same left edge as the
-          lockup and the form above it; centred, the row is centred and the
-          gutter is not load-bearing, so it keeps the tighter `lg`. */}
-      <Box component="footer" px={isSplit ? "xl" : "lg"} py="lg">
-        <Group gap="md" justify={align} wrap="wrap">
-          <Text fw={700} size="xs" tt="uppercase">
-            {brand.title}
-          </Text>
+      <Box component="footer" px={isSplit ? 0 : "lg"} py="lg">
+        {isSplit ? (
+          <Container {...bandProps}>
+            <Group gap="md" justify={align} wrap="wrap">
+              <Text fw={700} size="xs" tt="uppercase">
+                {brand.title}
+              </Text>
 
-          {/* The tagline when there is one, the masthead when there is not.
-              Repeating the masthead here is right when it names an authority
-              worth restating, and wrong when it is the product name again. */}
-          <Text c="dimmed" size="xs" tt="uppercase">
-            {brand.tagline ?? brand.masthead}
-          </Text>
-        </Group>
+              {/* The tagline when there is one, the masthead when there is not.
+                  Repeating the masthead here is right when it names an authority
+                  worth restating, and wrong when it is the product name again. */}
+              <Text c="dimmed" size="xs" tt="uppercase">
+                {brand.tagline ?? brand.masthead}
+              </Text>
+            </Group>
+          </Container>
+        ) : (
+          <Group gap="md" justify={align} wrap="wrap">
+            <Text fw={700} size="xs" tt="uppercase">
+              {brand.title}
+            </Text>
+
+            <Text c="dimmed" size="xs" tt="uppercase">
+              {brand.tagline ?? brand.masthead}
+            </Text>
+          </Group>
+        )}
       </Box>
     </Stack>
   );

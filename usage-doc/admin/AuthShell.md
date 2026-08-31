@@ -154,11 +154,11 @@ ragged edges and nothing for the eye to return to, so against a hard vertical se
 everything goes flush left. The header lockup follows, laying the mark and the
 masthead side by side instead of stacked.
 
-**The split shares one left edge.** The header lockup, the content container and
-the footer band all start at the same gutter. Without `aside` the container keeps
-its auto margins and centres itself, which is right in a full-width column; with
-`aside` it is pinned left, because otherwise the form would be indented away from
-the lockup above it by half the column's slack — 18px at 1440, 114px at 1920.
+**The split sets all three bands to one measure.** The lockup, the content and
+the footer are each wrapped in the same `Container`, so they share a left edge —
+and that container keeps its auto margins, so the column's content stays
+horizontally centred in its 40% with a gutter on both sides rather than being
+pushed against the seam.
 
 **The split starts at the top.** Without `aside` the content is centred in the
 viewport; with it, the content starts at the top of the column instead, so its
