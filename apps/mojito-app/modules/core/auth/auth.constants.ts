@@ -1,4 +1,4 @@
-import type { AuthProvider, AuthSlide } from "./auth.types";
+import type { AuthProvider } from "./auth.types";
 
 /**
  * The only thing a failed sign-in ever says.
@@ -83,34 +83,20 @@ export const PROVIDER_LABELS: Record<AuthProvider, string> = {
 };
 
 /**
- * The brand panel's rotating copy.
+ * What the panel says Mojito is.
  *
- * **This is product voice, not interface copy**, and it is the only text in the
- * module that is neither a label, an error, nor a legal notice. It lives here so
- * there is exactly one file to open when the product's positioning changes.
+ * **This is product voice, not interface copy** — the only text in the module
+ * that is neither a label, an error, nor a legal notice. It lives here so there
+ * is exactly one file to open when the positioning changes.
  *
- * Every line is deliberately about how the console *behaves* rather than what it
- * ships. A door is the wrong place to promise a feature list — the person
- * reading it is thirty seconds from finding out whether the promise held, and
- * this app is two screens today. Nothing here can be falsified by opening it.
+ * One statement, held still. It replaced three lines that rotated on a timer:
+ * rotating copy asks somebody to wait to find out what a product is, and a door
+ * is not a billboard.
  */
-export const AUTH_SLIDES: AuthSlide[] = [
-  {
-    body: "Everything your team administers, behind a single sign-in.",
-    title: "One door, one console.",
-  },
-  {
-    body: "Built to stay legible on the day something is on fire.",
-    title: "Calm under pressure.",
-  },
-  {
-    body: "Plain words for every state. No colour left to carry a meaning on its own.",
-    title: "Says what it means.",
-  },
-];
+export const PANEL_HEADING = "Intelligent marketing, in one console.";
 
-/** How long a slide holds before the panel advances, in milliseconds. */
-export const SLIDE_INTERVAL_MS = 7000;
+export const PANEL_BODY =
+  "Mojito brings your audiences, campaigns and spend into a single view — then surfaces what changed, what it cost, and what to do about it next.";
 
 /**
  * Where the terms and the privacy notice live.

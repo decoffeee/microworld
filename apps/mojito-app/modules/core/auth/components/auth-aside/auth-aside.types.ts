@@ -1,9 +1,6 @@
-import type { AuthSlide } from "../../auth.types";
-
 export interface AuthAsideProps {
-  /**
-   * The rotating copy. One slide renders static with no dots; the panel does not
-   * pretend to rotate through a single item.
-   */
-  slides: AuthSlide[];
+  /** The one line that says what the product is. */
+  heading: string;
+  /** Two or three lines saying what it does. */
+  body: string;
 }

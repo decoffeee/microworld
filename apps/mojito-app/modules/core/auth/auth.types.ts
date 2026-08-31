@@ -46,9 +46,3 @@ export interface SignInResult {
  * button.
  */
 export type AuthProvider = "google" | "apple";
-
-/** One panel of the brand aside's rotating copy. */
-export interface AuthSlide {
-  title: string;
-  body: string;
-}

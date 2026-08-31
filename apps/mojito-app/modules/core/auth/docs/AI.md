@@ -41,6 +41,17 @@ page change shape.
 `md`, and nothing repeats it. It is brand atmosphere; the mark, masthead,
 heading, form, and footer all live in the column that always renders.
 
+The panel holds a product statement (`PANEL_HEADING` / `PANEL_BODY`) over a
+brand specimen grid — lockups, the ramp, a type sample, the accent set. **The
+grid is drawn, not an image.** The reference for it was another company's
+identity sheet with their wordmark in it, so the visual language was rebuilt from
+this app's own tokens instead: nothing to license, nothing to load, and the
+specimen cannot drift from the design system because it _is_ the design system.
+
+The panel used to crossfade three lines on a timer. That is gone, along with its
+interval, reduced-motion branch, hover/focus flags and dot controls. Nothing in
+the panel moves now.
+
 ## Entry files
 
 - `pages/sign-in/sign-in.tsx` — owns the `FormWrapper`, the provider handler,
@@ -54,7 +65,7 @@ heading, form, and footer all live in the column that always renders.
 
 | File                                 | Holds                                                                                                       |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `auth.types.ts`                      | `SessionUser`, `SignInValues`, `ForgotPasswordValues`, `SignInResult`, `AuthProvider`, `AuthSlide`          |
+| `auth.types.ts`                      | `SessionUser`, `SignInValues`, `ForgotPasswordValues`, `SignInResult`, `AuthProvider`                       |
 | `auth.constants.ts`                  | Refusals, brand strings, route paths, providers, panel copy, legal hrefs                                    |
 | `auth.storage.ts`                    | The "Remember me" seam — the **username** only, never a session                                             |
 | `auth.schema.ts`                     | `signInSchema`, `forgotPasswordSchema` — Zod, **presence only**                                             |
@@ -62,7 +73,8 @@ heading, form, and footer all live in the column that always renders.
 | `auth.fixtures.ts`                   | The stand-in server + the demo credential. **Delete on go-live.**                                           |
 | `auth.hooks.ts`                      | `useSignIn`, `useSignInWithProvider`, `useRequestPasswordReset`, `useSessionUser`, `useSignOut`, `authKeys` |
 | `components/auth-frame/`             | `AuthShell` + Mojito's mark, masthead, product name, and the panel                                          |
-| `components/auth-aside/`             | The 60% brand panel — three crossfading lines, and the rotation hook                                        |
+| `components/identity-grid/`          | The brand specimen the panel shows — decorative, `aria-hidden`                                              |
+| `components/auth-aside/`             | The 60% brand panel — the product statement, and the specimen grid                                          |
 | `components/provider-buttons/`       | Google + Apple, with the per-provider pending state                                                         |
 | `components/sign-in-fields/`         | Providers, divider, the two icon-only fields, the remember/reset row, the submit                            |
 | `components/forgot-password-fields/` | The one field and its button                                                                                |
@@ -112,7 +124,7 @@ the column reads **MOJITO · INTELLIGENT MARKETING DONE RIGHT**. It used to read
 | Change the door's branding      | `auth.constants.ts` + `components/auth-frame`                                   |
 | Change the heading or tagline   | `APP_GREETING` / `SIGN_IN_HEADING` / `APP_MASTHEAD` in `auth.constants.ts`      |
 | Change what "Remember me" keeps | `auth.storage.ts` — read the docblock before widening it                        |
-| Change the panel's copy         | `AUTH_SLIDES` in `auth.constants.ts`                                            |
+| Change the panel's copy         | `PANEL_HEADING` / `PANEL_BODY` in `auth.constants.ts`                           |
 | Change the logo                 | `@/components/mojito-mark` — hits the navbar too                                |
 | Add or remove a provider        | `AuthProvider` in `auth.types.ts`, then follow the type errors                  |
 | Change a field or its copy      | the matching `components/*-fields` file                                         |

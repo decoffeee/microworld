@@ -5,7 +5,12 @@ import { Box } from "@peppermint/ui";
 
 import { MojitoMark } from "@/components";
 
-import { APP_MASTHEAD, APP_NAME, AUTH_SLIDES } from "../../auth.constants";
+import {
+  APP_MASTHEAD,
+  APP_NAME,
+  PANEL_BODY,
+  PANEL_HEADING,
+} from "../../auth.constants";
 import { AuthAside } from "../auth-aside";
 import type { AuthFrameProps } from "./auth-frame.types";
 
@@ -38,7 +43,7 @@ export function AuthFrame({
 }: AuthFrameProps) {
   return (
     <AuthShell
-      aside={<AuthAside slides={AUTH_SLIDES} />}
+      aside={<AuthAside body={PANEL_BODY} heading={PANEL_HEADING} />}
       brand={{
         /* The mark draws in `currentColor`, so the accent is set on the wrapper
            rather than baked into the glyph — the same value the heading's second
