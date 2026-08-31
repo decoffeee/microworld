@@ -1,25 +1,40 @@
 /*
-  The lockup breathes while the app decides what to show.
+  The lockup fades all the way in and all the way out while the app decides what
+  to show.
 
   Opacity only — no transform, no movement. A full-screen element that scales or
   slides is the most attention-grabbing thing on a page whose entire purpose is
   to be uneventful, and this one can appear for a single frame on a fast
   connection. A fade is legible as "working" without being an event.
 
-  1400ms is deliberately slower than a spinner. A spinner says "this is taking a
-  moment"; this says "the app is starting". Anything quicker reads as a stutter.
+  It starts at 0, so the first cycle doubles as the entrance: the mark fades up
+  rather than snapping onto the screen the moment the gate renders.
+
+  The two middle stops are a hold, not a pause for its own sake. Without them the
+  lockup would be at full strength for exactly one instant per cycle and the
+  product name would never be still long enough to read — which on a screen whose
+  only content is the product name is the whole job.
+
+  2000ms, slower again than the pulse it replaced. A cycle that reaches zero has
+  twice as far to travel as one that dips to 40%, and at the old duration the
+  return would read as a flicker rather than a breath.
 */
 .lockup {
-  animation: brand-splash-breathe 1400ms ease-in-out infinite;
+  animation: brand-splash-fade 2000ms ease-in-out infinite;
 }
 
-@keyframes brand-splash-breathe {
-  0%,
-  100% {
+@keyframes brand-splash-fade {
+  0% {
+    opacity: 0;
+  }
+  40% {
     opacity: 1;
   }
-  50% {
-    opacity: 0.4;
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -28,8 +43,10 @@
   no hook, no client boundary of its own, and no first-frame flash of animation
   before JavaScript has had a chance to say otherwise.
 
-  Stopped, not slowed. The word is still on screen and the screen-reader status
-  still announces; the animation was never what carried the meaning.
+  Stopped, not slowed — and stopped at full opacity, because the element's own
+  `opacity` is 1 and removing the animation is what reveals it. A reduced-motion
+  reader gets the lockup, steady; the screen-reader status still announces. The
+  animation was never what carried the meaning.
 */
 @media (prefers-reduced-motion: reduce) {
   .lockup {

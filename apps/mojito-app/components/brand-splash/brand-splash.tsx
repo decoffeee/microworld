@@ -12,8 +12,8 @@ const MARK_SIZE = 44;
 /**
  * The screen the admin shows before it can show anything.
  *
- * The product name, centred, breathing. Nothing else: no spinner, no percentage,
- * no "please wait". Whatever is happening behind this — a session check, a
+ * The product name, centred, fading in and out. Nothing else: no spinner, no
+ * percentage, no "please wait". Whatever is happening behind this — a session check, a
  * redirect, a route resolving — resolves in well under a second on the common
  * path, and a screen that explains itself is a screen that draws attention to a
  * wait nobody would otherwise have noticed.
