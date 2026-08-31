@@ -34,6 +34,17 @@ const PANEL_PADDING = "calc(var(--mantine-spacing-xl) * 2)";
 const PANEL_MEASURE = rem(560);
 
 /**
+ * The product statement's size.
+ *
+ * Smaller than the form's `h1` next to it (32px), and deliberately so. The two
+ * headings are the only large type on the page and they sit either side of a
+ * hard vertical seam, so at equal size they compete for the same glance — and
+ * the one that must win is the one above the thing you came here to do. This is
+ * the wall; it should be read second.
+ */
+const STATEMENT_SIZE = rem(28);
+
+/**
  * The brand panel beside the form: what this is, then what it looks like.
  *
  * **Nothing here is load-bearing.** `AuthShell` drops this entire node below the
@@ -71,30 +82,53 @@ export function AuthAside({ body, heading }: AuthAsideProps) {
       bg={PANEL_SURFACE}
       h="100%"
       p={PANEL_PADDING}
-      style={{
-        alignItems: "flex-start",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        overflow: "hidden",
-      }}
+      style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
     >
-      {/* The copy leads and the specimen follows. Somebody reading across the
-          seam meets the sentence before the decoration, which is the order those
-          two things deserve. */}
-      <Stack gap="xl" maw={PANEL_MEASURE} w="100%">
-        <Stack gap="sm">
-          <Text c="var(--mantine-color-white)" fw={700} fz={rem(34)} lh={1.15}>
-            {heading}
-          </Text>
+      {/* The statement is pinned to the top of the panel rather than centred
+          with everything else. It is the first thing to read on this side of the
+          seam, and a sentence floating in the vertical middle reads as a caption
+          for whatever sits above it — here, nothing. */}
+      <Stack
+        gap="sm"
+        maw={PANEL_MEASURE}
+        // The copy never yields. On a viewport too short for both, the grid is
+        // what gives — clipping a sentence to protect decoration would be the
+        // wrong way round, and the parent's `overflow: hidden` makes that a real
+        // possibility rather than a theoretical one.
+        style={{ flexShrink: 0 }}
+        w="100%"
+      >
+        <Text
+          c="var(--mantine-color-white)"
+          fw={700}
+          fz={STATEMENT_SIZE}
+          lh={1.2}
+        >
+          {heading}
+        </Text>
 
-          <Text c="var(--mantine-color-gray-5)" lh={1.55} size="sm">
-            {body}
-          </Text>
-        </Stack>
-
-        <IdentityGrid />
+        <Text c="var(--mantine-color-gray-5)" lh={1.55} size="sm">
+          {body}
+        </Text>
       </Stack>
+
+      {/* The specimen takes whatever is left and centres itself in it. `flex: 1`
+          with `minHeight: 0` rather than a margin: on a tall viewport it floats
+          in the middle of the remaining space, and on a short one it gives that
+          space back instead of pushing the grid off the bottom edge. */}
+      <Box
+        style={{
+          alignItems: "center",
+          display: "flex",
+          flex: 1,
+          minHeight: 0,
+          width: "100%",
+        }}
+      >
+        <Box maw={PANEL_MEASURE} w="100%">
+          <IdentityGrid />
+        </Box>
+      </Box>
     </Box>
   );
 }
