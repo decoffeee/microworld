@@ -5,15 +5,25 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AdminShell } from "@peppermint/admin";
-import { Center, Loader, Text } from "@peppermint/ui";
-import { SignOutIcon, SparkleIcon } from "@peppermint/ui/icons";
+import { Box, Center, Loader, Text } from "@peppermint/ui";
+import { SignOutIcon } from "@peppermint/ui/icons";
 
+import { MojitoMark } from "@/components";
 import { useSessionUser, useSignOut } from "@/modules/core/auth";
 import { useAuthStore } from "@/stores/authStore";
 
 import { useAdminBreadcrumbs } from "./admin-layout.hooks";
 import { ADMIN_NAVIGATION } from "./admin-layout.navigation";
 import type { LayoutAdminProps } from "./admin-layout.types";
+
+/**
+ * The mark in the navbar, at the size the shell's chrome icons run.
+ *
+ * 18, not the door's 28: this one sits in a row of navigation glyphs and has to
+ * be a peer of them. On the door it is the first thing on the page and has
+ * nothing to be a peer of.
+ */
+const BRAND_MARK_SIZE = 18;
 
 /**
  * The admin chrome, and its authentication gate.
@@ -68,24 +78,26 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
           {/* The mark carries the brand colour, not the row behind it — a
               filled bar is a block of colour that means nothing, where a
               coloured logo is the one place brand colour is the message.
-              `weight` is set explicitly because the shell's chrome context
-              renders every other icon bold. */}
-          <SparkleIcon
-            color="var(--mantine-primary-color-filled)"
-            size={18}
-            weight="fill"
-          />
+              The colour sits on the wrapper because the mark draws in
+              `currentColor`; `lineHeight: 0` keeps the row centred on the
+              glyph rather than on a text baseline the svg does not have. */}
+          <Box
+            c="var(--mantine-primary-color-filled)"
+            style={{ lineHeight: 0 }}
+          >
+            <MojitoMark size={BRAND_MARK_SIZE} />
+          </Box>
           <Text fw={700} size="xs">
             Mojito
           </Text>
         </>
       }
+      // Collapsed, the mark is alone — the word beside it is what the rail just
+      // took away — so here it carries the name instead of hiding from it.
       brandCollapsed={
-        <SparkleIcon
-          color="var(--mantine-primary-color-filled)"
-          size={18}
-          weight="fill"
-        />
+        <Box c="var(--mantine-primary-color-filled)" style={{ lineHeight: 0 }}>
+          <MojitoMark size={BRAND_MARK_SIZE} title="Mojito" />
+        </Box>
       }
       breadcrumbs={breadcrumbs}
       linkComponent={Link}
