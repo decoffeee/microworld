@@ -1,6 +1,16 @@
 ---
 name: form-builder
-description: Triggers automatically whenever a form or form-like input surface is being built or edited in the Peppermint monorepo. Produces forms that are highly fillable, correct, accessible, and designed around real human use cases — not just functional, but genuinely effortless to complete. Uses only Mantine controls exposed through `@peppermint/ui`, wired through the `@peppermint/admin` FormWrapper/FormShell engine (never hand-rolled `useForm`).
+description: >-
+  Designs a form or form-like input surface in the Peppermint monorepo. Produces forms
+  that are highly fillable, correct, accessible, and designed around real human use
+  cases — not just functional, but genuinely effortless to complete. Uses only Mantine
+  controls exposed through `@peppermint/ui`, wired through the `@peppermint/admin`
+  FormWrapper/FormShell engine (never hand-rolled `useForm`). Run it for TIER 1+ form
+  work (per the CLAUDE.md Task Sizing Gate): a new form surface, or adding or removing
+  fields on an existing one. Do NOT run for: changing a label, placeholder, helper or
+  validation message; changing a default value; reordering fields within an existing
+  group; restyling; a bug fix in an existing form; or any Tier 0 edit. Editing a field
+  is not designing a form.
 ---
 
 # form-builder

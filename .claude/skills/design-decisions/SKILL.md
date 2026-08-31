@@ -5,13 +5,15 @@ description: >-
   what pages and functionality must exist over the framework, the order and layout
   of form fields, column order and the icons each column carries, and checks that
   the direction is feasible against the @peppermint/admin shells — then confirms the
-  design vision with the user before any of it is committed. Run this WHENEVER you
-  are about to build, restyle, or extend any Peppermint module, sub-module, page,
-  form, table, dashboard, or admin screen — even when the ask is just "build the X
-  module," "add a page for Y," or "make this look right," with no mention of design.
-  Run it BEFORE mint-requirements-tuner: this skill produces the design decisions,
-  the tuner turns them into a tagged requirements doc, the builder implements,
-  design-check audits.
+  design vision with the user before any of it is committed. Run it for TIER 2 work
+  only (per the CLAUDE.md Task Sizing Gate): building a NEW module, sub-module, or
+  page, or a redesign the user has explicitly asked for. Run it BEFORE
+  mint-requirements-tuner: this skill produces the design decisions, the tuner turns
+  them into a tagged requirements doc, the builder implements, design-check audits.
+  Do NOT run for: changing copy, labels, or a column header; a styling or spacing
+  tweak; adding a prop or a column to an existing table; a bug fix; or any Tier 0/1
+  edit to a module that already exists. If the ask is a change to something already
+  built, it is not this skill.
   This skill OWNS the reasoning and the usability call; it DEFERS admin doctrine to
   .claude/DESIGN.md and visual tokens to the app's design-system.md — it decides,
   it does not restate the rulebook.

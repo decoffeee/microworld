@@ -23,18 +23,18 @@
 
 ## Phase 3 — Narrow skill triggers
 
-- [ ] Narrow `design-decisions` description + add negative triggers
-- [ ] Narrow `form-builder` description + add negative triggers
+- [x] Narrow `design-decisions` description + add negative triggers
+- [x] Narrow `form-builder` description + add negative triggers
 
 ## Phase 4 — Hook reconciliation
 
-- [ ] Make `stop-reminder.sh` size-aware (<15 changed lines → `/verify` only)
-- [ ] Remove `/visual-review` from the hook's gate list
-- [ ] Log the `rule_contradictory` row in `.claude/FAILURE-LOG.md`
+- [x] Make `stop-reminder.sh` size-aware (<15 changed lines → `/verify` only)
+- [x] Remove `/visual-review` from the hook's gate list
+- [x] Log the `rule_contradictory` row in `.claude/FAILURE-LOG.md`
 
 ## Phase 5 — Cleanup + verification
 
 - [ ] Archive shipped rows from `FAILURE-LOG.md` into `FAILURE-LOG-ARCHIVE.md`
-- [ ] Run hook verification steps 1–3
-- [ ] Run content-integrity checks 4–5
+- [x] Run hook verification steps 1–3
+- [x] Run content-integrity checks 4–5
 - [ ] Commit each phase
