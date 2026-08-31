@@ -9,11 +9,16 @@ import type { AuthProvider } from "./auth.types";
  * which usernames exist, for free, without a single successful sign-in.
  *
  * The cost is real — someone whose account was disabled this morning cannot
- * tell that from a typo. That is what the recovery line is for: it names the
- * one path that resolves all of them.
+ * tell that from a typo. The recovery path used to be spelled out here for
+ * exactly that person; it is now the reset link sitting a few pixels above the
+ * message, which is a better answer than a clause telling them to go find one.
+ *
+ * One line, because it renders in a single-line alert under the button. Any
+ * addition here has to earn a second line on the one screen where somebody has
+ * just failed at something.
  */
 export const SIGN_IN_REFUSAL =
-  "That username and password did not sign you in. Check both, then use the reset link or contact an administrator if it keeps failing.";
+  "That username and password did not sign you in.";
 
 /**
  * The one thing a failed provider sign-in says.
@@ -23,7 +28,7 @@ export const SIGN_IN_REFUSAL =
  * enumeration question for a *different* directory, which is worse, not better.
  */
 export const PROVIDER_REFUSAL =
-  "That sign-in did not go through. Try again, or use your username and password below.";
+  "That sign-in did not go through. Try again or use your password.";
 
 /**
  * The module's two routes, named once.

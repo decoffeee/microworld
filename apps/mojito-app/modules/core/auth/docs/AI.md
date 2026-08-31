@@ -84,6 +84,7 @@ the panel moves now.
 | `components/identity-grid/`          | The brand specimen the panel shows — decorative, `aria-hidden`                                              |
 | `components/auth-aside/`             | The 60% brand panel — the product statement, and the specimen grid                                          |
 | `components/provider-buttons/`       | Google + Apple, with the per-provider pending state                                                         |
+| `components/refusal-alert/`          | The one-line refusal, under the submit button on both screens                                               |
 | `components/sign-in-fields/`         | Providers, divider, the two icon-only fields, the remember/reset row, the submit                            |
 | `components/forgot-password-fields/` | The one field and its button                                                                                |
 | `components/reset-acknowledgement/`  | The neutral answer, and the way back to the form                                                            |
@@ -159,6 +160,14 @@ against the seam.
 | Change validation               | `auth.schema.ts`                                                                |
 
 ## Known risks — read before editing
+
+**0. The refusal sits under the submit button, and is one line.**
+Under the control that caused it, where the eye already is — not at the top of
+the form, which is the right place only for an error that arrives with the page.
+One line because the recovery path is now on screen: the reset link is a few
+pixels above it, so the sentence no longer has to say "go and find one". Both
+screens use `RefusalAlert`, so they cannot drift apart. `role="alert"` means the
+position never decides whether it is announced.
 
 **1. The single refusal sentence is a security property, not copy.**
 A wrong password, an unknown username, and a disabled account produce the _same_

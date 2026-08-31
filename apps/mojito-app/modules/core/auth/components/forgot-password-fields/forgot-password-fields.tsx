@@ -3,10 +3,10 @@
 import type { KeyboardEvent } from "react";
 
 import { useFormControls, useFormInstance } from "@peppermint/admin";
-import { Alert, Button, Stack, TextInput } from "@peppermint/ui";
-import { WarningIcon } from "@peppermint/ui/icons";
+import { Button, Stack, TextInput } from "@peppermint/ui";
 
 import type { ForgotPasswordValues } from "../../auth.types";
+import { RefusalAlert } from "../refusal-alert";
 import type { ForgotPasswordFieldsProps } from "./forgot-password-fields.types";
 
 /** The same target size as the sign-in form — the two screens are one flow. */
@@ -31,9 +31,9 @@ const FIELD_SIZE = "md";
  *
  * ### Output contract
  *
- * Loading is the button's own pending state. Request-failed is the inline alert,
- * and its retry is the button, with the username still in the field. Success is
- * not here — the page swaps this whole component for the acknowledgement, because
+ * Loading is the button's own pending state. Request-failed is the inline alert
+ * under the button, and its retry is the button itself, with the username still
+ * in the field. Success is not here — the page swaps this whole component for the acknowledgement, because
  * a form still sitting under a "sent" message invites a second send. Empty /
  * no-results / permission-denied / read-only / archived / conflicting-edits are
  * N/A.
@@ -48,17 +48,6 @@ export function ForgotPasswordFields({ failure }: ForgotPasswordFieldsProps) {
 
   return (
     <Stack gap="md">
-      {failure ? (
-        <Alert
-          color="red"
-          icon={<WarningIcon size={16} />}
-          role="alert"
-          variant="light"
-        >
-          {failure}
-        </Alert>
-      ) : null}
-
       <TextInput
         autoComplete="username"
         autoFocus
@@ -81,6 +70,11 @@ export function ForgotPasswordFields({ failure }: ForgotPasswordFieldsProps) {
       >
         Send reset link
       </Button>
+
+      {/* Under the button that caused it, the same as on sign-in. The two
+          screens are one flow and an error that moves between them is one a
+          person has to look for twice. */}
+      <RefusalAlert message={failure} />
     </Stack>
   );
 }

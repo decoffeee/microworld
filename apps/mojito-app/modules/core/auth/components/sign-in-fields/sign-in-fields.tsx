@@ -5,7 +5,6 @@ import type { KeyboardEvent } from "react";
 
 import { useFormControls, useFormInstance } from "@peppermint/admin";
 import {
-  Alert,
   Anchor,
   Button,
   Checkbox,
@@ -15,11 +14,12 @@ import {
   Stack,
   TextInput,
 } from "@peppermint/ui";
-import { LockKeyIcon, UserIcon, WarningIcon } from "@peppermint/ui/icons";
+import { LockKeyIcon, UserIcon } from "@peppermint/ui/icons";
 
 import { FORGOT_PASSWORD_PATH } from "../../auth.constants";
 import type { SignInValues } from "../../auth.types";
 import { ProviderButtons } from "../provider-buttons";
+import { RefusalAlert } from "../refusal-alert";
 import { useRememberedUsername } from "./sign-in-fields.hooks";
 import type { SignInFieldsProps } from "./sign-in-fields.types";
 
@@ -74,10 +74,11 @@ const FIELD_ICON_SIZE = 18;
  *
  * ## The refusal
  *
- * Shown **inline above everything**, not only as a notification, and in one
- * place for both sign-in paths. A toast that has already faded leaves someone
- * staring at a form with no explanation, and this is the one screen with nothing
- * else to read.
+ * Shown inline **under the submit button** — the control that caused it, and
+ * where the eye already is — and in one place for both sign-in paths. Inline at
+ * all, rather than only as a notification, because a toast that has already
+ * faded leaves someone staring at a form with no explanation, and this is the
+ * one screen with nothing else to read.
  */
 export function SignInFields({
   onProviderSelect,
@@ -104,17 +105,6 @@ export function SignInFields({
 
   return (
     <Stack gap="md">
-      {refusal ? (
-        <Alert
-          color="red"
-          icon={<WarningIcon size={16} />}
-          role="alert"
-          variant="light"
-        >
-          {refusal}
-        </Alert>
-      ) : null}
-
       <ProviderButtons
         disabled={isLoading}
         onSelect={onProviderSelect}
@@ -191,6 +181,9 @@ export function SignInFields({
       >
         Sign in
       </Button>
+
+      {/* The answer to the button, directly under the button. */}
+      <RefusalAlert message={refusal} />
     </Stack>
   );
 }
