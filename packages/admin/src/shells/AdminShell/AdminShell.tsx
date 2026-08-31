@@ -12,7 +12,11 @@ import {
   Stack,
   Tooltip,
 } from "@peppermint/ui";
-import { IconContext, SidebarSimpleIcon } from "@peppermint/ui/icons";
+import {
+  ArrowLineLeftIcon,
+  ArrowLineRightIcon,
+  IconContext,
+} from "@peppermint/ui/icons";
 
 import {
   AdminShellConfigContext,
@@ -260,7 +264,23 @@ export function AdminShell({
         visibleFrom="sm"
         onClick={toggleCollapsed}
       >
-        <SidebarSimpleIcon size={16} />
+        {/*
+          The glyph names the action, not the state, and so flips with it — the
+          same way `railLabel` above already does. A sidebar glyph said "this is
+          a sidebar", which the operator could see; these say which way it is
+          about to move.
+
+          Phosphor draws the bar as the edge being travelled to: `->|` when
+          collapsed, because pressing pushes the column out to the right, and
+          `|<-` when open, because pressing pulls it back in. A single fixed
+          arrow would be pointing the wrong way half the time, which is worse
+          than the neutral icon it replaced.
+        */}
+        {collapsed ? (
+          <ArrowLineRightIcon size={16} />
+        ) : (
+          <ArrowLineLeftIcon size={16} />
+        )}
       </ActionIcon>
     </Tooltip>
   );

@@ -52,6 +52,12 @@ export { ArrowBendUpRightIcon } from "@phosphor-icons/react/ArrowBendUpRight";
 export { ArrowClockwiseIcon } from "@phosphor-icons/react/ArrowClockwise";
 export { ArrowDownRightIcon } from "@phosphor-icons/react/ArrowDownRight";
 export { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
+// The pair a collapse toggle flips between: `|<-` and `->|`. Phosphor draws the
+// bar as the edge being moved to, so left is "pull it in" and right is "push it
+// out" — which is why they read as collapse and expand rather than as back and
+// forward.
+export { ArrowLineLeftIcon } from "@phosphor-icons/react/ArrowLineLeft";
+export { ArrowLineRightIcon } from "@phosphor-icons/react/ArrowLineRight";
 export { ArrowRightIcon } from "@phosphor-icons/react/ArrowRight";
 export { ArrowSquareOutIcon } from "@phosphor-icons/react/ArrowSquareOut";
 export { ArrowUUpLeftIcon } from "@phosphor-icons/react/ArrowUUpLeft";
