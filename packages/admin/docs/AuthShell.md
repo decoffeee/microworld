@@ -151,6 +151,22 @@ drops its `ta="center"`. A stacked, centred lockup above a left-aligned form is 
 only centred object on the panel, and it reads as an alignment bug rather than a
 choice. Everything in the split column shares one flush left edge.
 
+## One left edge, in the split
+
+The lockup, the content `Container` and the footer band all start at the same
+gutter — `xl`. That takes two overrides that apply only when `aside` is passed:
+`mx={0}` on the container, and `px="xl"` on the footer in place of its `lg`.
+
+The container one is the load-bearing one. `Container` centres itself in its
+parent, which is correct in a full-width column and wrong beside a seam: it would
+indent the form away from the lockup by half the column's slack, 18px at 1440 and
+114px at 1920, so the two would visibly fail to line up and the gap would change
+with the window. Pinned to 0, the container's own `px` _becomes_ the column's
+single left gutter.
+
+Centred, neither override applies: the footer row is centred so its gutter is not
+load-bearing, and the container's auto margins are the whole point of that layout.
+
 ## The footer's tag follows its content
 
 `footer` is a `ReactNode`, and the wrapper around it is a `<p>` for a string and

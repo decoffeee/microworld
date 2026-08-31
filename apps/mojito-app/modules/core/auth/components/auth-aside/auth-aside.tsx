@@ -6,19 +6,25 @@ import { IdentityGrid } from "../identity-grid";
 import type { AuthAsideProps } from "./auth-aside.types";
 
 /**
- * The panel's ground — one flat charcoal, in both schemes.
+ * The panel's ground, in each scheme.
  *
- * Not `light-dark()`, which every other surface in this app uses. The form
- * column already answers the colour scheme: it steps down from white in light
- * and up from black in dark. This panel is the constant the column moves
- * against, and giving it a scheme of its own would mean both halves of the page
- * shift together, which is the one thing that would flatten the split.
+ * In dark it is a charcoal a step *above* the form column's near-black; in light
+ * it is a grey a step *below* the column's near-white. Both directions do the
+ * same job — the panel reads as a distinct plane rather than as more page — and
+ * the split survives the scheme instead of only working in one of them.
  *
- * Charcoal rather than the brand ramp, because the tiles below carry the colour.
- * A brand-blue ground under blue, red, green and yellow accents would put the
+ * Neutral rather than the brand ramp, because the tiles carry the colour. A
+ * brand-blue ground under blue, red, green and yellow accents would put the
  * palette in competition with the surface holding it.
  */
-const PANEL_SURFACE = "var(--mantine-color-dark-6)";
+const PANEL_SURFACE =
+  "light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6))";
+
+/** The statement, and the line under it. Both flip with the ground. */
+const STATEMENT_COLOR =
+  "light-dark(var(--mantine-color-dark-9), var(--mantine-color-white))";
+const BODY_COLOR =
+  "light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-5))";
 
 /**
  * Two units of `xl`, rather than a number.
@@ -49,15 +55,25 @@ const STATEMENT_OFFSET =
 const PANEL_MEASURE = rem(560);
 
 /**
- * The product statement's size.
+ * The product statement, set to exactly the heading across the seam.
  *
- * Smaller than the form's `h1` next to it (32px), and deliberately so. The two
- * headings are the only large type on the page and they sit either side of a
- * hard vertical seam, so at equal size they compete for the same glance — and
- * the one that must win is the one above the thing you came here to do. This is
- * the wall; it should be read second.
+ * Size and weight come from `AuthShell`, which publishes both on the box it puts
+ * this panel in. The two headings are the only large type on the page and they
+ * face each other across a hard vertical seam, so they have to read as peers —
+ * and a peer defined by a number copied into this file is a peer only until
+ * somebody edits the other one.
+ *
+ * Line-height comes from the theme instead, because both sides can already reach
+ * `--mantine-h1-line-height` and a value already in the design system does not
+ * need a second name. Matching it is what makes the two first lines share a cap
+ * height and not merely a box top.
+ *
+ * The fallbacks are the shell's split values, so the panel still reads correctly
+ * if it is ever rendered outside it.
  */
-const STATEMENT_SIZE = rem(28);
+const STATEMENT_SIZE = "var(--auth-shell-heading-size, 1.75rem)";
+const STATEMENT_WEIGHT = "var(--auth-shell-heading-weight, 600)";
+const STATEMENT_LEADING = "var(--mantine-h1-line-height)";
 
 /**
  * The brand panel beside the form: what this is, then what it looks like.
@@ -120,15 +136,15 @@ export function AuthAside({ body, heading }: AuthAsideProps) {
         w="100%"
       >
         <Text
-          c="var(--mantine-color-white)"
-          fw={700}
+          c={STATEMENT_COLOR}
+          fw={STATEMENT_WEIGHT}
           fz={STATEMENT_SIZE}
-          lh={1.2}
+          lh={STATEMENT_LEADING}
         >
           {heading}
         </Text>
 
-        <Text c="var(--mantine-color-gray-5)" lh={1.55} size="sm">
+        <Text c={BODY_COLOR} lh={1.55} size="sm">
           {body}
         </Text>
       </Stack>

@@ -8,6 +8,7 @@ import { MojitoMark } from "@/components";
 import {
   APP_MASTHEAD,
   APP_NAME,
+  APP_TAGLINE,
   PANEL_BODY,
   PANEL_HEADING,
 } from "../../auth.constants";
@@ -29,10 +30,13 @@ const MARK_SIZE = 28;
  * of them is the same 40/60 door — a person who lands on password reset from
  * sign-in should not feel the page change shape underneath them.
  *
- * The mark is an inline path rather than an image, so there is no asset to ship
- * and nothing to load before the door paints. It is decorative and renders
- * `aria-hidden`: the masthead beside it is the tagline, and the product name it
- * stands for is the accented half of the heading below.
+ * The lockup at the top says only the product's name; the tagline goes in the
+ * footer band instead, via `brand.tagline`. A claim is the right thing to leave
+ * somebody with and the wrong thing to greet them with — and passing a tagline
+ * is also what stops the band printing the masthead twice.
+ *
+ * The mark is decorative and renders `aria-hidden`, because the masthead beside
+ * it says the same thing in words.
  */
 export function AuthFrame({
   title,
@@ -60,6 +64,7 @@ export function AuthFrame({
           </Box>
         ),
         masthead: APP_MASTHEAD,
+        tagline: APP_TAGLINE,
         title: APP_NAME,
       }}
       footer={footer}

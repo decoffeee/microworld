@@ -90,7 +90,17 @@ the panel moves now.
 | `components/legal-note/`             | Terms + Privacy, as names or as links depending on the hrefs                                                |
 
 The Mojito mark itself is **not** in this module — it is
-`@/components/mojito-mark`, because the admin navbar shows it too.
+`@/components/mojito-mark`, because the admin navbar shows it too. It is
+Phosphor's `LeafIcon` at `weight="fill"`: Phosphor has no mint glyph, `Leaf` is
+the nearest, and `fill` is what keeps it legible at the navbar's 18px where the
+outline closes up.
+
+**The panel follows the colour scheme.** Its ground steps below the form column
+in light and above it in dark, so the split reads as two planes either way. In
+the specimen grid only the neutrals flip — the accents and the brand tile are
+fixed, which is what makes them a palette rather than a mood, and the two type
+tiles are pinned in opposite directions because showing the face on a light _and_
+a dark ground is the entire point of having two of them.
 
 ## Two things about the sign-in form that look like mistakes
 
@@ -120,10 +130,17 @@ also making it true. Reasoning and the `localStorage`-throws guards are in
 is what moves the name off its own line; without one the shell puts it there and
 the heading would be three lines.
 
-`APP_MASTHEAD` is the tagline, not the product name. `AuthShell` prints
-`brand.title` and `brand.masthead` together in the footer band, so the foot of
-the column reads **MOJITO · INTELLIGENT MARKETING DONE RIGHT**. It used to read
-"MOJITO · MOJITO".
+`APP_MASTHEAD` is just the product name — the lockup's job is to say whose door
+this is, and a claim up there answers a question nobody has asked yet. The claim
+is `APP_TAGLINE`, passed as `brand.tagline`, which the shell prints after
+`brand.title` in the footer band: **MOJITO · INTELLIGENT MARKETING DONE RIGHT**.
+Passing a tagline is also what stops the band repeating the masthead.
+
+**The whole column shares one left edge.** In the split, `AuthShell` pins its
+content `Container` to `mx={0}` and gives the footer `px="xl"`, so the lockup,
+the form and the footer band all start at the same gutter. Centred, the
+container's auto margins would have indented the form away from the lockup by
+half the column's slack — 18px at 1440, 114px at 1920.
 
 ## Common edit targets
 

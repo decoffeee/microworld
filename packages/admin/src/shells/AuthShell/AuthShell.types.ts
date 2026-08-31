@@ -27,6 +27,17 @@ export interface AuthShellBrand {
    * Not as a heading of its own — see the note in `packages/admin/docs/AuthShell.md`.
    */
   title: string;
+  /**
+   * A closing line for the footer band, in place of the masthead.
+   *
+   * The band prints `title` and then this — so a tagline here makes the foot of
+   * the column read as one sentence ("MOJITO · INTELLIGENT MARKETING DONE
+   * RIGHT") while the lockup at the top still says only the product's name.
+   *
+   * Without it the band repeats the masthead, which is right when the masthead
+   * is an authority worth restating and wrong when it is the product name again.
+   */
+  tagline?: string;
 }
 
 export interface AuthShellProps {

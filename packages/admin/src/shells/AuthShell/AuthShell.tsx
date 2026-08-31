@@ -36,6 +36,21 @@ const PAGE_SURFACE =
 const HEADING_SIZE = rem(32);
 
 /**
+ * The same heading, in the split layout.
+ *
+ * Smaller and lighter, because the sentence about "no second heading to outrank"
+ * stops being true the moment there is a panel beside it. The two headings sit
+ * either side of a hard vertical seam and are the only large type on the page,
+ * so they have to read as **peers**: at 32/700 against the panel's statement,
+ * this one shouts across the seam and the composition becomes an argument.
+ *
+ * Both values are published to the panel — see {@link HEADING_SIZE_VAR} — so the
+ * peering is by construction rather than by two files agreeing to be 28.
+ */
+const HEADING_SIZE_SPLIT = rem(28);
+const HEADING_WEIGHT_SPLIT = 600;
+
+/**
  * The brand panel's share of the viewport, from `md` up.
  *
  * 60/40 rather than half and half, because the two columns are not peers. The form is
@@ -75,6 +90,21 @@ const HEADER_BAND = rem(92);
  * it are unaffected; the `0px` fallback makes ignoring it the safe default.
  */
 const HEADER_HEIGHT_VAR = "--auth-shell-header-height";
+
+/**
+ * The heading's size and weight, published for a panel that wants to match them.
+ *
+ * Same reasoning as {@link HEADER_HEIGHT_VAR}: the panel's own statement should
+ * be this heading's peer, and a peer defined by a number copied into another
+ * package is a peer until somebody edits one of them. Read as CSS, the two
+ * cannot drift.
+ *
+ * Line-height is deliberately *not* published — both sides can reach
+ * `--mantine-h1-line-height` from the theme, and a value already in the design
+ * system does not need a second name.
+ */
+const HEADING_SIZE_VAR = "--auth-shell-heading-size";
+const HEADING_WEIGHT_VAR = "--auth-shell-heading-weight";
 
 /**
  * The chrome every pre-auth screen shares, in both the portal and the console.
@@ -190,7 +220,19 @@ export function AuthShell({
           container, where the padding is the only thing keeping the fields off the
           screen edge.
         */}
-        <Container px={contentPadding} size="xs" w="100%">
+        {/* `mx={0}` in the split. `Container` centres itself in its parent, which
+            is right in a full-width column and wrong beside a seam: it would
+            indent the form away from the lockup above it by half the column's
+            slack — 18px at 1440, 114px at 1920 — so the two would visibly fail
+            to share a left edge. Pinned to 0, the container's own `px` becomes
+            the column's single left gutter, the same `xl` the header and footer
+            use. */}
+        <Container
+          mx={isSplit ? 0 : undefined}
+          px={contentPadding}
+          size="xs"
+          w="100%"
+        >
           <Stack gap="xl">
             <Stack gap="xs">
               {/*
@@ -199,7 +241,12 @@ export function AuthShell({
               demoting it to `h2` would claim the sign-in form is a section *of* the
               brand. It is one sentence — "Sign in to Gunaso" — set on two lines.
             */}
-              <Title fz={HEADING_SIZE} order={1} ta={textAlign}>
+              <Title
+                fw={isSplit ? HEADING_WEIGHT_SPLIT : undefined}
+                fz={isSplit ? HEADING_SIZE_SPLIT : HEADING_SIZE}
+                order={1}
+                ta={textAlign}
+              >
                 {/* A greeting on its own line, when the screen wants one. Still
                     inside the same `h1` — it is the opening clause of the
                     heading, not a second heading. */}
@@ -260,14 +307,20 @@ export function AuthShell({
 
       {/* The masthead a second time, at the foot. Not decoration: the header scrolls
           away on a short viewport, and whose system this is should survive that. */}
-      <Box component="footer" p="lg">
+      {/* `px="xl"` in the split so the band starts on the same left edge as the
+          lockup and the form above it; centred, the row is centred and the
+          gutter is not load-bearing, so it keeps the tighter `lg`. */}
+      <Box component="footer" px={isSplit ? "xl" : "lg"} py="lg">
         <Group gap="md" justify={align} wrap="wrap">
           <Text fw={700} size="xs" tt="uppercase">
             {brand.title}
           </Text>
 
+          {/* The tagline when there is one, the masthead when there is not.
+              Repeating the masthead here is right when it names an authority
+              worth restating, and wrong when it is the product name again. */}
           <Text c="dimmed" size="xs" tt="uppercase">
-            {brand.masthead}
+            {brand.tagline ?? brand.masthead}
           </Text>
         </Group>
       </Box>
@@ -299,10 +352,13 @@ export function AuthShell({
           position: "sticky",
           top: 0,
           width: ASIDE_WIDTH,
-          // How far down the form column's content begins. A panel that wants
-          // its first line level with the heading opposite reads this; one that
-          // does not is unaffected.
+          // Where the form column's content begins, and how its heading is set.
+          // A panel that wants its first line level with, and the same weight
+          // as, the heading opposite reads these; one that does not is
+          // unaffected.
           [HEADER_HEIGHT_VAR]: HEADER_BAND,
+          [HEADING_SIZE_VAR]: HEADING_SIZE_SPLIT,
+          [HEADING_WEIGHT_VAR]: HEADING_WEIGHT_SPLIT,
         }}
         visibleFrom="md"
       >

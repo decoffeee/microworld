@@ -39,18 +39,26 @@ export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const APP_NAME = "Mojito";
 
 /**
- * The line beside the mark, and again at the foot of the column.
+ * The line beside the mark, at the top of the column.
  *
- * The tagline rather than the product name, which it used to be. `AuthShell`
- * renders `title` and `masthead` together in the footer band, so a masthead of
- * "Mojito" made that band read "MOJITO · MOJITO" — the constants file used to
- * apologise for exactly that. With the tagline here it reads as one line:
- * **Mojito, Intelligent marketing done right.**
- *
- * The product name is not lost from the top of the page — it is the accented
- * half of the 32px heading three lines below the lockup.
+ * Just the name. The lockup's whole job is to say whose door this is before
+ * anything else is read, and a tagline up there answers a question nobody has
+ * asked yet.
  */
-export const APP_MASTHEAD = "Intelligent marketing done right";
+export const APP_MASTHEAD = "Mojito";
+
+/**
+ * The line at the foot of the column, beside the product name.
+ *
+ * `AuthShell` prints `brand.title` and then this, so the band reads as one
+ * sentence: **MOJITO · INTELLIGENT MARKETING DONE RIGHT**. It goes at the
+ * bottom rather than the top because a claim is the right thing to leave
+ * somebody with and the wrong thing to greet them with.
+ *
+ * Passing it is also what stops the band repeating the masthead — without a
+ * tagline the shell prints the masthead there, which would be "MOJITO · MOJITO".
+ */
+export const APP_TAGLINE = "Intelligent marketing done right";
 
 /**
  * The heading, in two lines.

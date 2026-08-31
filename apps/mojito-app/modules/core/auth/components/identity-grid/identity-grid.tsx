@@ -50,14 +50,37 @@ const QUAD: { bg: string; fg: string; icon: Icon }[] = [
   },
 ];
 
-/** The ramp, top to bottom, as the palette tile shows it. */
+/**
+ * The ramp, top to bottom, as the palette tile shows it.
+ *
+ * The last chip is the extreme end of the scale rather than a fixed white, so in
+ * light mode it is the near-black the ramp actually runs to. A white chip on a
+ * light tile would be a swatch you cannot see.
+ */
 const PALETTE = [
   "var(--mantine-color-brand-3)",
   "var(--mantine-color-brand-5)",
   "var(--mantine-color-brand-7)",
   "var(--mantine-color-brand-9)",
-  "var(--mantine-color-white)",
+  "light-dark(var(--mantine-color-dark-9), var(--mantine-color-white))",
 ];
+
+/**
+ * The neutral tile grounds, and what sits on them.
+ *
+ * Only the neutrals flip. The four accents and the brand tile are the same in
+ * both schemes — that is what makes them a palette rather than a mood — and the
+ * two type specimens are pinned in opposite directions on purpose: one shows the
+ * face on a light ground and one on a dark, which is the entire point of having
+ * two, and a pair that both followed the scheme would always be showing the same
+ * thing twice.
+ */
+const TILE_NEUTRAL =
+  "light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4))";
+const TILE_RECESSED =
+  "light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5))";
+const TILE_HAIRLINE =
+  "light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-5))";
 
 /** One square cell. Every tile in the grid is one of these. */
 function Tile({ bg, children, radius = "xl" }: IdentityTileProps) {
@@ -113,7 +136,7 @@ export function IdentityGrid() {
   return (
     <SimpleGrid aria-hidden cols={4} spacing="sm">
       {/* 1 — the lockup, the way it appears on a light ground. */}
-      <Tile bg="var(--mantine-color-gray-5)">
+      <Tile bg={TILE_NEUTRAL}>
         <Group
           bg="var(--mantine-color-dark-9)"
           gap={6}
@@ -132,8 +155,8 @@ export function IdentityGrid() {
       </Tile>
 
       {/* 2 — the mark alone, which is how it appears in the collapsed rail. */}
-      <Tile bg="var(--mantine-color-dark-4)">
-        <Box c="var(--mantine-color-gray-5)" style={{ lineHeight: 0 }}>
+      <Tile bg={TILE_RECESSED}>
+        <Box c={TILE_HAIRLINE} style={{ lineHeight: 0 }}>
           <MojitoMark size={40} />
         </Box>
       </Tile>
@@ -160,7 +183,7 @@ export function IdentityGrid() {
       </Tile>
 
       {/* 4 — the ramp, as stacked chips. */}
-      <Tile bg="var(--mantine-color-dark-5)" radius="md">
+      <Tile bg={TILE_RECESSED} radius="md">
         <Stack gap={4} h="100%" p={6} w="100%">
           {PALETTE.map((swatch) => (
             <Box
@@ -172,8 +195,9 @@ export function IdentityGrid() {
         </Stack>
       </Tile>
 
-      {/* 5 — the type, on the light ground. */}
-      <Tile bg="var(--mantine-color-gray-0)">
+      {/* 5 — the type on a light ground. Pinned light in both schemes: see
+          TILE_NEUTRAL. */}
+      <Tile bg="var(--mantine-color-white)">
         <Stack align="center" gap={2}>
           <Text c="var(--mantine-color-dark-9)" fw={500} fz={rem(44)} lh={1}>
             Aa
@@ -187,10 +211,10 @@ export function IdentityGrid() {
       {/* 6 — the crosshair: the grid the rest of it is set on.
           Two rules rather than an icon, because it is a registration mark and
           not a glyph — it wants hairlines that stay hairlines at any tile size. */}
-      <Tile bg="var(--mantine-color-dark-5)">
+      <Tile bg={TILE_RECESSED}>
         <Box
           style={{
-            backgroundColor: "var(--mantine-color-gray-5)",
+            backgroundColor: TILE_HAIRLINE,
             height: "1px",
             position: "absolute",
             width: "56%",
@@ -198,7 +222,7 @@ export function IdentityGrid() {
         />
         <Box
           style={{
-            backgroundColor: "var(--mantine-color-gray-5)",
+            backgroundColor: TILE_HAIRLINE,
             height: "56%",
             position: "absolute",
             width: "1px",
@@ -213,7 +237,8 @@ export function IdentityGrid() {
         </Box>
       </Tile>
 
-      {/* 8 — the same type, on the dark ground, because it has to work on both. */}
+      {/* 8 — the same face on a dark ground, pinned dark for the same reason.
+          Together, 5 and 8 are the claim that the type works either way. */}
       <Tile bg="var(--mantine-color-dark-8)">
         <Stack align="center" gap={2}>
           <Text c="var(--mantine-color-white)" fw={500} fz={rem(44)} lh={1}>

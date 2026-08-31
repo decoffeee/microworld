@@ -123,6 +123,7 @@ export { ImageIcon } from "@phosphor-icons/react/Image";
 export { InfoIcon } from "@phosphor-icons/react/Info";
 export { KanbanIcon } from "@phosphor-icons/react/Kanban";
 export { KeyIcon } from "@phosphor-icons/react/Key";
+export { LeafIcon } from "@phosphor-icons/react/Leaf";
 export { LightningIcon } from "@phosphor-icons/react/Lightning";
 export { LinkBreakIcon } from "@phosphor-icons/react/LinkBreak";
 export { LinkSimpleIcon } from "@phosphor-icons/react/LinkSimple";

@@ -55,6 +55,7 @@ import { AuthShell } from "@peppermint/admin";
 | ---------- | ----------- | ------------------------------------------------------------------------------- |
 | `mark`     | `ReactNode` | The emblem at the top, already sized by the app. Decorative.                    |
 | `masthead` | `string`    | Required. The authority behind the app. Shown under the mark and in the footer. |
+| `tagline`  | `string`    | Optional. A closing line for the footer band, in place of the masthead.         |
 | `title`    | `string`    | Required. The product name. Second line of the heading, and the footer.         |
 
 ## The heading is one sentence on two lines
@@ -89,6 +90,25 @@ heading above a form is a page with no anchor.
 So `heading` is written the same way either way: the first half of a sentence the
 product name completes. The lead only decides whether that sentence gets its own
 line.
+
+## The masthead at the top, the tagline at the foot
+
+The footer band prints `brand.title` and then, after it, `brand.tagline` if you
+gave one and `brand.masthead` if you did not.
+
+That fallback is right when the masthead names an authority worth restating — the
+portal's ministry line — and wrong when it is the product name again, where the
+band would read "MOJITO · MOJITO". Passing a tagline lets the lockup at the top
+say only who this is while the foot of the column carries the claim:
+
+```tsx
+brand={{ mark, masthead: "Mojito", tagline: "Intelligent marketing done right", title: "Mojito" }}
+```
+
+→ top: **🍃 MOJITO** · foot: **MOJITO · INTELLIGENT MARKETING DONE RIGHT**
+
+A claim is the right thing to leave somebody with and the wrong thing to greet
+them with.
 
 ## The brand is the app's job, not the shell's
 
@@ -133,6 +153,12 @@ whole API. The alignment travels with it: a centred heading over a 40% column ha
 ragged edges and nothing for the eye to return to, so against a hard vertical seam
 everything goes flush left. The header lockup follows, laying the mark and the
 masthead side by side instead of stacked.
+
+**The split shares one left edge.** The header lockup, the content container and
+the footer band all start at the same gutter. Without `aside` the container keeps
+its auto margins and centres itself, which is right in a full-width column; with
+`aside` it is pinned left, because otherwise the form would be indented away from
+the lockup above it by half the column's slack — 18px at 1440, 114px at 1920.
 
 **The split starts at the top.** Without `aside` the content is centred in the
 viewport; with it, the content starts at the top of the column instead, so its
