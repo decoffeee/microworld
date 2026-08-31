@@ -1,0 +1,20 @@
+/* Values mirror `tokens.line` / the paper hover wash in config/design/tokens.ts —
+   hover and sibling borders can't be expressed through Mantine props. */
+
+.row + .row {
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.rowButton {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 4px 11px 18px;
+  transition: background-color 120ms ease;
+}
+
+.rowButton:hover {
+  background-color: rgba(0, 0, 0, 0.03);
+}

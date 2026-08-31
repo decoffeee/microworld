@@ -1,0 +1,16 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* The grid gives tiles a fixed row height; without this a chart's intrinsic
+     size wins and the tile grows out of its cell. */
+  min-height: 0;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}

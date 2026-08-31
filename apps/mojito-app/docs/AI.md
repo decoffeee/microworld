@@ -1,0 +1,121 @@
+# AI Map — mojito-app
+
+## App purpose
+
+A two-screen Next.js admin: a sign-in door and a Home page. Home's body is a
+single centred word. Everything else — nav sections, queues, tables — is
+deliberately absent, not stubbed.
+
+Modelled on `apps/gunaso`, which is the fuller reference for every pattern here.
+When a pattern below looks thin, read gunaso's version of the same file before
+inventing a new one.
+
+## The one thing to know first
+
+**Sign-in is fixture-backed.** There is no auth API. `modules/core/auth/auth.api.ts`
+holds the real function signatures with stubbed bodies; `auth.fixtures.ts` is the
+stand-in server and holds the one credential that works (`admin` / `mojito`),
+which the sign-in screen posts in its footer.
+
+Going live is: swap the bodies in `auth.api.ts` for `api.post(...)` calls (the
+snippet is in that file's docblock), delete `auth.fixtures.ts`, and delete the
+footer on `pages/sign-in/sign-in.tsx`. **Delete the footer in the same commit** —
+a posted credential outliving the fixture is the failure worth guarding against.
+
+`lib/api.ts` is fully configured regardless and calls nothing yet.
+
+## Read by task type
+
+| Task               | Read first                         | Then inspect                                          |
+| ------------------ | ---------------------------------- | ----------------------------------------------------- |
+| Edit the sign-in   | `modules/core/auth/docs/AI.md`     | that module's files only                              |
+| Edit Home          | this file                          | `modules/core/home/home.tsx`                          |
+| Add a nav row      | this file → Routes                 | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts` |
+| Add a module       | `.claude/CLAUDE.md` → Module Types | `modules/core/index.ts`, `app/`                       |
+| Wire the real API  | the section above                  | `modules/core/auth/auth.api.ts`, `lib/api.ts`         |
+| Edit session state | this file → State                  | `stores/authStore.ts`                                 |
+| Edit visual design | `.claude/DESIGN.md`                | target component only                                 |
+
+## Routes
+
+`app/` files are re-exports only. No logic lives there.
+
+| Route      | `app/` file            | Renders        | Layout                         |
+| ---------- | ---------------------- | -------------- | ------------------------------ |
+| `/sign-in` | `app/sign-in/page.tsx` | `ModuleSignIn` | root only — no chrome, no gate |
+| `/`        | `app/(admin)/page.tsx` | `ModuleHome`   | `app/(admin)/layout.tsx`       |
+
+`(admin)` is a route group, so it adds a layout without adding a URL segment.
+**Everything placed inside it is behind the auth gate** — that is the whole
+reason the group exists. A new signed-in page goes in there; a new pre-auth page
+goes beside `sign-in/`.
+
+## Layouts
+
+| Layout        | Path                   | Job                                                |
+| ------------- | ---------------------- | -------------------------------------------------- |
+| `LayoutRoot`  | `layouts/root-layout`  | The `<html>` document. Server Component.           |
+| `LayoutAdmin` | `layouts/admin-layout` | `AdminShell` chrome **and the auth gate**. Client. |
+
+The `"use client"` boundary is `layouts/root-layout/components/app-providers` —
+it also imports `@/lib/api` for its boot-time side effect (the API client and the
+mutation notification defaults), which is why that import looks unused.
+
+**The gate lives in `admin-layout.tsx`, nowhere else.** No token → `router.replace("/sign-in")`
+in an effect, with a spinner rendered meanwhile. Redirecting during render is a
+React error, and rendering the chrome for one frame shows a signed-out person the
+admin surface.
+
+## Modules
+
+| Module | Path                | Type            | Route      | Module AI map                  |
+| ------ | ------------------- | --------------- | ---------- | ------------------------------ |
+| Auth   | `modules/core/auth` | MultiPageModule | `/sign-in` | `modules/core/auth/docs/AI.md` |
+| Home   | `modules/core/home` | ContainedModule | `/`        | — (one file, no map earned)    |
+
+## State
+
+| Concern          | Where                                         |
+| ---------------- | --------------------------------------------- |
+| Session + tokens | `stores/authStore.ts` (Zustand)               |
+| Server data      | React Query — `auth.hooks.ts`                 |
+| Navbar collapsed | `AdminShell`, via `persistKey="mojito-admin"` |
+
+The auth store is **in memory only, deliberately** — no `persist`. A refresh
+token in `localStorage` makes every XSS a permanent session theft. A reload
+signing you out is the accepted trade; the answer when it stops being acceptable
+is an HttpOnly cookie, not `localStorage`.
+
+## Config
+
+| File                          | Holds                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `config/theme/colorScheme.ts` | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it. |
+| `lib/api.ts`                  | The app's single Axios instance + mutation defaults.                                              |
+| `.env.example` / `.env.local` | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it.                                   |
+
+Do not put anything that _evaluates_ a Mantine value (`createTheme()`,
+`Modal.extend()`) in `config/theme/` and read it from a Server Component:
+`@peppermint/ui` is a `"use client"` module, so on the server its value exports
+are client-reference proxies.
+
+## Design docs
+
+There are none — `apps/mojito-app/docs/design/` does not exist. The app runs on
+the shared `peppermintTheme` from `@peppermint/ui` with **no local overrides**,
+and `.claude/DESIGN.md` is the doctrine. Run `/sync-design mojito-app` if design
+guidelines arrive; do not hand-write a `docs/design/` folder.
+
+## Do not do
+
+- Do not scan the full app — it is small, but the rule holds.
+- Do not put logic in `app/`. Those four files are re-exports.
+- Do not add a second auth gate. `LayoutAdmin` owns it.
+- Do not import from `@mantine/*` or `@peppermint/api-client` — ESLint blocks
+  both. Mantine comes through `@peppermint/ui`, the Axios instance through
+  `@/lib/api`.
+- Do not add `persist` to `authStore`. Read the reason in that file first.
+- Do not surface a server's reason for a failed sign-in. One sentence,
+  `SIGN_IN_REFUSAL`, for every cause.
+- Do not delete `auth.fixtures.ts` without also deleting the credential footer
+  on the sign-in screen.

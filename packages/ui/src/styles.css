@@ -1,0 +1,17 @@
+/*
+ * Base Mantine stylesheet for every Peppermint app.
+ *
+ * `AppWrapper` imports this itself, so an app that renders AppWrapper is styled
+ * without doing anything. Import it directly only when mounting Mantine without
+ * AppWrapper:
+ *   import "@peppermint/ui/styles.css";
+ *
+ * Heavy Mantine domains ship their own stylesheet under
+ * "@peppermint/ui/styles/<domain>.css" — import those only in the routes that
+ * use them, matching the opt-in subpath exports.
+ */
+@import "@mantine/core/styles.css";
+@import "@mantine/dates/styles.css";
+@import "@mantine/notifications/styles.css";
+@import "@mantine/nprogress/styles.css";
+@import "@mantine/spotlight/styles.css";

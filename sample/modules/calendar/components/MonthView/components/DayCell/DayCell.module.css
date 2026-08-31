@@ -1,0 +1,77 @@
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 116px;
+  padding: 6px;
+  border-right: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+  border-bottom: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.cell:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.outMonth {
+  background: rgba(0, 0, 0, 0.015);
+}
+
+.todayCell {
+  background: rgba(29, 126, 89, 0.06);
+}
+
+.todayCell:hover {
+  background: rgba(29, 126, 89, 0.09);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.dayNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.today {
+  color: #fff;
+  background: var(--k-brand, rgb(29, 126, 89));
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 1px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--k-muted, rgba(0, 0, 0, 0.5));
+}
+
+.more:hover {
+  color: var(--k-brand, rgb(29, 126, 89));
+}
+
+@media (max-width: 48em) {
+  .cell {
+    min-height: 84px;
+  }
+}

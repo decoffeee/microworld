@@ -1,0 +1,1 @@
+export { WorkspaceAttachments } from "./attachments";

@@ -1,0 +1,33 @@
+/*
+ * Weight and presence carry "which tab am I on", not colour alone.
+ *
+ * The outline variant already draws a border under the active tab, but at
+ * seven tabs that border is a thin line the eye has to hunt for. Bold on the
+ * active label and a receded inactive one make the answer readable from the
+ * page's own scan distance (DESIGN.md §1.1 — if everything is bold, nothing is).
+ *
+ * The 0.5 recede lifts on hover and on keyboard focus: a tab you are about to
+ * choose has to look reachable, and a focus ring at half opacity fails contrast.
+ */
+.tab {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  opacity: 0.5;
+  transition: opacity 120ms ease;
+}
+
+.tab:hover,
+.tab:focus-visible {
+  opacity: 1;
+}
+
+.tab[data-active] {
+  font-weight: 700;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}

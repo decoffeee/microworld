@@ -1,0 +1,1 @@
+export { ModuleDocumentDetail } from "./DocumentDetail";

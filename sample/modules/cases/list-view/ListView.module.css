@@ -1,0 +1,100 @@
+/* Horizontal scroll wrapper so the dense grid never breaks the page layout. */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 860px;
+}
+
+.caseGrid {
+  display: grid;
+  grid-template-columns:
+    minmax(220px, 2.6fr) 128px 96px minmax(140px, 1.4fr)
+    minmax(150px, 1.3fr) 120px 40px;
+  column-gap: 14px;
+  align-items: center;
+}
+
+.header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+}
+
+.headerLabel {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-gray-5);
+  white-space: nowrap;
+}
+
+.row {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--mantine-color-gray-1);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.row:hover {
+  background-color: var(--mantine-color-gray-0);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.identityText {
+  min-width: 0;
+}
+
+.caseNumber {
+  font-size: 10px;
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--mantine-color-gray-6);
+  letter-spacing: 0.04em;
+}
+
+.nameText {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mantine-color-dark-7);
+}
+
+.glyphBox {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.metaText {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dark-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  color: var(--mantine-color-gray-6);
+  white-space: nowrap;
+}
+
+.actionCell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}

@@ -1,0 +1,23 @@
+/* The tab strip lives inside the card's header row, so the list drops its own
+   rule — the header's bottom border is the line the active tab underlines. */
+
+.list {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 20px;
+  border-bottom: none;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  padding-left: 0;
+  padding-right: 0;
+  font-size: 13px;
+  font-weight: 600;
+}

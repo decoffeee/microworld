@@ -1,0 +1,14 @@
+/* Square, like every other mark on the board — see DESIGN.md on chart corners. */
+.track {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+}
+
+.segment {
+  height: 100%;
+  /* Buckets can be an order of magnitude apart; without a floor the oldest
+     slice — the one that matters most — collapses to an invisible sliver. */
+  min-width: 4px;
+}

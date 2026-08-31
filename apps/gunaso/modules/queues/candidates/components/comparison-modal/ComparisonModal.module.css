@@ -1,0 +1,59 @@
+/*
+ * Comparison on the left, actions on the right.
+ *
+ * The action column is a fixed width rather than a fraction: it holds the same
+ * two controls whatever the complaints say, and letting it breathe with the
+ * text would move the Link button every time a summary ran long.
+ */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+}
+
+.actions {
+  border-left: 1px solid var(--mantine-color-default-border);
+  position: sticky;
+  top: 0;
+}
+
+/*
+ * Label, then the two sides — `1fr 1fr`, so A and B are always exactly equal
+ * and the eye can run straight down either column.
+ */
+.row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.headerRow {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  padding-bottom: var(--mantine-spacing-xs);
+}
+
+/*
+ * Under `sm` the two sides stop being columns and become stacked blocks — a
+ * 160px-wide column of a comparison is not a comparison.
+ */
+@media (max-width: 62em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions {
+    border-left: none;
+    border-top: 1px solid var(--mantine-color-default-border);
+    position: static;
+  }
+
+  .row,
+  .headerRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

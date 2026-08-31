@@ -1,0 +1,103 @@
+.wrap {
+  --gutter: 56px;
+  border: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Sticky weekday header aligned to the gutter + 7 columns */
+.header {
+  display: grid;
+  grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.corner {
+  border-right: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+}
+
+.headCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-right: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+}
+
+.headToday {
+  background: var(--k-brand-soft, rgba(29, 126, 89, 0.1));
+}
+
+.weekday {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--k-muted, rgba(0, 0, 0, 0.42));
+}
+
+.dayNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--k-ink, rgb(10, 12, 14));
+}
+
+.dayNumToday {
+  color: #fff;
+  background: var(--k-brand, rgb(29, 126, 89));
+}
+
+/* Body: time gutter + day columns, both relative for absolute children */
+.body {
+  display: grid;
+  grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr));
+  position: relative;
+}
+
+.gutter {
+  position: relative;
+  border-right: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+}
+
+.hourLabel {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--k-muted, rgba(0, 0, 0, 0.38));
+}
+
+.col {
+  position: relative;
+  border-right: 1px solid var(--k-line, rgba(0, 0, 0, 0.07));
+}
+
+.colToday {
+  background: rgba(29, 126, 89, 0.03);
+}
+
+.hourLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--k-line, rgba(0, 0, 0, 0.05));
+}
+
+@media (max-width: 60em) {
+  .header,
+  .body {
+    grid-template-columns: var(--gutter) repeat(7, minmax(128px, 1fr));
+    min-width: 900px;
+  }
+}

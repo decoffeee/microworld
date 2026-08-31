@@ -1,0 +1,76 @@
+/*
+ * A thick rule down the card's leading edge.
+ *
+ * The queue is a stack of cards of the same weight, and a 1px border on all
+ * four sides gives the eye nothing to catch on when scanning for where the
+ * next pair begins. One heavier edge does — and on the card rather than inside
+ * it, so it separates candidates from each other instead of the two complaints
+ * from one another, which are the one thing here that belong together.
+ */
+.card {
+  border-left: 3px solid var(--mantine-color-default-border);
+}
+
+/*
+ * The pair across the top, the action menu at the end of it, and everything
+ * else on one line below a divider.
+ *
+ * The menu column is `auto` — a dots trigger is a fixed 28px whatever the card
+ * says, so nothing here needs a reserved width.
+ */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-sm);
+  align-items: start;
+}
+
+/*
+ * The pair: complaint, arrow, complaint.
+ *
+ * `minmax(0, 1fr) auto minmax(0, 1fr)` — the two sides are always *exactly*
+ * the same width whatever their titles say. The `minmax(0, …)` matters: a bare
+ * `1fr` floors at the content's min-content width, so one long unbroken title
+ * would quietly steal space from the other side.
+ */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+
+/*
+ * Width is stated as `100%` with `min-width: 0` rather than left to
+ * shrink-to-fit, so a short title can never produce a narrower block than a
+ * long one beside it.
+ */
+.side {
+  width: 100%;
+  min-width: 0;
+}
+
+/*
+ * Everything that describes the pair rather than either complaint: the
+ * proposer's evidence, the glance at the comparison, and — once someone has
+ * decided — their call. All of it below one rule, none of it competing with
+ * the two titles above.
+ */
+.meta {
+  margin-top: var(--mantine-spacing-xs);
+  padding-top: var(--mantine-spacing-xs);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+@media (max-width: 62em) {
+  /* Two 150px-wide complaint titles are not a comparison — stack them, and
+     turn the arrow a quarter turn so it still reads as "these two". */
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-xs);
+  }
+
+  .arrow {
+    transform: rotate(90deg);
+  }
+}
