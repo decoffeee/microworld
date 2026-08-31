@@ -1,9 +1,29 @@
 export { ModuleSignIn } from "./pages/sign-in";
+export { ModuleForgotPassword } from "./pages/forgot-password";
 
-export { authKeys, useSessionUser, useSignIn, useSignOut } from "./auth.hooks";
+export {
+  authKeys,
+  useRequestPasswordReset,
+  useSessionUser,
+  useSignIn,
+  useSignInWithProvider,
+  useSignOut,
+} from "./auth.hooks";
 
-export { signInSchema } from "./auth.schema";
+export { forgotPasswordSchema, signInSchema } from "./auth.schema";
 
-export { APP_NAME, SIGN_IN_REFUSAL } from "./auth.constants";
+export {
+  APP_NAME,
+  FORGOT_PASSWORD_PATH,
+  PROVIDER_REFUSAL,
+  SIGN_IN_PATH,
+  SIGN_IN_REFUSAL,
+} from "./auth.constants";
 
-export type { SessionUser, SignInResult, SignInValues } from "./auth.types";
+export type {
+  AuthProvider,
+  ForgotPasswordValues,
+  SessionUser,
+  SignInResult,
+  SignInValues,
+} from "./auth.types";

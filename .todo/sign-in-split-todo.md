@@ -14,40 +14,40 @@ credential stays `username`.
 - [x] `AuthShell`: optional `aside` slot → 40/60 split, left-aligned bands
 - [x] `AuthShell.types.ts`: document the `aside` contract
 - [x] `packages/admin/docs/AuthShell.md` + `usage-doc/admin/AuthShell.md`
-- [ ] Commit
+- [x] Commit
 
 ## Phase 2 — Brand + aside
 
-- [ ] `components/brand-mark/` — the Mojito logomark + wordmark (inline SVG)
-- [ ] `components/auth-aside/` — value-prop carousel, reduced-motion aware
-- [ ] `auth.constants.ts` — slides, legal hrefs, provider copy
-- [ ] `components/auth-frame/` — pass `aside`, use the new mark
-- [ ] Commit
+- [x] `components/brand-mark/` — the Mojito logomark + wordmark (inline SVG)
+- [x] `components/auth-aside/` — value-prop carousel, reduced-motion aware
+- [x] `auth.constants.ts` — slides, legal hrefs, provider copy
+- [x] `components/auth-frame/` — pass `aside`, use the new mark
+- [x] Commit
 
 ## Phase 3 — Sign-in surface
 
-- [ ] `auth.types.ts` — `AuthProvider`, `ForgotPasswordValues`
-- [ ] `auth.api.ts` — `signInWithProvider`, `requestPasswordReset` seams
-- [ ] `auth.fixtures.ts` — provider + reset fixtures
-- [ ] `auth.hooks.ts` — `useSignInWithProvider`, `useRequestPasswordReset`
-- [ ] `components/provider-buttons/` — Google + Apple
-- [ ] `components/legal-note/` — terms + privacy end note
-- [ ] `sign-in-fields` — forgot-password link, divider, provider block
-- [ ] `pages/sign-in/sign-in.tsx` — recompose
-- [ ] Commit
+- [x] `auth.types.ts` — `AuthProvider`, `ForgotPasswordValues`
+- [x] `auth.api.ts` — `signInWithProvider`, `requestPasswordReset` seams
+- [x] `auth.fixtures.ts` — provider + reset fixtures
+- [x] `auth.hooks.ts` — `useSignInWithProvider`, `useRequestPasswordReset`
+- [x] `components/provider-buttons/` — Google + Apple
+- [x] `components/legal-note/` — terms + privacy end note
+- [x] `sign-in-fields` — forgot-password link, divider, provider block
+- [x] `pages/sign-in/sign-in.tsx` — recompose
+- [x] Commit
 
 ## Phase 4 — Forgot password
 
-- [ ] `auth.schema.ts` — `forgotPasswordSchema`
-- [ ] `components/forgot-password-fields/`
-- [ ] `pages/forgot-password/` — form + neutral sent state
-- [ ] `app/forgot-password/page.tsx`
-- [ ] `modules/core/auth/index.ts` barrel
-- [ ] Commit
+- [x] `auth.schema.ts` — `forgotPasswordSchema`
+- [x] `components/forgot-password-fields/`
+- [x] `pages/forgot-password/` — form + neutral sent state
+- [x] `app/forgot-password/page.tsx`
+- [x] `modules/core/auth/index.ts` barrel
+- [x] Commit
 
 ## Phase 5 — Docs + verification
 
 - [ ] `modules/core/auth/docs/AI.md`
 - [ ] `apps/mojito-app/docs/AI.md` (routes, the "no reset" claim, design docs)
 - [ ] `pnpm format && pnpm check-types && pnpm lint && pnpm build`
-- [ ] Commit
+- [x] Commit
