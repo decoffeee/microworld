@@ -10,9 +10,9 @@
 `FormShell` — full-page form chrome (header, stepper, footer, dirty banner). It
 must sit inside `FormWrapper`.
 
-`AuthShell` — the pre-auth surface: a pinned brand panel and a form column. The
-brand is a prop, so the portal and the console share the layout without sharing a
-look.
+`AuthShell` — the pre-auth surface: one centred column, or a 40% form column
+beside a 60% brand panel when `aside` is passed. The brand is a prop, so two apps
+share the layout without sharing a look.
  * Each gets its own folder here following the Component Structure in CLAUDE.md,
  * plus `packages/admin/docs/<Name>.md` and `usage-doc/admin/<Name>.md`.
  */

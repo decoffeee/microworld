@@ -4,7 +4,8 @@ Consumer docs: [`usage-doc/admin/AuthShell.md`](../../../usage-doc/admin/AuthShe
 
 ```
 src/shells/AuthShell/
-├── AuthShell.tsx        the three bands — emblem header, centred main, footer
+├── AuthShell.tsx        the three bands — emblem header, main, footer — in one
+│                        column, or in a 40% column beside a brand panel
 ├── AuthShell.types.ts   public contract — the brand object and the shell props
 └── index.ts
 ```
@@ -23,18 +24,48 @@ name. The accent is not even a prop — the product name in the heading is drawn
 `--mantine-primary-color-filled`, which is green in the portal and bronze in the
 console because each app's theme says so.
 
-## Three bands, no breakpoint
+## Three bands
 
 A column `mih="100dvh"`, split into a header, a `main` with `flex: 1`, and a footer.
 The act therefore sits in the middle of whatever is left over, and a viewport too
 short to centre it scrolls rather than clipping it — which `justify="center"` on the
 page would not have given.
 
-There is no responsive behaviour to speak of, and that is the point of this layout
-rather than an omission. A single centred column at a readable measure is already
-what a phone wants; the only thing a wide viewport changes is how much empty space
-sits either side. The earlier split-panel version needed a breakpoint, a hidden
-landmark, and a repeated masthead to survive a narrow screen. This one needs none.
+That column is the whole layout when no `aside` is passed, and it is the 40% left
+half when one is. Both cases run the same three bands in the same order; only the
+alignment and the header lockup change.
+
+## The `aside` split, and the three objections it had to answer
+
+An earlier split-panel version of this shell was deleted, and the note that replaced
+it named three costs: it needed **a breakpoint, a hidden landmark, and a repeated
+masthead** to survive a narrow screen. Reintroducing the split as an opt-in has to
+answer all three, or it is the same mistake with a prop on it.
+
+**The breakpoint.** Conceded — there is one, `visibleFrom="md"` on the panel, and it
+is the only breakpoint in the file. The centred layout still has none, because the
+prop that adds the breakpoint is the same prop that adds the panel. An app that does
+not pass `aside` is not paying for it.
+
+**The hidden landmark.** Answered structurally. The panel is a `Box`, not
+`component="aside"` — it is not a landmark, so nothing announced disappears at `md`.
+That is not a shortcut: the panel carries brand atmosphere, and a screen-reader user
+who never reaches it has missed nothing. Making it a landmark would announce a region
+whose entire content is decorative, then remove that announcement on a phone. The
+`header` / `main` / `footer` landmarks all live in the form column, which renders at
+every width.
+
+**The repeated masthead.** This is the one the old version got wrong. The mark, the
+masthead, the heading, and the footer band are all in the **form column**, which is
+never hidden — so there is nothing to repeat, and no second copy to drift. The panel
+holds only what a phone is allowed to never see. The prop docs state that as a hard
+rule: nothing load-bearing goes in `aside`.
+
+The remaining asymmetry is deliberate. The two columns are not peers — 60/40 rather
+than half and half, because the form is what the page is _for_ and the panel is the
+room it stands in. One constant, `ASIDE_WIDTH`, sets the panel; the form column is
+given no width at all and takes the flex remainder, so it is 40% beside the panel and
+100% without it. There is no second number to fall out of step.
 
 ## No stylesheet, on purpose
 
@@ -79,6 +110,11 @@ a counter terminal is whose it is. The answer should survive scrolling.
 The mark itself is decorative — apps pass `aria-hidden` on the node — because the
 line beneath it says the same thing in words. Announcing both is one announcement too
 many.
+
+In the split layout the two sit side by side rather than stacked, and the masthead
+drops its `ta="center"`. A stacked, centred lockup above a left-aligned form is the
+only centred object on the panel, and it reads as an alignment bug rather than a
+choice. Everything in the split column shares one flush left edge.
 
 ## Output contract
 

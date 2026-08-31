@@ -1,7 +1,8 @@
 # AuthShell
 
-The chrome every pre-auth screen shares: an emblem at the top, the act centred in the
-viewport, the masthead again at the foot.
+The chrome every pre-auth screen shares: an emblem at the top, the act in the middle
+of the viewport, the masthead again at the foot — as one centred column, or as a 40%
+column beside a brand panel when you pass `aside`.
 
 Use it for sign-in, forced password renewal, and any refusal shown to somebody who
 cannot get past the door. Do **not** use `AdminShell` for these — there is no
@@ -37,14 +38,15 @@ import { AuthShell } from "@peppermint/admin";
 
 ## Props
 
-| Prop             | Type             | Default | Notes                                                    |
-| ---------------- | ---------------- | ------- | -------------------------------------------------------- |
-| `brand`          | `AuthShellBrand` | —       | Required. Who this door belongs to — see below.          |
-| `heading`        | `string`         | —       | Required. First line of the page's only `h1`.            |
-| `subheading`     | `ReactNode`      | —       | One line under the heading, centred and dimmed.          |
-| `children`       | `ReactNode`      | —       | Required. The form, or whatever the screen is for.       |
-| `footer`         | `ReactNode`      | —       | A closing note under the content, subdued and set apart. |
-| `contentPadding` | `MantineSpacing` | `"xl"`  | Horizontal padding inside the content container.         |
+| Prop             | Type             | Default | Notes                                                               |
+| ---------------- | ---------------- | ------- | ------------------------------------------------------------------- |
+| `brand`          | `AuthShellBrand` | —       | Required. Who this door belongs to — see below.                     |
+| `heading`        | `string`         | —       | Required. First line of the page's only `h1`.                       |
+| `subheading`     | `ReactNode`      | —       | One line under the heading, centred and dimmed.                     |
+| `children`       | `ReactNode`      | —       | Required. The form, or whatever the screen is for.                  |
+| `footer`         | `ReactNode`      | —       | A closing note under the content, subdued and set apart.            |
+| `contentPadding` | `MantineSpacing` | `"xl"`  | Horizontal padding inside the content container.                    |
+| `aside`          | `ReactNode`      | —       | A brand panel beside the form. **Switches the layout** — see below. |
 
 ### `AuthShellBrand`
 
@@ -89,10 +91,45 @@ The content sits in a `Container` fixed at Mantine's `xs` size — 540px — and
 the measure on a wide screen, and it is the gutter that keeps the fields off the edge
 on a screen narrower than the container.
 
+## The split layout — `aside`
+
+Pass `aside` and the shell becomes two columns: the three bands compress into a 40%
+column on the left, **left-aligned**, and your node fills the remaining 60% from the
+`md` breakpoint up.
+
+```tsx
+<AuthShell
+  aside={<SignInPanel />}
+  brand={{ mark: <MojitoMark />, masthead: "Mojito", title: "Mojito" }}
+  heading="Sign in to"
+>
+  <SignInForm />
+</AuthShell>
+```
+
+There is no `variant` prop and no ratio to pass — the presence of `aside` is the
+whole API. The alignment travels with it: a centred heading over a 40% column has two
+ragged edges and nothing for the eye to return to, so against a hard vertical seam
+everything goes flush left. The header lockup follows, laying the mark and the
+masthead side by side instead of stacked.
+
+**Nothing load-bearing goes in `aside`.** Below `md` it is not rendered at all — no
+collapsed version, no repeat elsewhere — and the form column takes the full width. A
+phone will never see it. It is a brand surface: a value proposition, an illustration,
+an atmosphere. Everything a person actually needs — the mark, the masthead, the
+heading, the form, the footer — lives in the column that always renders.
+
+Your node gets the full 60%, a `100dvh` sticky viewport, and no styling. It paints
+its own background and owns its own padding; the shell does not frame it. Sticky
+means a form tall enough to scroll scrolls past a panel that stays put.
+
 ## Responsive behaviour
 
-None to configure, beyond that padding. Nothing is hidden at any breakpoint, so
-nothing has to be repeated to survive one.
+Nothing to configure. Without `aside` there is no breakpoint at all — a single
+centred column at a readable measure is already what a phone wants, and a wide
+viewport only changes how much empty space sits either side. With `aside` there is
+exactly one: the panel at `md`. Nothing is repeated to survive it, because nothing
+that disappears was carrying anything.
 
 ## What it does not do
 

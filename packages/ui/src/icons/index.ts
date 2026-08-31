@@ -41,6 +41,12 @@ export type { Icon, IconProps, IconWeight } from "@phosphor-icons/react/lib";
 export { default as IconBase } from "@phosphor-icons/react/dist/lib/IconBase";
 export { IconContext } from "@phosphor-icons/react/dist/lib/context";
 
+// Brand glyphs, for identity-provider buttons only. Phosphor draws these as
+// single-path monochrome marks in `currentColor`, not as the providers' own
+// multicolour logos — which is the point: one icon library, one weight, one
+// colour behaviour. If a provider's brand guidelines are ever contractually
+// binding on this product, that is an asset to ship, not an icon to import.
+export { AppleLogoIcon } from "@phosphor-icons/react/AppleLogo";
 export { ArchiveIcon } from "@phosphor-icons/react/Archive";
 export { ArrowBendUpRightIcon } from "@phosphor-icons/react/ArrowBendUpRight";
 export { ArrowClockwiseIcon } from "@phosphor-icons/react/ArrowClockwise";
@@ -106,6 +112,8 @@ export { GavelIcon } from "@phosphor-icons/react/Gavel";
 export { GearIcon } from "@phosphor-icons/react/Gear";
 export { GitMergeIcon } from "@phosphor-icons/react/GitMerge";
 export { GlobeSimpleIcon } from "@phosphor-icons/react/GlobeSimple";
+// See the note on `AppleLogoIcon` above.
+export { GoogleLogoIcon } from "@phosphor-icons/react/GoogleLogo";
 export { HandshakeIcon } from "@phosphor-icons/react/Handshake";
 export { HashIcon } from "@phosphor-icons/react/Hash";
 export { HourglassMediumIcon } from "@phosphor-icons/react/HourglassMedium";

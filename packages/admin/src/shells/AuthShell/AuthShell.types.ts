@@ -50,4 +50,26 @@ export interface AuthShellProps {
    * @default "xl"
    */
   contentPadding?: MantineSpacing;
+  /**
+   * A brand panel beside the form, filling 60% of the viewport from the `md`
+   * breakpoint up.
+   *
+   * **Passing this switches the shell's layout**, and that is the whole of the
+   * split API — there is no `variant` prop and no ratio to pass. Absent, the shell
+   * is one centred column and every band is centre-aligned. Present, the three
+   * bands compress into a 40% column on the left, left-aligned, and this node owns
+   * the remaining 60%.
+   *
+   * The alignment flip is not decoration. A centred heading over a 40% column has
+   * two ragged edges and no line for the eye to return to; against a hard vertical
+   * seam, one flush left edge is the only thing that reads as deliberate.
+   *
+   * Below `md` the panel is not rendered at all and the form column takes the full
+   * width — so **nothing load-bearing goes in here**. It is a brand surface: a
+   * value proposition, an illustration, an atmosphere. A phone will never see it.
+   *
+   * The node is given the full 60% and a `100dvh` sticky viewport; it paints its
+   * own background and owns its own padding. The shell does not frame it.
+   */
+  aside?: ReactNode;
 }

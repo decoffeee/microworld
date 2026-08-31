@@ -2,8 +2,8 @@
 
 import {
   Box,
-  Center,
   Container,
+  Flex,
   Group,
   rem,
   Stack,
@@ -36,22 +36,45 @@ const PAGE_SURFACE =
 const HEADING_SIZE = rem(32);
 
 /**
+ * The brand panel's share of the viewport, from `md` up.
+ *
+ * 60/40 rather than half and half, because the two columns are not peers. The form is
+ * the only thing on this page anyone came to use; the panel is the room it stands in.
+ * An even split reads as a choice between two things, which is the one thing this
+ * page must never look like.
+ *
+ * The form column is never given a width of its own — it is the flex remainder, so it
+ * takes 40% beside the panel and 100% when the panel is dropped below `md`. One value
+ * governs the split, and there is no second number to fall out of step with it.
+ */
+const ASIDE_WIDTH = "60%";
+
+/**
  * The chrome every pre-auth screen shares, in both the portal and the console.
  *
- * One centred column: the emblem at the top, the act in the middle of the viewport,
- * the masthead again at the foot. Deliberately outside `AdminShell` — there is no
- * navigation to offer someone who is not signed in, and a rail full of links that all
- * bounce back to sign-in is a worse first impression than a single column.
+ * Two layouts, one component, chosen by whether `aside` was passed:
+ *
+ * - **Centred** (no `aside`) — one column: the emblem at the top, the act in the
+ *   middle of the viewport, the masthead again at the foot, everything centred.
+ * - **Split** (`aside` given) — the same three bands compressed into a 40% column on
+ *   the left and left-aligned, with the passed node filling the other 60% from `md`
+ *   up. See {@link AuthShellProps.aside} for why the alignment travels with the
+ *   layout rather than being a prop of its own.
+ *
+ * Deliberately outside `AdminShell` — there is no navigation to offer someone who is
+ * not signed in, and a rail full of links that all bounce back to sign-in is a worse
+ * first impression than a single column.
  *
  * Everything app-specific arrives through `brand`: the mark, the authority line, the
  * product name. The shell owns the layout and nothing else, which is why it can be one
  * component for two apps that must not look alike.
  *
- * No breakpoint anywhere. A single centred column at a readable measure is already
- * what a phone wants; the only thing that changes on a narrow screen is how much empty
- * space sits either side of it.
+ * The only breakpoint in the file is the one that drops the brand panel. A single
+ * column at a readable measure is already what a phone wants, and below `md` that is
+ * exactly what both layouts are.
  */
 export function AuthShell({
+  aside,
   brand,
   children,
   contentPadding = "xl",
@@ -59,8 +82,22 @@ export function AuthShell({
   heading,
   subheading,
 }: AuthShellProps) {
-  return (
-    <Stack bg={PAGE_SURFACE} gap={0} mih="100dvh">
+  const isSplit = Boolean(aside);
+
+  /* One decision, read three times. Centred everywhere, or flush left everywhere —
+     a band that disagrees with its neighbours is the failure this variable prevents. */
+  const align = isSplit ? "flex-start" : "center";
+  const textAlign = isSplit ? "left" : "center";
+
+  const column = (
+    <Stack
+      bg={PAGE_SURFACE}
+      gap={0}
+      mih="100dvh"
+      /* No width. Beside a 60% panel this is the 40% remainder; below `md`, where the
+         panel does not render, the same rule makes it the whole page. */
+      style={{ flex: 1, minWidth: 0 }}
+    >
       {/*
         The emblem leads, and the ministry is named under it in words.
 
@@ -68,21 +105,42 @@ export function AuthShell({
         whose it is. The crest answers it before anything is read, and the line under it
         answers it for anyone who cannot see the crest — which is also why the mark is
         `aria-hidden` at the app end: two announcements of the same fact is one too many.
+
+        Split lays the two side by side instead of stacked: a lockup that reads left to
+        right along the top of a narrow column, the way a letterhead does. Stacked and
+        centred, it would be the only centred thing above a left-aligned form.
       */}
       <Box component="header" p="xl">
-        <Stack align="center" gap="xs">
-          {brand.mark}
+        {isSplit ? (
+          <Group align="center" gap="sm" wrap="nowrap">
+            {brand.mark}
 
-          <Text fw={700} lh={1.35} size="xs" ta="center" tt="uppercase">
-            {brand.masthead}
-          </Text>
-        </Stack>
+            <Text fw={700} lh={1.35} size="xs" tt="uppercase">
+              {brand.masthead}
+            </Text>
+          </Group>
+        ) : (
+          <Stack align="center" gap="xs">
+            {brand.mark}
+
+            <Text fw={700} lh={1.35} size="xs" ta="center" tt="uppercase">
+              {brand.masthead}
+            </Text>
+          </Stack>
+        )}
       </Box>
 
       {/* `flex: 1` on main, not `justify="center"` on the page: the act sits in the
           middle of what is left after the header and footer, and a viewport too short
-          to centre it scrolls instead of clipping it. */}
-      <Center component="main" py="xl" style={{ flex: 1 }}>
+          to centre it scrolls instead of clipping it. `alignItems` centres the column
+          horizontally in the centred layout and pins it left in the split — the
+          `Container` below still carries its own auto margins, so in practice the
+          split column is optically centred in its 40% with the text flush left. */}
+      <Box
+        component="main"
+        py="xl"
+        style={{ alignItems: "center", display: "flex", flex: 1 }}
+      >
         {/*
           `Container` owns the measure, so the shell has no width of its own to keep in
           sync. `xs` is its narrowest step (540px) and `px` narrows it further from the
@@ -99,7 +157,7 @@ export function AuthShell({
               demoting it to `h2` would claim the sign-in form is a section *of* the
               brand. It is one sentence — "Sign in to Gunaso" — set on two lines.
             */}
-              <Title fz={HEADING_SIZE} order={1} ta="center">
+              <Title fz={HEADING_SIZE} order={1} ta={textAlign}>
                 {heading}{" "}
                 <Text
                   c="var(--mantine-primary-color-filled)"
@@ -112,7 +170,7 @@ export function AuthShell({
               </Title>
 
               {subheading ? (
-                <Text c="dimmed" size="xs" ta="center">
+                <Text c="dimmed" size="xs" ta={textAlign}>
                   {subheading}
                 </Text>
               ) : null}
@@ -121,18 +179,18 @@ export function AuthShell({
             {children}
 
             {footer ? (
-              <Text c="dimmed" size="xs" ta="center">
+              <Text c="dimmed" size="xs" ta={textAlign}>
                 {footer}
               </Text>
             ) : null}
           </Stack>
         </Container>
-      </Center>
+      </Box>
 
       {/* The masthead a second time, at the foot. Not decoration: the header scrolls
           away on a short viewport, and whose system this is should survive that. */}
       <Box component="footer" p="lg">
-        <Group gap="md" justify="center" wrap="wrap">
+        <Group gap="md" justify={align} wrap="wrap">
           <Text fw={700} size="xs" tt="uppercase">
             {brand.title}
           </Text>
@@ -143,5 +201,38 @@ export function AuthShell({
         </Group>
       </Box>
     </Stack>
+  );
+
+  if (!isSplit) return column;
+
+  return (
+    <Flex align="stretch" mih="100dvh" wrap="nowrap">
+      {column}
+
+      {/*
+        `visibleFrom` rather than a width that collapses: below `md` the panel is not
+        laid out at all, so it costs the form column nothing and cannot leave a seam
+        behind. Sticky at `100dvh` so a form tall enough to scroll — a long error, a
+        small viewport — scrolls past a panel that stays where it was, instead of
+        dragging a two-screen-tall brand surface along with it.
+
+        No padding, no background, no border: the node owns all three. The shell is
+        holding a space open, not decorating one.
+      */}
+      <Box
+        style={{
+          alignSelf: "flex-start",
+          flexShrink: 0,
+          height: "100dvh",
+          overflow: "hidden",
+          position: "sticky",
+          top: 0,
+          width: ASIDE_WIDTH,
+        }}
+        visibleFrom="md"
+      >
+        {aside}
+      </Box>
+    </Flex>
   );
 }
