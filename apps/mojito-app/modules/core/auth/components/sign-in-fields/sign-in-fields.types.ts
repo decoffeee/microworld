@@ -14,6 +14,20 @@ export interface SignInFieldsProps {
    */
   refusal?: string;
 
+  /**
+   * Whether the username is kept for next time.
+   *
+   * Owned by the page, not this component, because the write happens on a
+   * *successful* sign-in — remembering a username that was just refused is the
+   * one outcome nobody wants — and success is a thing only the page sees.
+   */
+  remember: boolean;
+  /**
+   * Fires when the box is ticked, and once on mount if a username was already
+   * remembered — so the box reflects the stored state rather than resetting it.
+   */
+  onRememberChange: (remember: boolean) => void;
+
   /** Which providers to offer above the fields. */
   providers: AuthProvider[];
   /** The provider whose sign-in is in flight, if any. */

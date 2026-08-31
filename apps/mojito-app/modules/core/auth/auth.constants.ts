@@ -39,15 +39,28 @@ export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const APP_NAME = "Mojito";
 
 /**
- * The line above the product name.
+ * The line beside the mark, and again at the foot of the column.
  *
- * Named "Mojito" as well, because there is no separate authority behind this
- * app to name. `AuthShell` requires a masthead; repeating the product is
- * honest, where inventing an organisation would not be.
+ * The tagline rather than the product name, which it used to be. `AuthShell`
+ * renders `title` and `masthead` together in the footer band, so a masthead of
+ * "Mojito" made that band read "MOJITO · MOJITO" — the constants file used to
+ * apologise for exactly that. With the tagline here it reads as one line:
+ * **Mojito, Intelligent marketing done right.**
+ *
+ * The product name is not lost from the top of the page — it is the accented
+ * half of the 32px heading three lines below the lockup.
  */
-export const APP_MASTHEAD = "Mojito";
+export const APP_MASTHEAD = "Intelligent marketing done right";
 
-export const APP_SUBTITLE = "Sign in to reach the Mojito admin.";
+/**
+ * The heading, in two lines.
+ *
+ * `APP_GREETING` is the lead and `SIGN_IN_HEADING` runs into the product name
+ * inline — "It's nice to see you again!" / "Log in to **Mojito**" — which is why
+ * the second string ends mid-sentence. See `AuthShellProps.headingLead`.
+ */
+export const APP_GREETING = "It's nice to see you again!";
+export const SIGN_IN_HEADING = "Log in to";
 
 /**
  * The identity providers offered above the credential form.

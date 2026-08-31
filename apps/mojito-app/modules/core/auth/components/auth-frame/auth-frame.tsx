@@ -25,12 +25,13 @@ const MARK_SIZE = 28;
  * sign-in should not feel the page change shape underneath them.
  *
  * The mark is an inline path rather than an image, so there is no asset to ship
- * and nothing to load before the door paints. It is decorative here — the
- * masthead beside it carries the same meaning in words — so it is left without a
- * `title` and renders `aria-hidden`.
+ * and nothing to load before the door paints. It is decorative and renders
+ * `aria-hidden`: the masthead beside it is the tagline, and the product name it
+ * stands for is the accented half of the heading below.
  */
 export function AuthFrame({
   title,
+  lead,
   description,
   children,
   footer,
@@ -58,6 +59,7 @@ export function AuthFrame({
       }}
       footer={footer}
       heading={title}
+      headingLead={lead}
       subheading={description}
     >
       {children}

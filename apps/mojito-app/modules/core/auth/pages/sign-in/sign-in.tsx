@@ -6,13 +6,18 @@ import { FormWrapper, ModuleErrorBoundary } from "@peppermint/admin";
 import { Code, Stack, Text } from "@peppermint/ui";
 
 import {
-  APP_SUBTITLE,
+  APP_GREETING,
   AUTH_PROVIDERS,
   PROVIDER_REFUSAL,
+  SIGN_IN_HEADING,
   SIGN_IN_REFUSAL,
 } from "../../auth.constants";
 import { DEMO_PASSWORD, DEMO_USERNAME } from "../../auth.fixtures";
 import { useSignIn, useSignInWithProvider } from "../../auth.hooks";
+import {
+  forgetRememberedUsername,
+  writeRememberedUsername,
+} from "../../auth.storage";
 import { signInSchema } from "../../auth.schema";
 import type { AuthProvider, SignInValues } from "../../auth.types";
 import { AuthFrame, LegalNote, SignInFields } from "../../components";
@@ -26,8 +31,12 @@ const EMPTY: SignInValues = { username: "", password: "" };
  *
  * Two ways to answer it — a provider, or a username and password — one refusal
  * line, and a way back for somebody who cannot do either. Nothing else, because
- * nothing else is a thing a signed-out person can do here: no registration, no
- * locale switch, no "remember me" the session store could not honour.
+ * nothing else is a thing a signed-out person can do here: no registration and
+ * no locale switch.
+ *
+ * There is no subheading. The heading is already two lines — a greeting and an
+ * instruction — and a third line restating them is the kind of copy that gets
+ * written because a slot exists.
  *
  * ## The single refusal sentence
  *
@@ -40,6 +49,14 @@ const EMPTY: SignInValues = { username: "", password: "" };
  * The provider path collapses the same way into `PROVIDER_REFUSAL`, and lands in
  * the same alert. Two error areas on a form with two fields would make the
  * reader work out which one is talking to them.
+ *
+ * ## Remember me
+ *
+ * The checkbox keeps the **username**, not the session, and it is written only
+ * after a sign-in succeeds — a username that was just refused is the one nobody
+ * wants back in the field next time. `auth.storage.ts` has the reasoning; the
+ * short version is that `authStore` holds no session across a reload on purpose,
+ * and that decision outranks this checkbox.
  *
  * ## The footer
  *
@@ -66,6 +83,9 @@ export function ModuleSignIn() {
   // into the next attempt and would leave a stale refusal above a form the
   // person has already corrected. One slot for both paths — see the docblock.
   const [refusal, setRefusal] = useState<string>();
+  // Ticked here rather than in the fields, because the write happens on success
+  // and success is a thing only this component sees.
+  const [remember, setRemember] = useState(false);
 
   const handleProviderSelect = (provider: AuthProvider) => {
     setRefusal(undefined);
@@ -79,7 +99,6 @@ export function ModuleSignIn() {
   return (
     <ModuleErrorBoundary moduleName="Sign in">
       <AuthFrame
-        description={APP_SUBTITLE}
         footer={
           <Stack gap="xs">
             <LegalNote />
@@ -90,9 +109,11 @@ export function ModuleSignIn() {
             </Text>
           </Stack>
         }
-        // The shell sets the product name as the heading's second line, so the
-        // heading reads as one sentence across the break: "Sign in to · Mojito".
-        title="Sign in to"
+        // Two lines: the greeting, then a sentence the shell completes with the
+        // product name inline — "It's nice to see you again!" / "Log in to
+        // Mojito". Passing a lead is what moves the name off its own line.
+        lead={APP_GREETING}
+        title={SIGN_IN_HEADING}
       >
         <FormWrapper<SignInValues>
           formClearOnSuccess={false}
@@ -102,6 +123,10 @@ export function ModuleSignIn() {
             setRefusal(undefined);
             try {
               await signIn.mutateAsync(values);
+              // Only now. A username that was just refused is the one nobody
+              // wants back in the field next time.
+              if (remember) writeRememberedUsername(values.username);
+              else forgetRememberedUsername();
               return { ok: true };
             } catch {
               // The thrown error carries the real reason. It is deliberately
@@ -113,11 +138,13 @@ export function ModuleSignIn() {
         >
           <SignInFields
             onProviderSelect={handleProviderSelect}
+            onRememberChange={setRemember}
             pendingProvider={
               providerSignIn.isPending ? providerSignIn.variables : undefined
             }
             providers={AUTH_PROVIDERS}
             refusal={refusal}
+            remember={remember}
           />
         </FormWrapper>
       </AuthFrame>

@@ -24,8 +24,22 @@ import type { MojitoMarkProps } from "./mojito-mark.types";
  * the navbar, the collapsed rail. Any one constant would be wrong on the other
  * two, and a knockout that is off by one shade is visible.
  *
- * `fillRule="evenodd"` makes it a genuine hole instead: the second subpath winds
- * against the first, so the ground shows through exactly, whatever the ground is.
+ * `fillRule="evenodd"` makes it a genuine hole instead, so the ground shows
+ * through exactly, whatever the ground is.
+ *
+ * **The invariant that keeps it a hole is containment, not winding direction.**
+ * `evenodd` fills a point when a ray from it crosses the path an odd number of
+ * times; it does not care which way either subpath is drawn. A point inside the
+ * midrib is inside both subpaths — two crossings, even, unfilled. So the midrib
+ * may be drawn in either direction, and the one thing that must stay true is
+ * that it lies *entirely within* the leaf. It stops well short of both tips for
+ * that reason: the lens is only ~2.4 units wide near the ends of the rib against
+ * the rib's own ~1.4, and a midrib run to the tips would break the surface.
+ *
+ * Do not swap `evenodd` for `nonzero` on the grounds that they are equivalent
+ * here. They are not: under `nonzero` the hole survives only if the two subpaths
+ * wind in opposite directions, which is a property nothing else in this file
+ * enforces.
  *
  * ## Why a leaf
  *

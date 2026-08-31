@@ -8,17 +8,19 @@ import {
   Alert,
   Anchor,
   Button,
+  Checkbox,
   Divider,
   Group,
   PasswordInput,
   Stack,
   TextInput,
 } from "@peppermint/ui";
-import { WarningIcon } from "@peppermint/ui/icons";
+import { LockKeyIcon, UserIcon, WarningIcon } from "@peppermint/ui/icons";
 
 import { FORGOT_PASSWORD_PATH } from "../../auth.constants";
 import type { SignInValues } from "../../auth.types";
 import { ProviderButtons } from "../provider-buttons";
+import { useRememberedUsername } from "./sign-in-fields.hooks";
 import type { SignInFieldsProps } from "./sign-in-fields.types";
 
 /**
@@ -26,6 +28,9 @@ import type { SignInFieldsProps } from "./sign-in-fields.types";
  * finger or a tired pointer has to hit.
  */
 const FIELD_SIZE = "md";
+
+/** The glyph in each field's left slot, sized to sit inside a `md` control. */
+const FIELD_ICON_SIZE = 18;
 
 /**
  * The sign-in surface below the heading: providers, then credentials.
@@ -35,30 +40,37 @@ const FIELD_SIZE = "md";
  *
  * ## The order
  *
- * Providers, divider, fields, submit, reset link. The provider block leads
- * because it is the shorter path for anyone it applies to; put it second and
- * everyone reads the longer path first, and some fill it before noticing they
- * did not have to. The divider is what stops the two from reading as one form —
- * without it, two buttons sitting above a username field look like part of it.
+ * Providers, divider, fields, the remember/reset row, submit. The provider block
+ * leads because it is the shorter path for anyone it applies to; put it second
+ * and everyone reads the longer path first, and some fill it before noticing
+ * they did not have to. The divider is what stops the two from reading as one
+ * form — without it, two buttons sitting above a username field look like part
+ * of it.
  *
- * ## The fields
+ * ## The fields carry no visible label
  *
- * Both carry a real `label`. A placeholder is not an accessible name and it
- * vanishes the moment typing starts; the placeholder here is an example of valid
- * input instead, which is the only thing a placeholder is for.
+ * An icon in the left slot and an example in the placeholder, which is the
+ * requested look. **They still have a programmatic label** — `aria-label` on
+ * each input — because a placeholder is not an accessible name and vanishes the
+ * moment typing starts. Without that, a screen reader announces "edit text,
+ * blank" twice and the form becomes unusable.
+ *
+ * The honest cost of dropping the visible label is that a filled field is
+ * identified only by its glyph. A person-outline and a key are about as
+ * unambiguous as that pairing gets, and the password field additionally
+ * announces itself by masking — but it is a real trade, not a free one, and it
+ * would not be the right call on a form with eight fields instead of two.
  *
  * Neither field is marked required, because **both** are — marking every field
  * is a wall of asterisks that distinguishes nothing. The schema still enforces
  * presence, and the message says which one is missing.
  *
- * ## What is deliberately not here
+ * ## The remember/reset row
  *
- * **No "remember me".** The session store is in memory with no `persist`, and
- * that is a documented security decision, not an omission — a refresh token in
- * `localStorage` makes every XSS a permanent session theft (`stores/authStore.ts`).
- * A checkbox that cannot keep its promise is worse than no checkbox.
- *
- * **No "create an account".** Accounts here are issued by an administrator.
+ * The two live on one line because they are the same kind of thing: the small
+ * print of the credential form, read on the way back from a field rather than on
+ * the way in. "Remember me" **does not keep you signed in** — see
+ * `auth.storage.ts` for what it does and why it cannot do more.
  *
  * ## The refusal
  *
@@ -69,12 +81,16 @@ const FIELD_SIZE = "md";
  */
 export function SignInFields({
   onProviderSelect,
+  onRememberChange,
   pendingProvider,
   providers,
   refusal,
+  remember,
 }: SignInFieldsProps) {
   const { form } = useFormInstance<SignInValues>();
   const { handleSubmit, isLoading } = useFormControls();
+
+  useRememberedUsername(() => onRememberChange(true));
 
   // Enter submits from either field. A two-field form that needs the pointer to
   // finish is slower than the credential is worth.
@@ -84,7 +100,7 @@ export function SignInFields({
 
   // One sign-in at a time. Whichever path is in flight locks the other, because
   // two of them racing to write one session is not a state worth having.
-  const busy = isLoading || Boolean(pendingProvider);
+  const providerBusy = Boolean(pendingProvider);
 
   return (
     <Stack gap="md">
@@ -112,37 +128,53 @@ export function SignInFields({
       <Divider label="Or sign in with your username" labelPosition="center" />
 
       <TextInput
+        // The accessible name the visible label used to carry. Not optional:
+        // without it this input has no name at all.
+        aria-label="Username"
         autoComplete="username"
         autoFocus
-        disabled={Boolean(pendingProvider)}
-        label="Username"
+        disabled={providerBusy}
+        leftSection={<UserIcon aria-hidden size={FIELD_ICON_SIZE} />}
         onKeyDown={submitOnEnter}
-        placeholder="admin"
+        placeholder="Username"
         size={FIELD_SIZE}
         {...form.getInputProps("username")}
       />
 
       <PasswordInput
+        aria-label="Password"
         autoComplete="current-password"
-        disabled={Boolean(pendingProvider)}
-        label="Password"
+        disabled={providerBusy}
+        leftSection={<LockKeyIcon aria-hidden size={FIELD_ICON_SIZE} />}
         onKeyDown={submitOnEnter}
+        placeholder="Password"
         size={FIELD_SIZE}
         {...form.getInputProps("password")}
       />
 
       {/*
-        The reset link sits below the password field, not inside its label.
+        The small print of the form, on one line.
 
-        Mantine's `label` takes a node, so putting it there would have been
-        shorter — and would have nested an anchor inside a `<label>`, where a
-        click both follows the link and focuses the input behind it. The row
-        below is the same reading position and costs nothing.
+        The reset link is not inside the password field's label — Mantine's
+        `label` takes a node, so that would have been shorter, and would have
+        nested an anchor inside a `<label>` where a click both follows the link
+        and focuses the input behind it.
 
-        Right-aligned so the eye finds it on the way *back* from the field it
-        just failed to fill, and quiet, because it is the path for the minority.
+        `wrap="wrap"` because these two strings are long enough to collide on a
+        narrow phone, and the row breaking is better than either being clipped.
       */}
-      <Group justify="flex-end" mt={`calc(var(--mantine-spacing-xs) * -1)`}>
+      <Group gap="sm" justify="space-between" wrap="wrap">
+        <Checkbox
+          checked={remember}
+          // Says what it keeps. "Remember me" over a store that deliberately
+          // holds no session would promise something this app has decided not to
+          // do; this promises the thing it actually delivers.
+          disabled={providerBusy}
+          label="Remember my username"
+          onChange={(event) => onRememberChange(event.currentTarget.checked)}
+          size="xs"
+        />
+
         <Anchor component={Link} href={FORGOT_PASSWORD_PATH} size="xs">
           Forgot your password?
         </Anchor>
@@ -150,14 +182,14 @@ export function SignInFields({
 
       {/* The page's one primary action, and the only filled button on it. */}
       <Button
-        disabled={Boolean(pendingProvider)}
+        disabled={providerBusy}
         fullWidth
         loading={isLoading}
         onClick={() => handleSubmit()}
         size={FIELD_SIZE}
         type="button"
       >
-        {busy ? "Signing in…" : "Sign in"}
+        Sign in
       </Button>
     </Stack>
   );

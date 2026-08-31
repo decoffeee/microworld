@@ -42,6 +42,7 @@ import { AuthShell } from "@peppermint/admin";
 | ---------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `brand`          | `AuthShellBrand` | —       | Required. Who this door belongs to — see below.                                                                                                              |
 | `heading`        | `string`         | —       | Required. First line of the page's only `h1`.                                                                                                                |
+| `headingLead`    | `string`         | —       | An opening line above the heading. Also moves `brand.title` inline — see below.                                                                              |
 | `subheading`     | `ReactNode`      | —       | One line under the heading, centred and dimmed.                                                                                                              |
 | `children`       | `ReactNode`      | —       | Required. The form, or whatever the screen is for.                                                                                                           |
 | `footer`         | `ReactNode`      | —       | A closing note under the content, subdued and set apart. A string renders as a `<p>`; a node is wrapped in a `<div>` so it can carry its own block elements. |
@@ -68,6 +69,26 @@ second sentence — the two lines are one heading.
 A screen whose heading cannot run into the product name (`"Choose a new password"`)
 still gets the accent line. There it reads as a brand lockup rather than a sentence,
 which is fine and is the only behaviour available — the line is not optional.
+
+## A greeting above it — `headingLead`
+
+Pass `headingLead` and the heading becomes two lines of its own, still inside the
+one `h1`:
+
+```tsx
+<AuthShell brand={{ ...brand, title: "Mojito" }} headingLead="It's nice to see you again!" heading="Log in to">
+```
+
+renders **It's nice to see you again!** / **Log in to _Mojito_**.
+
+Note what moved. Without a lead, `brand.title` takes the second line by itself.
+With one, that line break has already been spent, so the name runs **inline**
+after `heading` — otherwise the heading would be three lines, and a three-line
+heading above a form is a page with no anchor.
+
+So `heading` is written the same way either way: the first half of a sentence the
+product name completes. The lead only decides whether that sentence gets its own
+line.
 
 ## The brand is the app's job, not the shell's
 

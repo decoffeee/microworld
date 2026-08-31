@@ -80,6 +80,7 @@ export function AuthShell({
   contentPadding = "xl",
   footer,
   heading,
+  headingLead,
   subheading,
 }: AuthShellProps) {
   const isSplit = Boolean(aside);
@@ -158,11 +159,23 @@ export function AuthShell({
               brand. It is one sentence — "Sign in to Gunaso" — set on two lines.
             */}
               <Title fz={HEADING_SIZE} order={1} ta={textAlign}>
+                {/* A greeting on its own line, when the screen wants one. Still
+                    inside the same `h1` — it is the opening clause of the
+                    heading, not a second heading. */}
+                {headingLead ? (
+                  <Text component="span" display="block" inherit>
+                    {headingLead}
+                  </Text>
+                ) : null}
                 {heading}{" "}
+                {/* Without a lead, the product name takes the second line and
+                    the heading is one sentence broken across two. With a lead,
+                    the break has already been spent, so the name runs inline and
+                    the heading stays two lines instead of becoming three. */}
                 <Text
                   c="var(--mantine-primary-color-filled)"
                   component="span"
-                  display="block"
+                  display={headingLead ? undefined : "block"}
                   inherit
                 >
                   {brand.title}

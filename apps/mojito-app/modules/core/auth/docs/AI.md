@@ -56,6 +56,7 @@ heading, form, and footer all live in the column that always renders.
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `auth.types.ts`                      | `SessionUser`, `SignInValues`, `ForgotPasswordValues`, `SignInResult`, `AuthProvider`, `AuthSlide`          |
 | `auth.constants.ts`                  | Refusals, brand strings, route paths, providers, panel copy, legal hrefs                                    |
+| `auth.storage.ts`                    | The "Remember me" seam — the **username** only, never a session                                             |
 | `auth.schema.ts`                     | `signInSchema`, `forgotPasswordSchema` — Zod, **presence only**                                             |
 | `auth.api.ts`                        | The API seam. Real signatures, stubbed bodies.                                                              |
 | `auth.fixtures.ts`                   | The stand-in server + the demo credential. **Delete on go-live.**                                           |
@@ -63,7 +64,7 @@ heading, form, and footer all live in the column that always renders.
 | `components/auth-frame/`             | `AuthShell` + Mojito's mark, masthead, product name, and the panel                                          |
 | `components/auth-aside/`             | The 60% brand panel — three crossfading lines, and the rotation hook                                        |
 | `components/provider-buttons/`       | Google + Apple, with the per-provider pending state                                                         |
-| `components/sign-in-fields/`         | Providers, divider, the two fields, the reset link, the submit                                              |
+| `components/sign-in-fields/`         | Providers, divider, the two icon-only fields, the remember/reset row, the submit                            |
 | `components/forgot-password-fields/` | The one field and its button                                                                                |
 | `components/reset-acknowledgement/`  | The neutral answer, and the way back to the form                                                            |
 | `components/legal-note/`             | Terms + Privacy, as names or as links depending on the hrefs                                                |
@@ -71,11 +72,46 @@ heading, form, and footer all live in the column that always renders.
 The Mojito mark itself is **not** in this module — it is
 `@/components/mojito-mark`, because the admin navbar shows it too.
 
+## Two things about the sign-in form that look like mistakes
+
+**1. The credential fields carry no visible label.** An icon in the left slot and
+an example in the placeholder — the requested look. They each carry an
+`aria-label`, and **that is not optional**: a placeholder is not an accessible
+name and it vanishes on first keystroke, so without it a screen reader announces
+two blank text fields. If you touch either field, keep the `aria-label`.
+
+The trade is real and was made knowingly: a filled field is then identified only
+by its glyph. That is fine for two fields with a person outline and a key. It
+would not be fine for eight.
+
+**2. "Remember me" does not keep you signed in.** It keeps the username, and it
+writes only after a _successful_ sign-in. `stores/authStore.ts` holds the session
+in memory with no `persist` because a refresh token in `localStorage` turns every
+XSS into a permanent session theft — that decision is older than this checkbox
+and outranks it, so the checkbox was built to fit it. The label says "Remember my
+username" for exactly that reason; do not shorten it to "Remember me" without
+also making it true. Reasoning and the `localStorage`-throws guards are in
+`auth.storage.ts`.
+
+## The heading is two lines, and the tagline is at the foot
+
+`headingLead` carries the greeting and `heading` runs into the product name
+**inline** — "It's nice to see you again!" / "Log in to _Mojito_". Passing a lead
+is what moves the name off its own line; without one the shell puts it there and
+the heading would be three lines.
+
+`APP_MASTHEAD` is the tagline, not the product name. `AuthShell` prints
+`brand.title` and `brand.masthead` together in the footer band, so the foot of
+the column reads **MOJITO · INTELLIGENT MARKETING DONE RIGHT**. It used to read
+"MOJITO · MOJITO".
+
 ## Common edit targets
 
 | Want to…                        | Edit                                                                            |
 | ------------------------------- | ------------------------------------------------------------------------------- |
 | Change the door's branding      | `auth.constants.ts` + `components/auth-frame`                                   |
+| Change the heading or tagline   | `APP_GREETING` / `SIGN_IN_HEADING` / `APP_MASTHEAD` in `auth.constants.ts`      |
+| Change what "Remember me" keeps | `auth.storage.ts` — read the docblock before widening it                        |
 | Change the panel's copy         | `AUTH_SLIDES` in `auth.constants.ts`                                            |
 | Change the logo                 | `@/components/mojito-mark` — hits the navbar too                                |
 | Add or remove a provider        | `AuthProvider` in `auth.types.ts`, then follow the type errors                  |

@@ -34,6 +34,23 @@ export interface AuthShellProps {
   brand: AuthShellBrand;
   /** The screen's own heading, e.g. `"Sign in to"`. The page's only `h1`. */
   heading: string;
+  /**
+   * An opening line above the heading, e.g. `"It's nice to see you again!"`.
+   *
+   * Still inside the same `h1` — it is the heading's first clause, not a second
+   * heading, so it adds no element to the document outline.
+   *
+   * **It also changes where the product name sits.** Without a lead the heading
+   * is one sentence broken across two lines, and `brand.title` takes the second
+   * one: "Sign in to" / *Gunaso*. With a lead that break is already spent, so
+   * the name runs inline instead and the heading stays two lines rather than
+   * becoming three: "It's nice to see you again!" / "Log in to *Mojito*".
+   *
+   * Which means `heading` should read as the first half of a sentence the
+   * product name completes either way — the lead only decides whether that
+   * sentence gets a line to itself.
+   */
+  headingLead?: string;
   /** One line under the heading. Optional — most screens have one. */
   subheading?: ReactNode;
   /** The form, or whatever the screen is actually for. */

@@ -73,23 +73,28 @@ const FADE_MS = 400;
  * preference it honours — reduced motion — is handled in `useSlideRotation`.
  */
 export function AuthAside({ slides }: AuthAsideProps) {
-  const { animated, index, pause, resume, select } = useSlideRotation(
-    slides.length,
-  );
+  const { animated, focusIn, focusOut, index, pointerIn, pointerOut, select } =
+    useSlideRotation(slides.length);
 
   // `useFocusWithin`, not bare onFocus/onBlur. `blur` bubbles when focus moves
-  // from one dot to the next, so the naive version fired `resume` while focus
+  // from one dot to the next, so the naive version reported a leave while focus
   // was still inside the panel — restarting the interval on every Tab press.
   // This hook checks `relatedTarget` and only reports a leave that actually left.
-  const { ref: focusRef } = useFocusWithin({ onBlur: resume, onFocus: pause });
+  //
+  // It feeds its own pair of flags, separate from the pointer's: the two devices
+  // must not be able to cancel each other. See `useSlideRotation`.
+  const { ref: focusRef } = useFocusWithin({
+    onBlur: focusOut,
+    onFocus: focusIn,
+  });
 
   return (
     <Box
       bg={PANEL_SURFACE}
       c="var(--mantine-color-white)"
       h="100%"
-      onMouseEnter={pause}
-      onMouseLeave={resume}
+      onMouseEnter={pointerIn}
+      onMouseLeave={pointerOut}
       p={PANEL_PADDING}
       ref={focusRef}
       style={{
