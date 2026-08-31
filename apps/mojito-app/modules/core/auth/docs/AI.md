@@ -48,6 +48,14 @@ identity sheet with their wordmark in it, so the visual language was rebuilt fro
 this app's own tokens instead: nothing to license, nothing to load, and the
 specimen cannot drift from the design system because it _is_ the design system.
 
+**Both columns start at the top, on the same line.** The split layout
+top-aligns rather than centres, and `AuthShell` publishes the height of its brand
+band on the panel's wrapper as `--auth-shell-header-height`. `AuthAside` adds
+that to `xl` — the padding under the band — for its own `pt`, so the product
+statement and the form's heading share a baseline by construction, not by a
+number kept in sync across two files. Inside the panel only the statement is
+pinned; the specimen grid centres in whatever is left.
+
 The panel used to crossfade three lines on a timer. That is gone, along with its
 interval, reduced-motion branch, hover/focus flags and dot controls. Nothing in
 the panel moves now.

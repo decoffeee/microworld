@@ -61,6 +61,41 @@ never hidden — so there is nothing to repeat, and no second copy to drift. The
 holds only what a phone is allowed to never see. The prop docs state that as a hard
 rule: nothing load-bearing goes in `aside`.
 
+## The split starts at the top, and publishes where
+
+The centred layout puts the act in the middle of what is left after the header
+and footer. The split puts it at the **top** instead, and that is not a taste
+call: there is a second column beside it whose first line has to agree with this
+one, and two headings a hundred pixels apart across a hard vertical seam read as
+a mistake rather than a composition.
+
+Agreeing on that line takes one number, and the panel cannot ask the DOM how tall
+the band above the form column turned out to be. So in the split the band is
+_given_ a height — `HEADER_BAND` — rather than taking one, and that height is
+published on the aside's wrapper as the custom property
+`--auth-shell-header-height`. A panel that wants its first line level with the
+heading opposite reads it:
+
+```css
+padding-top: calc(
+  var(--auth-shell-header-height, 0px) + var(--mantine-spacing-xl)
+);
+```
+
+The `xl` is the padding `main` adds under the band. Sum the two and both columns
+start on the same line, by construction rather than by a number copied into two
+files.
+
+A CSS variable rather than an exported constant, deliberately: this is a layout
+fact about the box the panel was put in, and reading it as CSS keeps the panel
+free of any import from this package. The `0px` fallback makes ignoring it the
+safe default, so a panel that does not care is unaffected.
+
+Only the split band is pinned. The centred layout has no second column to agree
+with, and gunaso's masthead stacks under a 48px crest that would not fit in 92px
+— so it keeps its intrinsic height. An app whose split `brand.mark` is taller
+than 28px needs `HEADER_BAND` raised.
+
 The remaining asymmetry is deliberate. The two columns are not peers — 60/40 rather
 than half and half, because the form is what the page is _for_ and the panel is the
 room it stands in. One constant, `ASIDE_WIDTH`, sets the panel; the form column is

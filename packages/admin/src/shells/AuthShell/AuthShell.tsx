@@ -50,6 +50,33 @@ const HEADING_SIZE = rem(32);
 const ASIDE_WIDTH = "60%";
 
 /**
+ * The header band's height in the split layout, fixed rather than measured.
+ *
+ * The two columns have to start their headings on the same line, and the panel
+ * cannot ask the DOM how tall the band above it turned out to be. So the band is
+ * given a height instead of taking one, and that height is published to the
+ * panel as {@link HEADER_HEIGHT_VAR} — the two agree by construction rather than
+ * by a number copied into two files.
+ *
+ * Only the split layout is pinned. The centred layout has no second column to
+ * agree with, and gunaso's masthead stacks under a 48px crest that would not fit
+ * here — so it keeps its intrinsic height.
+ *
+ * An app whose split `brand.mark` is taller than 28px needs this raised.
+ */
+const HEADER_BAND = rem(92);
+
+/**
+ * The custom property the split layout publishes on the aside wrapper.
+ *
+ * A CSS variable rather than an exported constant, because the value is a
+ * *layout* fact about the box the panel is sitting in, and reading it as CSS
+ * keeps the panel free of any import from this package. Panels that do not use
+ * it are unaffected; the `0px` fallback makes ignoring it the safe default.
+ */
+const HEADER_HEIGHT_VAR = "--auth-shell-header-height";
+
+/**
  * The chrome every pre-auth screen shares, in both the portal and the console.
  *
  * Two layouts, one component, chosen by whether `aside` was passed:
@@ -111,7 +138,12 @@ export function AuthShell({
         right along the top of a narrow column, the way a letterhead does. Stacked and
         centred, it would be the only centred thing above a left-aligned form.
       */}
-      <Box component="header" p="xl">
+      <Box
+        component="header"
+        h={isSplit ? HEADER_BAND : undefined}
+        p="xl"
+        style={isSplit ? { alignItems: "center", display: "flex" } : undefined}
+      >
         {isSplit ? (
           <Group align="center" gap="sm" wrap="nowrap">
             {brand.mark}
@@ -137,10 +169,19 @@ export function AuthShell({
           horizontally in the centred layout and pins it left in the split — the
           `Container` below still carries its own auto margins, so in practice the
           split column is optically centred in its 40% with the text flush left. */}
+      {/* Centred, the act sits in the middle of what is left after the header
+          and footer. Split, it starts at the top instead — because there is a
+          second column beside it whose first line has to agree with this one,
+          and two headings a hundred pixels apart across a hard seam read as a
+          mistake rather than a composition. */}
       <Box
         component="main"
         py="xl"
-        style={{ alignItems: "center", display: "flex", flex: 1 }}
+        style={{
+          alignItems: isSplit ? "flex-start" : "center",
+          display: "flex",
+          flex: 1,
+        }}
       >
         {/*
           `Container` owns the measure, so the shell has no width of its own to keep in
@@ -258,6 +299,10 @@ export function AuthShell({
           position: "sticky",
           top: 0,
           width: ASIDE_WIDTH,
+          // How far down the form column's content begins. A panel that wants
+          // its first line level with the heading opposite reads this; one that
+          // does not is unaffected.
+          [HEADER_HEIGHT_VAR]: HEADER_BAND,
         }}
         visibleFrom="md"
       >

@@ -30,6 +30,21 @@ const PANEL_SURFACE = "var(--mantine-color-dark-6)";
  */
 const PANEL_PADDING = "calc(var(--mantine-spacing-xl) * 2)";
 
+/**
+ * How far down the statement starts, so it sits level with the form's heading.
+ *
+ * `AuthShell` publishes `--auth-shell-header-height` on the box it puts this
+ * panel in — the height of the brand band above the form column — and `xl` is
+ * the padding that band's `main` adds under itself. Sum the two and the first
+ * line on this side lands on the same baseline as the first line on the other.
+ *
+ * The `0px` fallback matters: it is what this resolves to if the panel is ever
+ * rendered outside the shell, which would put the statement at the normal
+ * padding rather than at nothing.
+ */
+const STATEMENT_OFFSET =
+  "calc(var(--auth-shell-header-height, 0px) + var(--mantine-spacing-xl))";
+
 /** The measure for both the copy and the grid, so their left edges agree. */
 const PANEL_MEASURE = rem(560);
 
@@ -81,13 +96,19 @@ export function AuthAside({ body, heading }: AuthAsideProps) {
     <Box
       bg={PANEL_SURFACE}
       h="100%"
-      p={PANEL_PADDING}
+      // `px`/`pb`/`pt` rather than `p` plus a `pt` override: `padding` and
+      // `padding-top` on one element is a shorthand fighting a longhand, and
+      // which wins depends on the order they happen to be emitted in.
+      pb={PANEL_PADDING}
+      pt={STATEMENT_OFFSET}
+      px={PANEL_PADDING}
       style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
     >
-      {/* The statement is pinned to the top of the panel rather than centred
-          with everything else. It is the first thing to read on this side of the
-          seam, and a sentence floating in the vertical middle reads as a caption
-          for whatever sits above it — here, nothing. */}
+      {/* The statement is pinned to the top rather than centred with everything
+          else, and `pt` puts that top level with the form's heading across the
+          seam. It is the first thing to read on this side, and a sentence
+          floating in the vertical middle reads as a caption for whatever sits
+          above it — here, nothing. */}
       <Stack
         gap="sm"
         maw={PANEL_MEASURE}

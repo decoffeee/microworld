@@ -134,6 +134,22 @@ ragged edges and nothing for the eye to return to, so against a hard vertical se
 everything goes flush left. The header lockup follows, laying the mark and the
 masthead side by side instead of stacked.
 
+**The split starts at the top.** Without `aside` the content is centred in the
+viewport; with it, the content starts at the top of the column instead, so its
+heading can line up with whatever your panel puts at the top of its own.
+
+To line up with it, read the custom property the shell publishes on your panel's
+wrapper — it is the height of the brand band above the form column:
+
+```css
+padding-top: calc(
+  var(--auth-shell-header-height, 0px) + var(--mantine-spacing-xl)
+);
+```
+
+The `xl` is the padding under the band. Panels that do not use it are unaffected
+— the fallback is `0px`.
+
 **Nothing load-bearing goes in `aside`.** Below `md` it is not rendered at all — no
 collapsed version, no repeat elsewhere — and the form column takes the full width. A
 phone will never see it. It is a brand surface: a value proposition, an illustration,
