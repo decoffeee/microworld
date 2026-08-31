@@ -9,6 +9,7 @@ import { Box, Center, Loader, Text } from "@peppermint/ui";
 import { SignOutIcon } from "@peppermint/ui/icons";
 
 import { MojitoMark } from "@/components";
+import { ADMIN_SURFACE } from "@/config/theme";
 import { useSessionUser, useSignOut } from "@/modules/core/auth";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -104,6 +105,10 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
       navigation={ADMIN_NAVIGATION}
       pathname={pathname}
       persistKey="mojito-admin"
+      // The blue-to-pink wash, in place of the shell's flat neutral. It goes on
+      // the shell's root so it runs unbroken behind the rail and the page —
+      // see `config/theme/surface.ts` for why dark is mixed rather than copied.
+      surface={ADMIN_SURFACE}
       user={{
         name: user?.fullName ?? "—",
         email: user?.email ?? "",

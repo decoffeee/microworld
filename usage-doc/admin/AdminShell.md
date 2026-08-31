@@ -189,28 +189,29 @@ with `flex: 1` and `minHeight: 0`.
 
 ## Props
 
-| Prop                   | Type                           | Default  | Notes                                                                          |
-| ---------------------- | ------------------------------ | -------- | ------------------------------------------------------------------------------ |
-| `navigation`           | `AdminShellNavSection[]`       | —        | Required. `[]` renders the empty-navigation state.                             |
-| `pathname`             | `string`                       | —        | Required. `usePathname()` in a Next.js app.                                    |
-| `children`             | `ReactNode`                    | —        | Required. Rendered in the content panel, which has **no padding** — see below. |
-| `linkComponent`        | `ElementType`                  | `"a"`    | Receives only `href` plus Mantine's own props.                                 |
-| `header`               | `AdminShellHeaderConfig`       | —        | Omitted still renders the burger and the trail.                                |
-| `brand`                | `ReactNode`                    | —        | Product mark, in a navbar section exactly `headerHeight` tall.                 |
-| `brandCollapsed`       | `ReactNode`                    | `brand`  | What `brand` becomes on the rail — usually the mark without text.              |
-| `breadcrumbs`          | `AdminShellBreadcrumb[]`       | —        | The trail. Wins over `header.title` when both are given.                       |
-| `search`               | `AdminShellSearchConfig`       | —        | Finder trigger under the brand. Omit to render none.                           |
-| `user`                 | `AdminShellUserConfig`         | —        | Omitted renders no user block.                                                 |
-| `footer`               | `ReactNode`                    | —        | A navbar section below the user block — not `AppShell.Footer`.                 |
-| `collapsible`          | `boolean`                      | `true`   | `false` removes the desktop rail and its toggle entirely.                      |
-| `defaultCollapsed`     | `boolean`                      | `false`  | Uncontrolled seed. Read once, at mount.                                        |
-| `collapsed`            | `boolean`                      | —        | Passing it switches the shell to controlled mode.                              |
-| `onCollapsedChange`    | `(collapsed: boolean) => void` | —        | Fires in both modes.                                                           |
-| `persistKey`           | `string`                       | —        | Uncontrolled only. Stores under `adminShell:<key>`.                            |
-| `navbarWidth`          | `number`                       | `264`    | `ADMIN_SHELL_NAVBAR_WIDTH`                                                     |
-| `navbarCollapsedWidth` | `number`                       | `68`     | `ADMIN_SHELL_RAIL_WIDTH`                                                       |
-| `headerHeight`         | `number`                       | `40`     | `ADMIN_SHELL_HEADER_HEIGHT`. Also the brand section's height.                  |
-| `navAriaLabel`         | `string`                       | `"Main"` | Accessible name for the `<nav>` landmark.                                      |
+| Prop                   | Type                           | Default      | Notes                                                                          |
+| ---------------------- | ------------------------------ | ------------ | ------------------------------------------------------------------------------ |
+| `navigation`           | `AdminShellNavSection[]`       | —            | Required. `[]` renders the empty-navigation state.                             |
+| `pathname`             | `string`                       | —            | Required. `usePathname()` in a Next.js app.                                    |
+| `children`             | `ReactNode`                    | —            | Required. Rendered in the content panel, which has **no padding** — see below. |
+| `surface`              | `string`                       | flat neutral | Any CSS `background` for the chrome's ground — a gradient included.            |
+| `linkComponent`        | `ElementType`                  | `"a"`        | Receives only `href` plus Mantine's own props.                                 |
+| `header`               | `AdminShellHeaderConfig`       | —            | Omitted still renders the burger and the trail.                                |
+| `brand`                | `ReactNode`                    | —            | Product mark, in a navbar section exactly `headerHeight` tall.                 |
+| `brandCollapsed`       | `ReactNode`                    | `brand`      | What `brand` becomes on the rail — usually the mark without text.              |
+| `breadcrumbs`          | `AdminShellBreadcrumb[]`       | —            | The trail. Wins over `header.title` when both are given.                       |
+| `search`               | `AdminShellSearchConfig`       | —            | Finder trigger under the brand. Omit to render none.                           |
+| `user`                 | `AdminShellUserConfig`         | —            | Omitted renders no user block.                                                 |
+| `footer`               | `ReactNode`                    | —            | A navbar section below the user block — not `AppShell.Footer`.                 |
+| `collapsible`          | `boolean`                      | `true`       | `false` removes the desktop rail and its toggle entirely.                      |
+| `defaultCollapsed`     | `boolean`                      | `false`      | Uncontrolled seed. Read once, at mount.                                        |
+| `collapsed`            | `boolean`                      | —            | Passing it switches the shell to controlled mode.                              |
+| `onCollapsedChange`    | `(collapsed: boolean) => void` | —            | Fires in both modes.                                                           |
+| `persistKey`           | `string`                       | —            | Uncontrolled only. Stores under `adminShell:<key>`.                            |
+| `navbarWidth`          | `number`                       | `264`        | `ADMIN_SHELL_NAVBAR_WIDTH`                                                     |
+| `navbarCollapsedWidth` | `number`                       | `68`         | `ADMIN_SHELL_RAIL_WIDTH`                                                       |
+| `headerHeight`         | `number`                       | `40`         | `ADMIN_SHELL_HEADER_HEIGHT`. Also the brand section's height.                  |
+| `navAriaLabel`         | `string`                       | `"Main"`     | Accessible name for the `<nav>` landmark.                                      |
 
 ## Navigation
 
@@ -368,6 +369,30 @@ action appears, it is the only coloured thing on screen, which is the entire poi
 Type in the chrome is `xs` throughout — nav labels, section headings, the user name, the
 header title — matching the size the theme already gives inputs, buttons, and menu items.
 The active nav item is marked by its bar and a heavier label, not a filled row.
+
+## `surface` — the ground under the chrome
+
+By default the frame is a flat scheme-aware neutral. `surface` replaces it with
+any CSS `background` value, gradients included:
+
+```tsx
+<AdminShell surface="light-dark(linear-gradient(…), linear-gradient(…))" … />
+```
+
+It is painted on the shell's **root**, and the navbar and main region are
+transparent over it. That is what makes a gradient usable here: painted on the
+two regions instead, each would restart the gradient against its own box and the
+two halves would meet in a visible seam down the edge of the rail.
+
+One value, covering both colour schemes — the shell paints once and does not
+branch, so a `light-dark()` or `color-mix()` expression is how you answer dark
+mode. And note that a wash which reads as subtle on white is rarely the same
+wash at the same strength on near-black; mixing the hues _into_ the dark ground
+usually gets closer than reusing the light stops.
+
+Nothing else in the shell changes: the content panel keeps its own
+`--mantine-color-body` fill, so the work still sits on a solid, legible surface
+whatever the ground behind it is doing.
 
 ## Collapse
 

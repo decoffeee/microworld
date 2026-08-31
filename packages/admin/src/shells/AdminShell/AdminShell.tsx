@@ -185,6 +185,7 @@ const NAVBAR_BREAKPOINT_QUERY = "(min-width: 48em)";
 export function AdminShell({
   navigation,
   pathname,
+  surface = CHROME_SURFACE,
   linkComponent = "a",
   header,
   breadcrumbs,
@@ -349,6 +350,13 @@ export function AdminShell({
     <AdminShellConfigContext.Provider value={configValue}>
       <AdminShellStoreContext.Provider value={storeValue}>
         <AppShell
+          // The ground, on the root rather than on the two regions that sit on
+          // it. Painting the navbar and the main region separately works for a
+          // flat colour and breaks the moment the value is a gradient: each
+          // element would restart it against its own box, and the two halves
+          // would meet in a visible seam down the edge of the rail. One surface,
+          // one paint, and the regions below are transparent over it.
+          bg={surface}
           // No `header` slot. The header is not a region of the shell any more
           // — it is the top band of the content panel, rendered inside `Main`.
           // Declaring it here anyway would reserve `headerHeight` of empty
@@ -376,7 +384,7 @@ export function AdminShell({
             {/* Trapping focus only while the drawer is open — on desktop the
               navbar is part of the page and must not hold focus captive. */}
             <FocusTrap active={mobileOpen}>
-              <AppShell.Navbar bg={CHROME_SURFACE}>
+              <AppShell.Navbar bg="transparent">
                 {(brand || collapsible) && (
                   <AppShell.Section>
                     {/* Unfilled, like the rest of the chrome. Brand colour in
@@ -489,7 +497,7 @@ export function AdminShell({
             That is what lets a table or a form pin its own footer.
           */}
           <AppShell.Main
-            bg={CHROME_SURFACE}
+            bg="transparent"
             // The gutter around the content panel — not an inset on the content.
             //
             // Three sides, not four. Top, bottom and right hold the panel off

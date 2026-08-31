@@ -109,11 +109,12 @@ is an HttpOnly cookie, not `localStorage`.
 
 ## Config
 
-| File                          | Holds                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `config/theme/colorScheme.ts` | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it. |
-| `lib/api.ts`                  | The app's single Axios instance + mutation defaults.                                              |
-| `.env.example` / `.env.local` | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it.                                   |
+| File                          | Holds                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `config/theme/colorScheme.ts` | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it.  |
+| `config/theme/surface.ts`     | `ADMIN_SURFACE` — the blue-to-pink wash behind the admin chrome. Plain strings, no imports at all. |
+| `lib/api.ts`                  | The app's single Axios instance + mutation defaults.                                               |
+| `.env.example` / `.env.local` | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it.                                    |
 
 Do not put anything that _evaluates_ a Mantine value (`createTheme()`,
 `Modal.extend()`) in `config/theme/` and read it from a Server Component:
@@ -126,6 +127,22 @@ There are none — `apps/mojito-app/docs/design/` does not exist. The app runs o
 the shared `peppermintTheme` from `@peppermint/ui` with **no local overrides**,
 and `.claude/DESIGN.md` is the doctrine. Run `/sync-design mojito-app` if design
 guidelines arrive; do not hand-write a `docs/design/` folder.
+
+## The admin ground
+
+`ADMIN_SURFACE` is passed to `AdminShell`'s `surface` prop by `admin-layout`. The
+shell paints it on its root with the navbar and main region transparent over it,
+so the wash runs unbroken behind the rail and the page instead of restarting at
+their boundary.
+
+Both schemes come from one string. Dark is **not** the light gradient with
+darker stops — its hues are mixed into `dark-8` with `color-mix()`, because a
+tint that reads as barely-there on white reads as neon on near-black. The
+reasoning is in `config/theme/surface.ts`.
+
+The auth door does not use it. It has its own two-plane ground — a near-white or
+near-black form column against a charcoal panel — and a wash under that would be
+a third surface competing with the split.
 
 ## Do not do
 

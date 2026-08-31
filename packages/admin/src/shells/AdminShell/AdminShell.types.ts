@@ -263,6 +263,19 @@ export interface AdminShellProps {
    * derives every active state from it and holds no routing state of its own.
    */
   pathname: string;
+  /**
+   * The ground the chrome is drawn on — any CSS `background` value, including a
+   * gradient.
+   *
+   * It is set on the shell's **root**, and the navbar and main region are
+   * transparent over it, so a gradient runs unbroken from the rail across the
+   * page instead of restarting at their boundary and seaming down the middle.
+   *
+   * Defaults to a flat scheme-aware neutral. Pass one value; the app is
+   * responsible for it answering both colour schemes (a `light-dark()` or a
+   * `color-mix()` expression, not two props).
+   */
+  surface?: string;
   /** @see AdminShellLinkComponent. Default `"a"`. */
   linkComponent?: AdminShellLinkComponent;
   /** Header contents. Omit to render an empty header row (the burger still shows). */
