@@ -178,8 +178,14 @@ export function AuthShell({
 
             {children}
 
+            {/* `component="div"`, because callers pass structure here — a legal
+                notice above a credential note, a stack of two lines. `Text`
+                renders a `<p>` by default, and a `<p>` cannot legally contain
+                the block elements (or the second `<p>`) that a multi-line footer
+                is made of. The typography is what this wrapper is for; the tag
+                was never the point. */}
             {footer ? (
-              <Text c="dimmed" size="xs" ta={textAlign}>
+              <Text c="dimmed" component="div" size="xs" ta={textAlign}>
                 {footer}
               </Text>
             ) : null}

@@ -8,24 +8,36 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAuthStore } from "@/stores/authStore";
 
-import { fetchMe, signIn, signOut } from "./auth.api";
-import { SIGN_IN_REFUSAL } from "./auth.constants";
-import type { SignInValues } from "./auth.types";
+import {
+  fetchMe,
+  requestPasswordReset,
+  signIn,
+  signInWithProvider,
+  signOut,
+} from "./auth.api";
+import { PROVIDER_REFUSAL, SIGN_IN_REFUSAL } from "./auth.constants";
+import type {
+  AuthProvider,
+  ForgotPasswordValues,
+  SignInResult,
+  SignInValues,
+} from "./auth.types";
 
 export const authKeys = createQueryKeys("auth");
 
-/** Sign in, store the session, and land on Home. */
-export function useSignIn() {
+/**
+ * Where a session begins.
+ *
+ * Both sign-in paths land here rather than each doing their own store write and
+ * their own redirect. There is exactly one place a session starts, so there is
+ * exactly one place to get it wrong.
+ */
+function useSessionStart() {
   const router = useRouter();
   const setSession = useAuthStore((state) => state.signIn);
 
-  return useAppMutation({
-    mutationFn: (values: SignInValues) => signIn(values),
-    // No success notification. The screen changes, which is the feedback; a
-    // toast saying "signed in" over a page that visibly just signed you in is
-    // noise (.claude/DESIGN.md §1.7).
-    errorMessage: SIGN_IN_REFUSAL,
-    onSuccess: (result) => {
+  return useCallback(
+    (result: SignInResult) => {
       setSession({
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
@@ -34,6 +46,54 @@ export function useSignIn() {
       // `replace`, not `push`: the door is not somewhere Back should return to.
       router.replace("/");
     },
+    [router, setSession],
+  );
+}
+
+/** Sign in with a username and password, store the session, and land on Home. */
+export function useSignIn() {
+  const startSession = useSessionStart();
+
+  return useAppMutation({
+    mutationFn: (values: SignInValues) => signIn(values),
+    // No success notification. The screen changes, which is the feedback; a
+    // toast saying "signed in" over a page that visibly just signed you in is
+    // noise (.claude/DESIGN.md §1.7).
+    errorMessage: SIGN_IN_REFUSAL,
+    onSuccess: startSession,
+  });
+}
+
+/**
+ * Sign in through an identity provider.
+ *
+ * A separate mutation from `useSignIn`, not a flag on it, because the two have
+ * different pending targets: this one's spinner belongs on the pressed provider
+ * button, and sharing a mutation would light both buttons and the submit at
+ * once. `mutation.variables` carries which provider is in flight, so the screen
+ * can spin exactly one.
+ */
+export function useSignInWithProvider() {
+  const startSession = useSessionStart();
+
+  return useAppMutation({
+    mutationFn: (provider: AuthProvider) => signInWithProvider(provider),
+    errorMessage: PROVIDER_REFUSAL,
+    onSuccess: startSession,
+  });
+}
+
+/**
+ * Ask for a password-reset link.
+ *
+ * No `errorMessage` and no notification on either outcome — the screen owns both
+ * answers, and they are not the two you would expect. A rejected promise here
+ * means the request never reached the server; an *unknown username* resolves
+ * successfully, because the endpoint must not say which usernames exist.
+ */
+export function useRequestPasswordReset() {
+  return useAppMutation({
+    mutationFn: (values: ForgotPasswordValues) => requestPasswordReset(values),
   });
 }
 

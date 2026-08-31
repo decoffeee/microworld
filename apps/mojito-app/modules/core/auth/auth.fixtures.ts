@@ -1,4 +1,9 @@
-import type { SignInResult, SignInValues } from "./auth.types";
+import type {
+  AuthProvider,
+  ForgotPasswordValues,
+  SignInResult,
+  SignInValues,
+} from "./auth.types";
 
 /**
  * The stand-in for the auth backend.
@@ -46,6 +51,41 @@ export function signInFixture(values: SignInValues): SignInResult {
     refreshToken: "fixture-refresh-token",
     user: DEMO_USER,
   };
+}
+
+/**
+ * Provider sign-in always succeeds here.
+ *
+ * Unlike the password path there is no credential to get wrong, so there is no
+ * equivalent of the fixed demo pair — the real failures are a dismissed popup, a
+ * denied consent screen, or an unlinked account, and none of those has a
+ * meaningful stand-in that is not just a coin flip.
+ *
+ * **Known gap:** `PROVIDER_REFUSAL` is therefore wired but unreachable under
+ * fixtures. The path exists and is correct; it cannot be exercised until the
+ * real flow lands. Do not "fix" this by failing one provider at random — a door
+ * that rejects Apple every time because a fixture said so is worse than an
+ * error state nobody has seen yet.
+ */
+export function providerSignInFixture(provider: AuthProvider): SignInResult {
+  return {
+    accessToken: `fixture-access-token-${provider}`,
+    refreshToken: `fixture-refresh-token-${provider}`,
+    user: DEMO_USER,
+  };
+}
+
+/**
+ * A reset request that accepts every username, including ones that do not exist.
+ *
+ * That is not laziness in the fixture — it is the contract. The endpoint's
+ * answer is "accepted", never "that account exists", because a reset form that
+ * distinguishes them is the cheapest account-enumeration oracle there is: it
+ * needs no password at all. The screen shows `RESET_ACKNOWLEDGEMENT` either way,
+ * and this fixture behaves the way the real endpoint is required to.
+ */
+export function resetRequestFixture(_values: ForgotPasswordValues): void {
+  return undefined;
 }
 
 export function meFixture() {

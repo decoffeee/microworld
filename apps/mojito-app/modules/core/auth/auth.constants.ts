@@ -25,6 +25,16 @@ export const SIGN_IN_REFUSAL =
 export const PROVIDER_REFUSAL =
   "That sign-in did not go through. Try again, or use your username and password below.";
 
+/**
+ * The module's two routes, named once.
+ *
+ * The forms link to each other in both directions, and a typo in either
+ * direction strands somebody who is already locked out. Both are re-exported
+ * from the module barrel so `app/` and the layouts read the same two strings.
+ */
+export const SIGN_IN_PATH = "/sign-in";
+export const FORGOT_PASSWORD_PATH = "/forgot-password";
+
 /** The product name, shown on the door. */
 export const APP_NAME = "Mojito";
 
