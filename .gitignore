@@ -1,0 +1,45 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# turbo
+.turbo/
+
+# test
+coverage/
+
+# env
+.env
+.env.*
+!.env.example
+
+# editor / os
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# local agent scratch
+.claude/settings.local.json
+.claude/worktrees/
+
+# next
+.env.local
+next-env.d.ts
+# Next 16 regenerates these in the app root on every dev boot. An app-level
+# CLAUDE.md would also be auto-loaded as agent instructions and shadow the
+# repo's own, so it stays out of the tree. Disable with `agentRules: false`.
+apps/*/AGENTS.md
+apps/*/CLAUDE.md
+
+# Backend source, cloned in for reference. Not part of this repo.
+.backend/
