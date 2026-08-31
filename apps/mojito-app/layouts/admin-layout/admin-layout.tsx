@@ -5,10 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AdminShell } from "@peppermint/admin";
-import { Box, Center, Loader, Text } from "@peppermint/ui";
+import { Box, Text } from "@peppermint/ui";
 import { SignOutIcon } from "@peppermint/ui/icons";
 
-import { MojitoMark } from "@/components";
+import { BrandSplash, MojitoMark } from "@/components";
 import { ADMIN_SURFACE } from "@/config/theme";
 import { useSessionUser, useSignOut } from "@/modules/core/auth";
 import { useAuthStore } from "@/stores/authStore";
@@ -45,7 +45,7 @@ const BRAND_MARK_SIZE = 18;
  * than in each module. With no token, `replace` to `/sign-in` — `replace`, not
  * `push`, so Back does not walk into a page that will bounce again.
  *
- * The redirect runs in an effect and the tree renders a spinner until it
+ * The redirect runs in an effect and the tree renders `BrandSplash` until it
  * settles. Redirecting during render is a React error, and rendering the chrome
  * for one frame before bouncing shows a signed-out person the admin surface.
  */
@@ -65,11 +65,10 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
   }, [needsSignIn, router]);
 
   if (needsSignIn) {
-    return (
-      <Center mih="100dvh">
-        <Loader aria-label="Checking your session" size="sm" />
-      </Center>
-    );
+    // The brand rather than a spinner. This frame is on screen for as long as it
+    // takes to read a token out of memory and call `replace` — a spinner sized
+    // for a network wait, on a wait there is no network in, reads as a stall.
+    return <BrandSplash label="Checking your session" />;
   }
 
   return (

@@ -1,0 +1,38 @@
+/*
+  The lockup breathes while the app decides what to show.
+
+  Opacity only — no transform, no movement. A full-screen element that scales or
+  slides is the most attention-grabbing thing on a page whose entire purpose is
+  to be uneventful, and this one can appear for a single frame on a fast
+  connection. A fade is legible as "working" without being an event.
+
+  1400ms is deliberately slower than a spinner. A spinner says "this is taking a
+  moment"; this says "the app is starting". Anything quicker reads as a stutter.
+*/
+.lockup {
+  animation: brand-splash-breathe 1400ms ease-in-out infinite;
+}
+
+@keyframes brand-splash-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/*
+  Handled in CSS rather than through `useReducedMotion`, so the component needs
+  no hook, no client boundary of its own, and no first-frame flash of animation
+  before JavaScript has had a chance to say otherwise.
+
+  Stopped, not slowed. The word is still on screen and the screen-reader status
+  still announces; the animation was never what carried the meaning.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .lockup {
+    animation: none;
+  }
+}

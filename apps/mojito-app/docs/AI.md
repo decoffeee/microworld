@@ -50,6 +50,9 @@ The legal note above it stays; it is not part of the fixture.
 | `/forgot-password` | `app/forgot-password/page.tsx` | `ModuleForgotPassword` | root only — no chrome, no gate |
 | `/`                | `app/(admin)/page.tsx`         | `ModuleHome`           | `app/(admin)/layout.tsx`       |
 
+`app/(admin)/loading.tsx` re-exports `BrandSplash` as the segment's Suspense
+fallback. It is a re-export like every other file in `app/`.
+
 `(admin)` is a route group, so it adds a layout without adding a URL segment.
 **Everything placed inside it is behind the auth gate** — that is the whole
 reason the group exists. A new signed-in page goes in there; a new pre-auth page
@@ -86,6 +89,7 @@ or module. A component used in exactly one module belongs in that module's own
 
 | Component           | Path                              | Used by                                                                                                                                                              |
 | ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BrandSplash`       | `components/brand-splash/`        | the auth gate in `admin-layout` while the session is checked, and `app/(admin)/loading.tsx` as Next's Suspense fallback                                              |
 | `ColorSchemeToggle` | `components/color-scheme-toggle/` | the auth door's header band, via `AuthShell`'s `headerAction`. `AdminShell` carries its own toggle as a user-menu row, so the signed-in chrome does not use this one |
 | `MojitoMark`        | `components/mojito-mark/`         | the auth door's header lockup and the brand panel watermark; `AdminShell`'s navbar brand, expanded and collapsed                                                     |
 
@@ -147,7 +151,13 @@ a third surface competing with the split.
 ## Do not do
 
 - Do not scan the full app — it is small, but the rule holds.
-- Do not put logic in `app/`. Those five files are re-exports.
+- Do not put logic in `app/`. Those six files are re-exports.
+- Do not **call** a `@peppermint/ui` helper (`rem()`, `createTheme()`) from a
+  component that renders on the server — `BrandSplash` does not, deliberately.
+  The package is `"use client"`, so on the server its value exports are
+  client-reference proxies and calling one fails the build. Render its
+  components freely; read its functions never. `fz="xl"` instead of `rem(20)` is
+  what that rule looks like in practice.
 - Do not add a second auth gate. `LayoutAdmin` owns it.
 - Do not import from `@mantine/*` or `@peppermint/api-client` — ESLint blocks
   both. Mantine comes through `@peppermint/ui`, the Axios instance through

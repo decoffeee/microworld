@@ -5,5 +5,6 @@
  * `components/` folder, not here.
  */
 
+export * from "./brand-splash";
 export * from "./color-scheme-toggle";
 export * from "./mojito-mark";
