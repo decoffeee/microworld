@@ -69,6 +69,19 @@ export interface AuthShellProps {
   /** A closing note under the content, set apart and subdued. */
   footer?: ReactNode;
   /**
+   * A control at the far end of the header band — a colour-scheme toggle, a
+   * language picker, anything a signed-out person is allowed to change.
+   *
+   * It goes here rather than in `children` because it is not part of the act.
+   * A display preference sitting inside the credential form reads as a step in
+   * signing in, and it would move down the page as the form grows.
+   *
+   * In the split it sits opposite the lockup. In the centred layout it is pinned
+   * to the top corner rather than placed in the flow, so the masthead underneath
+   * stays genuinely centred instead of being pushed off-axis by whatever this is.
+   */
+  headerAction?: ReactNode;
+  /**
    * Horizontal padding inside the content `Container`.
    *
    * The container is fixed at Mantine's `xs` size (540px); this is how the measure is

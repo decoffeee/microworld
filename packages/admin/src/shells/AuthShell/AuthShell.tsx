@@ -137,6 +137,7 @@ export function AuthShell({
   contentPadding = "xl",
   footer,
   heading,
+  headerAction,
   headingLead,
   subheading,
 }: AuthShellProps) {
@@ -186,16 +187,26 @@ export function AuthShell({
         h={isSplit ? HEADER_BAND : undefined}
         p={isSplit ? undefined : "xl"}
         py={isSplit ? "xl" : undefined}
-        style={isSplit ? { alignItems: "center", display: "flex" } : undefined}
+        style={
+          isSplit
+            ? { alignItems: "center", display: "flex" }
+            : { position: "relative" }
+        }
       >
         {isSplit ? (
           <Container {...bandProps}>
-            <Group align="center" gap="sm" wrap="nowrap">
-              {brand.mark}
+            {/* `space-between` with one child behaves exactly like `flex-start`,
+                so the lockup does not move when no action is passed. */}
+            <Group align="center" justify="space-between" wrap="nowrap">
+              <Group align="center" gap="sm" wrap="nowrap">
+                {brand.mark}
 
-              <Text fw={700} lh={1.35} size="xs" tt="uppercase">
-                {brand.masthead}
-              </Text>
+                <Text fw={700} lh={1.35} size="xs" tt="uppercase">
+                  {brand.masthead}
+                </Text>
+              </Group>
+
+              {headerAction}
             </Group>
           </Container>
         ) : (
@@ -207,6 +218,16 @@ export function AuthShell({
             </Text>
           </Stack>
         )}
+
+        {/* Centred layout: taken out of the flow entirely. In the flow it would
+            have to be balanced by an equal-width spacer on the left to keep the
+            masthead on the page's centre line, and a spacer sized to whatever an
+            app passes is not a thing this shell can know. */}
+        {!isSplit && headerAction ? (
+          <Box style={{ position: "absolute", right: 0, top: 0 }} p="xl">
+            {headerAction}
+          </Box>
+        ) : null}
       </Box>
 
       {/* `flex: 1` on main, not `justify="center"` on the page: the act sits in the

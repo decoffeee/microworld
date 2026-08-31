@@ -84,9 +84,10 @@ admin surface.
 or module. A component used in exactly one module belongs in that module's own
 `components/` folder instead.
 
-| Component    | Path                      | Used by                                                                                                          |
-| ------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `MojitoMark` | `components/mojito-mark/` | the auth door's header lockup and the brand panel watermark; `AdminShell`'s navbar brand, expanded and collapsed |
+| Component           | Path                              | Used by                                                                                                                                                              |
+| ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ColorSchemeToggle` | `components/color-scheme-toggle/` | the auth door's header band, via `AuthShell`'s `headerAction`. `AdminShell` carries its own toggle as a user-menu row, so the signed-in chrome does not use this one |
+| `MojitoMark`        | `components/mojito-mark/`         | the auth door's header lockup and the brand panel watermark; `AdminShell`'s navbar brand, expanded and collapsed                                                     |
 
 It is one inline SVG path in `currentColor` — no asset, nothing to load before
 the door paints, and the colour set by whatever wraps it. It is decorative and

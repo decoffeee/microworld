@@ -3,7 +3,7 @@
 import { AuthShell } from "@peppermint/admin";
 import { Box } from "@peppermint/ui";
 
-import { MojitoMark } from "@/components";
+import { ColorSchemeToggle, MojitoMark } from "@/components";
 
 import {
   APP_MASTHEAD,
@@ -68,6 +68,10 @@ export function AuthFrame({
         title: APP_NAME,
       }}
       footer={footer}
+      // The one thing a signed-out person is allowed to change. It sits in the
+      // header band rather than in the form, because a display preference inside
+      // the credential fields reads as a step in signing in.
+      headerAction={<ColorSchemeToggle />}
       heading={title}
       headingLead={lead}
       subheading={description}

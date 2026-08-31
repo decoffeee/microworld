@@ -46,6 +46,7 @@ import { AuthShell } from "@peppermint/admin";
 | `subheading`     | `ReactNode`      | —       | One line under the heading, centred and dimmed.                                                                                                              |
 | `children`       | `ReactNode`      | —       | Required. The form, or whatever the screen is for.                                                                                                           |
 | `footer`         | `ReactNode`      | —       | A closing note under the content, subdued and set apart. A string renders as a `<p>`; a node is wrapped in a `<div>` so it can carry its own block elements. |
+| `headerAction`   | `ReactNode`      | —       | A control at the far end of the header band — a scheme toggle, a language picker.                                                                            |
 | `contentPadding` | `MantineSpacing` | `"xl"`  | Horizontal padding inside the content container.                                                                                                             |
 | `aside`          | `ReactNode`      | —       | A brand panel beside the form. **Switches the layout** — see below.                                                                                          |
 
@@ -90,6 +91,21 @@ heading above a form is a page with no anchor.
 So `heading` is written the same way either way: the first half of a sentence the
 product name completes. The lead only decides whether that sentence gets its own
 line.
+
+## `headerAction` — what a signed-out person may change
+
+```tsx
+<AuthShell headerAction={<ColorSchemeToggle />} …>
+```
+
+Put display preferences here, not in `children`. A scheme toggle inside the
+credential form reads as a step in signing in, and it drifts down the page as the
+form grows.
+
+In the split it sits opposite the lockup. In the centred layout it is pinned to
+the top corner instead of placed in the flow — in the flow it would need an
+equal-width spacer on the left to keep the masthead on the page's centre line,
+and the shell cannot know how wide whatever you passed is going to be.
 
 ## The masthead at the top, the tagline at the foot
 

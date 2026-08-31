@@ -181,6 +181,18 @@ escapes this wrapper's typography. Hard-coding `div` instead would fix that
 caller by quietly demoting every single-line footer out of paragraph semantics
 to serve one it does not have.
 
+## `headerAction` is positioned twice, differently
+
+Split: a flex child at the far end of the header band's `Group`. The `Group` uses
+`justify="space-between"`, which with a single child behaves exactly like
+`flex-start` — so the lockup does not shift when no action is passed.
+
+Centred: taken out of the flow entirely, `position: absolute` in the band's top
+corner. It cannot go in the flow there, because the masthead is centred on the
+page's axis and a sibling to its right would push it off by half that sibling's
+width. Correcting for that needs a spacer the same width as whatever the app
+passed, which is not a thing this shell can measure.
+
 ## Output contract
 
 The shell renders no data and owns no record, so loading / empty / no-results /
