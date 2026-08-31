@@ -1,6 +1,14 @@
 "use client";
 
-import { Box, Group, rem, Stack, Text, UnstyledButton } from "@peppermint/ui";
+import {
+  Box,
+  Group,
+  rem,
+  Stack,
+  Text,
+  UnstyledButton,
+  useFocusWithin,
+} from "@peppermint/ui";
 
 import { MojitoMark } from "@/components";
 
@@ -69,16 +77,21 @@ export function AuthAside({ slides }: AuthAsideProps) {
     slides.length,
   );
 
+  // `useFocusWithin`, not bare onFocus/onBlur. `blur` bubbles when focus moves
+  // from one dot to the next, so the naive version fired `resume` while focus
+  // was still inside the panel — restarting the interval on every Tab press.
+  // This hook checks `relatedTarget` and only reports a leave that actually left.
+  const { ref: focusRef } = useFocusWithin({ onBlur: resume, onFocus: pause });
+
   return (
     <Box
       bg={PANEL_SURFACE}
       c="var(--mantine-color-white)"
       h="100%"
-      onBlur={resume}
-      onFocus={pause}
       onMouseEnter={pause}
       onMouseLeave={resume}
       p={PANEL_PADDING}
+      ref={focusRef}
       style={{
         alignItems: "flex-start",
         display: "flex",

@@ -38,15 +38,15 @@ import { AuthShell } from "@peppermint/admin";
 
 ## Props
 
-| Prop             | Type             | Default | Notes                                                               |
-| ---------------- | ---------------- | ------- | ------------------------------------------------------------------- |
-| `brand`          | `AuthShellBrand` | —       | Required. Who this door belongs to — see below.                     |
-| `heading`        | `string`         | —       | Required. First line of the page's only `h1`.                       |
-| `subheading`     | `ReactNode`      | —       | One line under the heading, centred and dimmed.                     |
-| `children`       | `ReactNode`      | —       | Required. The form, or whatever the screen is for.                  |
-| `footer`         | `ReactNode`      | —       | A closing note under the content, subdued and set apart.            |
-| `contentPadding` | `MantineSpacing` | `"xl"`  | Horizontal padding inside the content container.                    |
-| `aside`          | `ReactNode`      | —       | A brand panel beside the form. **Switches the layout** — see below. |
+| Prop             | Type             | Default | Notes                                                                                                                                                        |
+| ---------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `brand`          | `AuthShellBrand` | —       | Required. Who this door belongs to — see below.                                                                                                              |
+| `heading`        | `string`         | —       | Required. First line of the page's only `h1`.                                                                                                                |
+| `subheading`     | `ReactNode`      | —       | One line under the heading, centred and dimmed.                                                                                                              |
+| `children`       | `ReactNode`      | —       | Required. The form, or whatever the screen is for.                                                                                                           |
+| `footer`         | `ReactNode`      | —       | A closing note under the content, subdued and set apart. A string renders as a `<p>`; a node is wrapped in a `<div>` so it can carry its own block elements. |
+| `contentPadding` | `MantineSpacing` | `"xl"`  | Horizontal padding inside the content container.                                                                                                             |
+| `aside`          | `ReactNode`      | —       | A brand panel beside the form. **Switches the layout** — see below.                                                                                          |
 
 ### `AuthShellBrand`
 

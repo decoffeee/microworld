@@ -116,6 +116,20 @@ drops its `ta="center"`. A stacked, centred lockup above a left-aligned form is 
 only centred object on the panel, and it reads as an alignment bug rather than a
 choice. Everything in the split column shares one flush left edge.
 
+## The footer's tag follows its content
+
+`footer` is a `ReactNode`, and the wrapper around it is a `<p>` for a string and
+a `<div>` for anything else. That is a rule about what the content _is_, not a
+heuristic: a string is a paragraph, and a node arrives with its own elements and
+only wants a neutral box to be styled inside.
+
+It matters because `Text` renders a `<p>` by default, and a `<p>` cannot legally
+contain the block elements — or the second `<p>` — that a multi-line footer is
+made of. The browser closes the paragraph early and the rest of the footer
+escapes this wrapper's typography. Hard-coding `div` instead would fix that
+caller by quietly demoting every single-line footer out of paragraph semantics
+to serve one it does not have.
+
 ## Output contract
 
 The shell renders no data and owns no record, so loading / empty / no-results /

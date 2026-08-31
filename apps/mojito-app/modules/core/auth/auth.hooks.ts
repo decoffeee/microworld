@@ -15,7 +15,11 @@ import {
   signInWithProvider,
   signOut,
 } from "./auth.api";
-import { PROVIDER_REFUSAL, SIGN_IN_REFUSAL } from "./auth.constants";
+import {
+  PROVIDER_REFUSAL,
+  RESET_REQUEST_FAILURE,
+  SIGN_IN_REFUSAL,
+} from "./auth.constants";
 import type {
   AuthProvider,
   ForgotPasswordValues,
@@ -86,14 +90,24 @@ export function useSignInWithProvider() {
 /**
  * Ask for a password-reset link.
  *
- * No `errorMessage` and no notification on either outcome — the screen owns both
- * answers, and they are not the two you would expect. A rejected promise here
- * means the request never reached the server; an *unknown username* resolves
- * successfully, because the endpoint must not say which usernames exist.
+ * A rejected promise here means the request never reached the server; an
+ * *unknown username* resolves successfully, because the endpoint must not say
+ * which usernames exist.
+ *
+ * **`errorMessage` is not optional here, and omitting it is a security bug.**
+ * `useAppMutation` shows a red notification on every rejection unconditionally,
+ * and with no `errorMessage` it falls back to `getApiErrorMessage(error)` — the
+ * server's own words. On the one screen in the app that must never say whether
+ * an account exists, that would put `account_not_found` in a toast beside a
+ * deliberately neutral inline message.
+ *
+ * It is unreachable today only because `resetRequestFixture` never throws. It
+ * would have fired on the first real `api.post`.
  */
 export function useRequestPasswordReset() {
   return useAppMutation({
     mutationFn: (values: ForgotPasswordValues) => requestPasswordReset(values),
+    errorMessage: RESET_REQUEST_FAILURE,
   });
 }
 

@@ -178,14 +178,25 @@ export function AuthShell({
 
             {children}
 
-            {/* `component="div"`, because callers pass structure here — a legal
-                notice above a credential note, a stack of two lines. `Text`
-                renders a `<p>` by default, and a `<p>` cannot legally contain
-                the block elements (or the second `<p>`) that a multi-line footer
-                is made of. The typography is what this wrapper is for; the tag
-                was never the point. */}
+            {/* The tag follows the content, and the rule is not a heuristic: a
+                string *is* a paragraph, and a node brings its own elements and
+                only wants a neutral box to be styled inside.
+
+                `Text` renders a `<p>` by default, which is right for the string
+                case and invalid for the other — a `<p>` cannot legally contain
+                the block elements, or the second `<p>`, that a multi-line footer
+                is made of, and the browser closes it early, dropping the rest
+                out of this wrapper's typography entirely. Hard-coding `div` to
+                fix that would have quietly demoted every single-line footer
+                (gunaso's) out of paragraph semantics to serve a caller it does
+                not have. */}
             {footer ? (
-              <Text c="dimmed" component="div" size="xs" ta={textAlign}>
+              <Text
+                c="dimmed"
+                component={typeof footer === "string" ? "p" : "div"}
+                size="xs"
+                ta={textAlign}
+              >
                 {footer}
               </Text>
             ) : null}
