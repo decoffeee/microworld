@@ -2,9 +2,9 @@
 
 ## App purpose
 
-A two-screen Next.js admin: a sign-in door and a Home page. Home's body is a
-single centred word. Everything else — nav sections, queues, tables — is
-deliberately absent, not stubbed.
+A three-screen Next.js admin: a sign-in door, a password-reset request, and a
+Home page. Home's body is a single centred word. Everything else — nav sections,
+queues, tables — is deliberately absent, not stubbed.
 
 Modelled on `apps/gunaso`, which is the fuller reference for every pattern here.
 When a pattern below looks thin, read gunaso's version of the same file before
@@ -12,38 +12,43 @@ inventing a new one.
 
 ## The one thing to know first
 
-**Sign-in is fixture-backed.** There is no auth API. `modules/core/auth/auth.api.ts`
-holds the real function signatures with stubbed bodies; `auth.fixtures.ts` is the
-stand-in server and holds the one credential that works (`admin` / `mojito`),
-which the sign-in screen posts in its footer.
+**Every auth path is fixture-backed** — password, Google, Apple, and the reset
+request. There is no auth API. `modules/core/auth/auth.api.ts` holds the real
+function signatures with stubbed bodies; `auth.fixtures.ts` is the stand-in
+server and holds the one credential that works (`admin` / `mojito`), which the
+sign-in screen posts in its footer.
 
 Going live is: swap the bodies in `auth.api.ts` for `api.post(...)` calls (the
-snippet is in that file's docblock), delete `auth.fixtures.ts`, and delete the
-footer on `pages/sign-in/sign-in.tsx`. **Delete the footer in the same commit** —
+snippets are in that file's docblocks), delete `auth.fixtures.ts`, and delete the
+**credential line** from the sign-in footer. **Delete it in the same commit** —
 a posted credential outliving the fixture is the failure worth guarding against.
+The legal note above it stays; it is not part of the fixture.
 
 `lib/api.ts` is fully configured regardless and calls nothing yet.
 
 ## Read by task type
 
-| Task               | Read first                         | Then inspect                                          |
-| ------------------ | ---------------------------------- | ----------------------------------------------------- |
-| Edit the sign-in   | `modules/core/auth/docs/AI.md`     | that module's files only                              |
-| Edit Home          | this file                          | `modules/core/home/home.tsx`                          |
-| Add a nav row      | this file → Routes                 | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts` |
-| Add a module       | `.claude/CLAUDE.md` → Module Types | `modules/core/index.ts`, `app/`                       |
-| Wire the real API  | the section above                  | `modules/core/auth/auth.api.ts`, `lib/api.ts`         |
-| Edit session state | this file → State                  | `stores/authStore.ts`                                 |
-| Edit visual design | `.claude/DESIGN.md`                | target component only                                 |
+| Task                | Read first                         | Then inspect                                          |
+| ------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Edit the sign-in    | `modules/core/auth/docs/AI.md`     | that module's files only                              |
+| Edit Home           | this file                          | `modules/core/home/home.tsx`                          |
+| Add a nav row       | this file → Routes                 | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts` |
+| Add a module        | `.claude/CLAUDE.md` → Module Types | `modules/core/index.ts`, `app/`                       |
+| Wire the real API   | the section above                  | `modules/core/auth/auth.api.ts`, `lib/api.ts`         |
+| Edit session state  | this file → State                  | `stores/authStore.ts`                                 |
+| Edit the reset flow | `modules/core/auth/docs/AI.md`     | that module's files only                              |
+| Edit the logo       | this file → Shared components      | `components/mojito-mark/` — it serves two surfaces    |
+| Edit visual design  | `.claude/DESIGN.md`                | target component only                                 |
 
 ## Routes
 
 `app/` files are re-exports only. No logic lives there.
 
-| Route      | `app/` file            | Renders        | Layout                         |
-| ---------- | ---------------------- | -------------- | ------------------------------ |
-| `/sign-in` | `app/sign-in/page.tsx` | `ModuleSignIn` | root only — no chrome, no gate |
-| `/`        | `app/(admin)/page.tsx` | `ModuleHome`   | `app/(admin)/layout.tsx`       |
+| Route              | `app/` file                    | Renders                | Layout                         |
+| ------------------ | ------------------------------ | ---------------------- | ------------------------------ |
+| `/sign-in`         | `app/sign-in/page.tsx`         | `ModuleSignIn`         | root only — no chrome, no gate |
+| `/forgot-password` | `app/forgot-password/page.tsx` | `ModuleForgotPassword` | root only — no chrome, no gate |
+| `/`                | `app/(admin)/page.tsx`         | `ModuleHome`           | `app/(admin)/layout.tsx`       |
 
 `(admin)` is a route group, so it adds a layout without adding a URL segment.
 **Everything placed inside it is behind the auth gate** — that is the whole
@@ -68,10 +73,25 @@ admin surface.
 
 ## Modules
 
-| Module | Path                | Type            | Route      | Module AI map                  |
-| ------ | ------------------- | --------------- | ---------- | ------------------------------ |
-| Auth   | `modules/core/auth` | MultiPageModule | `/sign-in` | `modules/core/auth/docs/AI.md` |
-| Home   | `modules/core/home` | ContainedModule | `/`        | — (one file, no map earned)    |
+| Module | Path                | Type            | Route                          | Module AI map                  |
+| ------ | ------------------- | --------------- | ------------------------------ | ------------------------------ |
+| Auth   | `modules/core/auth` | MultiPageModule | `/sign-in`, `/forgot-password` | `modules/core/auth/docs/AI.md` |
+| Home   | `modules/core/home` | ContainedModule | `/`                            | — (one file, no map earned)    |
+
+## Shared components
+
+`components/` at the app root holds components used by **more than one** layout
+or module. A component used in exactly one module belongs in that module's own
+`components/` folder instead.
+
+| Component    | Path                      | Used by                                                                                                          |
+| ------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `MojitoMark` | `components/mojito-mark/` | the auth door's header lockup and the brand panel watermark; `AdminShell`'s navbar brand, expanded and collapsed |
+
+It is one inline SVG path in `currentColor` — no asset, nothing to load before
+the door paints, and the colour set by whatever wraps it. It is decorative and
+`aria-hidden` unless given a `title`, which only the collapsed navbar rail does,
+because there the glyph is the only thing carrying the product name.
 
 ## State
 
@@ -109,13 +129,21 @@ guidelines arrive; do not hand-write a `docs/design/` folder.
 ## Do not do
 
 - Do not scan the full app — it is small, but the rule holds.
-- Do not put logic in `app/`. Those four files are re-exports.
+- Do not put logic in `app/`. Those five files are re-exports.
 - Do not add a second auth gate. `LayoutAdmin` owns it.
 - Do not import from `@mantine/*` or `@peppermint/api-client` — ESLint blocks
   both. Mantine comes through `@peppermint/ui`, the Axios instance through
   `@/lib/api`.
 - Do not add `persist` to `authStore`. Read the reason in that file first.
 - Do not surface a server's reason for a failed sign-in. One sentence,
-  `SIGN_IN_REFUSAL`, for every cause.
-- Do not delete `auth.fixtures.ts` without also deleting the credential footer
-  on the sign-in screen.
+  `SIGN_IN_REFUSAL`, for every cause — and `PROVIDER_REFUSAL` for every provider
+  failure, for the same reason one directory further out.
+- Do not make the password-reset acknowledgement depend on whether the account
+  exists. It needs no password to operate, which makes it the cheapest
+  enumeration oracle in the app.
+- Do not delete `auth.fixtures.ts` without also deleting the credential line from
+  the sign-in footer — but leave the legal note above it.
+- Do not point `TERMS_HREF` / `PRIVACY_HREF` at a route that does not exist. They
+  are `undefined` on purpose and `LegalNote` renders names instead of links.
+- Do not put the Mojito mark back to `SparkleIcon`, and do not fork it. One
+  component, `@/components/mojito-mark`, serves the door and the navbar.
