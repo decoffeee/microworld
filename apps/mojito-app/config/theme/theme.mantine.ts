@@ -1,7 +1,43 @@
 "use client";
 
-import { Badge, Button, PasswordInput, TextInput } from "@peppermint/ui";
+import {
+  ActionIcon,
+  Avatar,
+  Badge,
+  Button,
+  Checkbox,
+  PasswordInput,
+  TextInput,
+} from "@peppermint/ui";
 import type { MantineThemeOverride } from "@peppermint/ui";
+
+/**
+ * The text colour a filled primary control must use — scheme-aware.
+ *
+ * Mantine computes the contrast colour for a `filled` variant in JavaScript,
+ * once, against the **light** primary shade. That is fine for a hue whose
+ * light and dark shades are both mid-toned. It is wrong for `ink`, whose
+ * filled shade is near-black in light and near-white in dark: the text is
+ * decided as white against the light shade and then painted white on the
+ * near-white dark one. The CSS variable below is the same decision made per
+ * scheme, so every filled primary control reads it instead — through the
+ * component's `vars`, which Mantine applies after its own resolver (a
+ * `styles` entry is applied before it and loses).
+ */
+const PRIMARY_CONTRAST = "var(--mantine-primary-color-contrast)";
+
+interface FilledProps {
+  variant?: string;
+  color?: string;
+}
+
+/** True for a control that paints the primary ramp's filled shade. */
+function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
+  const variant = props.variant ?? defaultVariant;
+  return (
+    variant === "filled" && (props.color === undefined || props.color === "ink")
+  );
+}
 
 /**
  * Mojito's override on top of `peppermintTheme`.
@@ -28,6 +64,14 @@ import type { MantineThemeOverride } from "@peppermint/ui";
  * ramp is re-cut so the filled shade in light (6) is the red the design was
  * validated with, and the filled shade in dark (5) is one step brighter, which
  * is what the same red needs to hold on a near-black ground.
+ *
+ * ## Filled text in dark
+ *
+ * Every filled primary control — button, action icon, avatar, badge, the
+ * checkbox tick — has its text variable pointed at Mantine's scheme-aware
+ * contrast colour, because the value Mantine computes itself is decided
+ * against the light shade only. See `PRIMARY_CONTRAST` above. Without it a
+ * dark-scheme button is white on white.
  *
  * ## Radius
  *
@@ -77,8 +121,38 @@ export const MOJITO_THEME: MantineThemeOverride = {
   black: "#0b0b0b",
 
   components: {
-    Button: Button.extend({ defaultProps: { radius: "xl" } }),
-    Badge: Badge.extend({ defaultProps: { radius: "xl" } }),
+    Button: Button.extend({
+      defaultProps: { radius: "xl" },
+      vars: (_theme, props) =>
+        paintsPrimaryFilled(props)
+          ? { root: { "--button-color": PRIMARY_CONTRAST } }
+          : { root: {} },
+    }),
+    ActionIcon: ActionIcon.extend({
+      vars: (_theme, props) =>
+        paintsPrimaryFilled(props)
+          ? { root: { "--ai-color": PRIMARY_CONTRAST } }
+          : { root: {} },
+    }),
+    Avatar: Avatar.extend({
+      vars: (_theme, props) =>
+        paintsPrimaryFilled(props, "light")
+          ? { root: { "--avatar-color": PRIMARY_CONTRAST } }
+          : { root: {} },
+    }),
+    Badge: Badge.extend({
+      defaultProps: { radius: "xl" },
+      vars: (_theme, props) =>
+        paintsPrimaryFilled(props)
+          ? { root: { "--badge-color": PRIMARY_CONTRAST } }
+          : { root: {} },
+    }),
+    Checkbox: Checkbox.extend({
+      vars: (_theme, props) =>
+        paintsPrimaryFilled(props)
+          ? { root: { "--checkbox-icon-color": PRIMARY_CONTRAST } }
+          : { root: {} },
+    }),
     TextInput: TextInput.extend({ defaultProps: { radius: "xl" } }),
     PasswordInput: PasswordInput.extend({ defaultProps: { radius: "xl" } }),
   },
