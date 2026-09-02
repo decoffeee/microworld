@@ -1,89 +1,73 @@
 "use client";
 
 import { Box, Group, rem, SimpleGrid, Stack, Text } from "@peppermint/ui";
-import {
-  ChartLineUpIcon,
-  MegaphoneSimpleIcon,
-  TargetIcon,
-  UsersIcon,
-} from "@peppermint/ui/icons";
-import type { Icon } from "@peppermint/ui/icons";
 
 import { MojitoMark } from "@/components";
+import { ADMIN_SURFACE } from "@/config/theme";
 
 import type { IdentityTileProps } from "./identity-grid.types";
 
 /**
- * The four accents in the icon quad.
+ * The ink ramp, top to bottom, as the palette tile shows it.
  *
- * Mantine's stock hues rather than the brand ramp, and that is the point of the
- * quad: it is the one tile that shows the palette *doing* something, so it has
- * to hold four distinguishable colours. A quad drawn from a single ramp would be
- * four shades of the same blue and would read as a gradient, not a system.
- *
- * The icons name the four things the product is about — reach, targeting,
- * performance, audience — so the tile is a legend rather than decoration.
+ * Every other step, so five chips read as a scale rather than a smear. The last
+ * is the ramp's own end — the near-black the product writes with — rather than
+ * a fixed colour, so in dark it is still the deepest step and not a lost chip.
  */
-const QUAD: { bg: string; fg: string; icon: Icon }[] = [
-  {
-    bg: "var(--mantine-color-blue-6)",
-    fg: "var(--mantine-color-white)",
-    icon: MegaphoneSimpleIcon,
-  },
-  {
-    bg: "var(--mantine-color-red-6)",
-    fg: "var(--mantine-color-white)",
-    icon: TargetIcon,
-  },
-  {
-    bg: "var(--mantine-color-green-7)",
-    fg: "var(--mantine-color-white)",
-    icon: ChartLineUpIcon,
-  },
-  {
-    // Dark glyph on yellow, alone among the four. Yellow-6 is the one hue here
-    // white does not survive on, and a legend nobody can read is worse than an
-    // inconsistent one.
-    bg: "var(--mantine-color-yellow-5)",
-    fg: "var(--mantine-color-dark-9)",
-    icon: UsersIcon,
-  },
-];
-
-/**
- * The ramp, top to bottom, as the palette tile shows it.
- *
- * The last chip is the extreme end of the scale rather than a fixed white, so in
- * light mode it is the near-black the ramp actually runs to. A white chip on a
- * light tile would be a swatch you cannot see.
- */
-const PALETTE = [
-  "var(--mantine-color-brand-3)",
-  "var(--mantine-color-brand-5)",
-  "var(--mantine-color-brand-7)",
-  "var(--mantine-color-brand-9)",
-  "light-dark(var(--mantine-color-dark-9), var(--mantine-color-white))",
+const RAMP = [
+  "var(--mantine-color-ink-1)",
+  "var(--mantine-color-ink-3)",
+  "var(--mantine-color-ink-5)",
+  "var(--mantine-color-ink-7)",
+  "var(--mantine-color-ink-9)",
 ];
 
 /**
  * The neutral tile grounds, and what sits on them.
  *
- * Only the neutrals flip. The four accents and the brand tile are the same in
- * both schemes — that is what makes them a palette rather than a mood — and the
- * two type specimens are pinned in opposite directions on purpose: one shows the
- * face on a light ground and one on a dark, which is the entire point of having
- * two, and a pair that both followed the scheme would always be showing the same
- * thing twice.
+ * Only the neutrals flip. The ink tile, the paper tile, and the red are the
+ * same in both schemes — that is what makes them a palette rather than a mood
+ * — and the two type tiles are pinned in opposite directions on purpose: one
+ * shows a face on paper and one on ink, which is the whole point of having
+ * two.
  */
 const TILE_NEUTRAL =
-  "light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4))";
+  "light-dark(var(--mantine-color-ink-1), var(--mantine-color-dark-5))";
 const TILE_RECESSED =
-  "light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5))";
-const TILE_HAIRLINE =
-  "light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-5))";
+  "light-dark(var(--mantine-color-white), var(--mantine-color-dark-7))";
+const TILE_QUIET =
+  "light-dark(var(--mantine-color-ink-3), var(--mantine-color-ink-4))";
+/**
+ * Every tile carries a hairline. The panel's ground is the same paper the
+ * tiles are cut from, so without an edge a paper tile is invisible in light
+ * and an ink tile is invisible in dark — the edge is what makes them tiles.
+ */
+const TILE_EDGE =
+  "1px solid light-dark(var(--mantine-color-ink-1), var(--mantine-color-dark-5))";
+const INK = "var(--mantine-color-ink-8)";
+const PAPER = "var(--mantine-color-white)";
+const RED = "var(--mantine-color-red-6)";
+
+/** The two voices the Brief adds to the app's own face. */
+const FIGURE_FACE = "var(--font-doto), var(--mantine-font-family-monospace)";
+const MONO_FACE = "var(--font-mono), var(--mantine-font-family-monospace)";
+
+/** Mono uppercase caption under a specimen — the same eyebrow the Brief uses. */
+function Caption({ children, color }: { children: string; color: string }) {
+  return (
+    <Text
+      c={color}
+      ff={MONO_FACE}
+      fz={rem(10)}
+      style={{ letterSpacing: "0.12em", textTransform: "uppercase" }}
+    >
+      {children}
+    </Text>
+  );
+}
 
 /** One square cell. Every tile in the grid is one of these. */
-function Tile({ bg, children, radius = "xl" }: IdentityTileProps) {
+function Tile({ bg, children, radius = "lg" }: IdentityTileProps) {
   return (
     <Box
       bg={bg}
@@ -92,6 +76,7 @@ function Tile({ bg, children, radius = "xl" }: IdentityTileProps) {
         // The tiles are squares because the grid's rhythm is the whole effect;
         // one cell taller than its neighbours breaks the row.
         aspectRatio: "1",
+        border: TILE_EDGE,
         borderRadius: `var(--mantine-radius-${radius})`,
         display: "flex",
         justifyContent: "center",
@@ -105,27 +90,25 @@ function Tile({ bg, children, radius = "xl" }: IdentityTileProps) {
 }
 
 /**
- * The brand, laid out as a specimen sheet.
+ * The brand, laid out as a specimen sheet — in the language the product now
+ * speaks.
  *
  * ## What this is standing in for
  *
- * A brand-identity grid — logo lockups, a palette, a type specimen, an icon set
- * — was the reference for this panel. The reference itself was another company's
- * identity sheet with their wordmark in it, which is not a thing to put on
- * somebody else's login page, so the *language* was rebuilt here rather than the
- * asset reused.
- *
- * Everything is drawn from what the app already has: the Mojito mark, the brand
- * ramp, Mantine's stock accents, the Phosphor set, and the theme's own type. So
- * there is no image to license, nothing to load before the panel paints, and no
- * second place where the brand can drift out of sync with the product — the
- * specimen *is* the design system, live.
+ * A brand-identity grid — lockups, a palette, a type specimen, the ground — is
+ * the reference for this panel. Everything is drawn from what the app already
+ * has: the Mojito mark, the `ink` ramp and the one red from
+ * `config/theme/theme.mantine.ts`, the dot-grid paper from `surface.ts`, and
+ * the two faces the root layout loads. So there is no image to license,
+ * nothing to load before the panel paints, and no second place where the brand
+ * can drift out of sync with the product — the specimen *is* the design
+ * system, live. When the Brief's tokens move, this sheet moves with them.
  *
  * ## It is decorative, and hidden
  *
  * `aria-hidden` on the whole grid. Every cell restates something a screen-reader
  * user has already been told in words by the heading above it, or is pure
- * geometry. Announcing "Aa", a crosshair and five colour chips would be noise
+ * geometry. Announcing "412", a red square and five grey chips would be noise
  * with no way to act on it.
  *
  * ### Output contract
@@ -135,20 +118,20 @@ function Tile({ bg, children, radius = "xl" }: IdentityTileProps) {
 export function IdentityGrid() {
   return (
     <SimpleGrid aria-hidden cols={4} spacing="sm">
-      {/* 1 — the lockup, the way it appears on a light ground. */}
+      {/* 1 — the lockup, as a pill: the shape every control in the product has. */}
       <Tile bg={TILE_NEUTRAL}>
         <Group
-          bg="var(--mantine-color-dark-9)"
+          bg={INK}
           gap={6}
           px="xs"
           py={6}
           style={{ borderRadius: rem(999) }}
           wrap="nowrap"
         >
-          <Box c="var(--mantine-color-white)" style={{ lineHeight: 0 }}>
+          <Box c={PAPER} style={{ lineHeight: 0 }}>
             <MojitoMark size={14} />
           </Box>
-          <Text c="var(--mantine-color-white)" fw={700} size="xs">
+          <Text c={PAPER} fw={700} size="xs">
             Mojito
           </Text>
         </Group>
@@ -156,36 +139,24 @@ export function IdentityGrid() {
 
       {/* 2 — the mark alone, which is how it appears in the collapsed rail. */}
       <Tile bg={TILE_RECESSED}>
-        <Box c={TILE_HAIRLINE} style={{ lineHeight: 0 }}>
+        <Box c={TILE_QUIET} style={{ lineHeight: 0 }}>
           <MojitoMark size={40} />
         </Box>
       </Tile>
 
-      {/* 3 — the accents, each carrying the thing it stands for. */}
-      <Tile bg="transparent" radius="md">
-        <SimpleGrid cols={2} h="100%" spacing={6} w="100%">
-          {QUAD.map(({ bg, fg, icon: QuadIcon }) => (
-            <Box
-              bg={bg}
-              c={fg}
-              key={bg}
-              style={{
-                alignItems: "center",
-                borderRadius: "var(--mantine-radius-md)",
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <QuadIcon size={20} weight="fill" />
-            </Box>
-          ))}
-        </SimpleGrid>
+      {/* 3 — the one red. A single square, because that is the whole rule:
+          red means negative or urgent, and it is never decoration. */}
+      <Tile bg={TILE_RECESSED}>
+        <Stack align="center" gap="xs">
+          <Box bg={RED} h={rem(24)} w={rem(24)} />
+          <Caption color={TILE_QUIET}>One red</Caption>
+        </Stack>
       </Tile>
 
       {/* 4 — the ramp, as stacked chips. */}
       <Tile bg={TILE_RECESSED} radius="md">
         <Stack gap={4} h="100%" p={6} w="100%">
-          {PALETTE.map((swatch) => (
+          {RAMP.map((swatch) => (
             <Box
               bg={swatch}
               key={swatch}
@@ -195,58 +166,35 @@ export function IdentityGrid() {
         </Stack>
       </Tile>
 
-      {/* 5 — the type on a light ground. Pinned light in both schemes: see
+      {/* 5 — the figure face on paper. Pinned light in both schemes: see
           TILE_NEUTRAL. */}
-      <Tile bg="var(--mantine-color-white)">
+      <Tile bg={PAPER}>
         <Stack align="center" gap={2}>
-          <Text c="var(--mantine-color-dark-9)" fw={500} fz={rem(44)} lh={1}>
-            Aa
+          <Text c={INK} ff={FIGURE_FACE} fw={700} fz={rem(40)} lh={1}>
+            412
           </Text>
-          <Text c="var(--mantine-color-dark-2)" fw={500} size="xs">
-            Stack Sans
-          </Text>
+          <Caption color={TILE_QUIET}>Doto</Caption>
         </Stack>
       </Tile>
 
-      {/* 6 — the crosshair: the grid the rest of it is set on.
-          Two rules rather than an icon, because it is a registration mark and
-          not a glyph — it wants hairlines that stay hairlines at any tile size. */}
-      <Tile bg={TILE_RECESSED}>
-        <Box
-          style={{
-            backgroundColor: TILE_HAIRLINE,
-            height: "1px",
-            position: "absolute",
-            width: "56%",
-          }}
-        />
-        <Box
-          style={{
-            backgroundColor: TILE_HAIRLINE,
-            height: "56%",
-            position: "absolute",
-            width: "1px",
-          }}
-        />
-      </Tile>
+      {/* 6 — the ground itself: the dot-grid paper every admin page sits on. */}
+      <Tile bg={ADMIN_SURFACE} />
 
-      {/* 7 — the mark on brand, which is the app's own primary surface. */}
-      <Tile bg="var(--mantine-color-brand-6)">
-        <Box c="var(--mantine-color-white)" style={{ lineHeight: 0 }}>
+      {/* 7 — the mark on ink, which is the app's own primary surface. */}
+      <Tile bg={INK}>
+        <Box c={PAPER} style={{ lineHeight: 0 }}>
           <MojitoMark size={40} />
         </Box>
       </Tile>
 
-      {/* 8 — the same face on a dark ground, pinned dark for the same reason.
-          Together, 5 and 8 are the claim that the type works either way. */}
-      <Tile bg="var(--mantine-color-dark-8)">
+      {/* 8 — the label face on ink, pinned dark for the same reason. Together,
+          5 and 8 are the claim that the two voices work on either ground. */}
+      <Tile bg={INK}>
         <Stack align="center" gap={2}>
-          <Text c="var(--mantine-color-white)" fw={500} fz={rem(44)} lh={1}>
+          <Text c={PAPER} ff={MONO_FACE} fw={500} fz={rem(36)} lh={1}>
             Aa
           </Text>
-          <Text c="var(--mantine-color-dark-2)" fw={500} size="xs">
-            Headline
-          </Text>
+          <Caption color="var(--mantine-color-ink-3)">Geist Mono</Caption>
         </Stack>
       </Tile>
     </SimpleGrid>

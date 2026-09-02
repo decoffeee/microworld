@@ -2,29 +2,27 @@
 
 import { Box, rem, Stack, Text } from "@peppermint/ui";
 
+import { ADMIN_SURFACE } from "@/config/theme";
+
 import { IdentityGrid } from "../identity-grid";
 import type { AuthAsideProps } from "./auth-aside.types";
 
 /**
- * The panel's ground, in each scheme.
+ * The panel's ground: the same dot-grid paper the admin chrome is drawn on.
  *
- * In dark it is a charcoal a step *above* the form column's near-black; in light
- * it is a grey a step *below* the column's near-white. Both directions do the
- * same job — the panel reads as a distinct plane rather than as more page — and
- * the split survives the scheme instead of only working in one of them.
- *
- * Neutral rather than the brand ramp, because the tiles carry the colour. A
- * brand-blue ground under blue, red, green and yellow accents would put the
- * palette in competition with the surface holding it.
+ * The form column is the shell's flat surface; the panel is the product's
+ * textured one. That is the split — plain against paper — and it survives the
+ * scheme because `ADMIN_SURFACE` carries both. It also means the door shows a
+ * person the ground they are about to stand on, rather than a room that
+ * exists nowhere else in the product.
  */
-const PANEL_SURFACE =
-  "light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6))";
+const PANEL_SURFACE = ADMIN_SURFACE;
 
 /** The statement, and the line under it. Both flip with the ground. */
 const STATEMENT_COLOR =
-  "light-dark(var(--mantine-color-dark-9), var(--mantine-color-white))";
+  "light-dark(var(--mantine-color-ink-8), var(--mantine-color-ink-0))";
 const BODY_COLOR =
-  "light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-5))";
+  "light-dark(var(--mantine-color-ink-5), var(--mantine-color-ink-2))";
 
 /**
  * Two units of `xl`, rather than a number.

@@ -42,7 +42,8 @@ page change shape.
 heading, form, and footer all live in the column that always renders.
 
 The panel holds a product statement (`PANEL_HEADING` / `PANEL_BODY`) over a
-brand specimen grid — lockups, the ramp, a type sample, the accent set. **The
+brand specimen grid — the lockup as a pill, the mark, the one red, the ink ramp,
+a dot-matrix figure, the dot-grid paper, and the mono face. **The
 grid is drawn, not an image.** The reference for it was another company's
 identity sheet with their wordmark in it, so the visual language was rebuilt from
 this app's own tokens instead: nothing to license, nothing to load, and the
@@ -96,12 +97,16 @@ Phosphor's `LeafIcon` at `weight="fill"`: Phosphor has no mint glyph, `Leaf` is
 the nearest, and `fill` is what keeps it legible at the navbar's 18px where the
 outline closes up.
 
-**The panel follows the colour scheme.** Its ground steps below the form column
-in light and above it in dark, so the split reads as two planes either way. In
-the specimen grid only the neutrals flip — the accents and the brand tile are
-fixed, which is what makes them a palette rather than a mood, and the two type
-tiles are pinned in opposite directions because showing the face on a light _and_
-a dark ground is the entire point of having two of them.
+**The panel is the product's paper.** Its ground is `ADMIN_SURFACE` — the same
+dot-grid paper the admin chrome is drawn on — against the shell's flat form
+column, so the split reads as plain against textured in both schemes, and the
+door shows the ground a person is about to stand on. In the specimen grid only
+the neutral tiles flip — the ink tile, the paper tile, and the one red are
+fixed, which is what makes them a palette rather than a mood — and the two type
+tiles are pinned in opposite directions because showing a face on paper _and_ on
+ink is the entire point of having two of them. Every tile carries a hairline
+edge: the tiles are cut from the same paper as the ground, and without an edge a
+paper tile is invisible in light and an ink tile in dark.
 
 ## Two things about the sign-in form that look like mistakes
 
