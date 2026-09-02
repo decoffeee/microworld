@@ -24,13 +24,15 @@ const GAP = 2;
 export function ShareOfVoice({ share }: ShareOfVoiceProps) {
   const cells = Math.floor((BAR_WIDTH + GAP) / (CELL + GAP));
   const drawnWidth = cells * (CELL + GAP) - GAP;
+  // Ranked here, not trusted from the wire: the list claims an order.
+  const rows = [...share.rows].sort((a, b) => b.sharePct - a.sharePct);
 
   return (
     <Stack component="section" gap="sm">
       <SectionHeading aside="category · 7d" title="Share of voice" />
 
       <ol className={classes.rows}>
-        {share.rows.map((row) => {
+        {rows.map((row) => {
           const filled = Math.round((row.sharePct / 100) * cells);
           return (
             <li className={classes.row} key={row.name}>

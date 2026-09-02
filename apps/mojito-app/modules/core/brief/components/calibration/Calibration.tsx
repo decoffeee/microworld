@@ -86,14 +86,16 @@ export function Calibration({ calibration }: CalibrationProps) {
             />
           ),
         )}
-        {calibration.buckets.map((bucket) => {
+        {calibration.buckets.map((bucket, index) => {
           const size = BASE_SQUARE + bucket.count * PER_FORECAST;
           const over = bucket.observedPct < bucket.forecastPct;
           return (
             <rect
               className={over ? classes.over : classes.under}
               height={size}
-              key={bucket.forecastPct}
+              // Two cohorts can share a rounded forecast percentage; the
+              // position in the list is what makes a bucket unique.
+              key={`${index}-${bucket.forecastPct}`}
               width={size}
               x={x(bucket.forecastPct) - size / 2}
               y={y(bucket.observedPct) - size / 2}

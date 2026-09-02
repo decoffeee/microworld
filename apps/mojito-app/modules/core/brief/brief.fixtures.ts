@@ -233,7 +233,7 @@ const SNAPSHOT: BriefSnapshot = {
       [4, 3, 6, 0, 0, 9, 11],
     ],
     reading:
-      "Social led by two days. Broadcast arrived Monday and doubled Tuesday, which is the pattern that precedes a national print cycle.",
+      "Social led every day, by two to three times. Broadcast arrived Monday and doubled Tuesday, which is the pattern that precedes a national print cycle.",
   },
   shareOfVoice: {
     rows: [

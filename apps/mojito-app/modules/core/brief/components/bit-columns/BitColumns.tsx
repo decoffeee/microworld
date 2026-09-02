@@ -2,6 +2,7 @@
 
 import { Stack } from "@peppermint/ui";
 
+import type { DayVolume } from "../../brief.types";
 import { cellsFor, formatCount } from "../../brief.utils";
 import { DottedBaseline } from "../dotted-baseline";
 import { SectionHeading } from "../section-heading";
@@ -15,31 +16,47 @@ const HEIGHT = 236;
 const CELL = 4;
 const GAP = 2;
 const COLUMN_GAP = 6;
-const PER_CELL = 12;
+/** Items per cell on a normal month. The scale coarsens only when a day would not fit. */
+const BASE_PER_CELL = 12;
 const TICK_EVERY = 7;
+/** Rows the plot can hold: the cell pitch, less the two segment gaps a full column carries. */
+const MAX_CELLS = Math.floor((HEIGHT - 2 - GAP * 2) / (CELL + GAP));
 
 /**
  * Thirty days of volume as stacked cells: positive at the foot in ink,
  * neutral in grey, negative on top in red.
  *
- * Height is a count, so the reader can literally count it — one cell is
- * twelve items, and the caption says so. The recall days run to the top of
- * the plot on purpose: a scale that flattered them would hide the one thing
- * the chart is for.
+ * Height is a count, so the reader can literally count it — and two things
+ * keep that claim true. The cells for a day are allocated from the day's
+ * total first and then shared out among the three polarities by largest
+ * remainder, so a column is never a cell short or a cell over from three
+ * roundings that disagree. And the scale is chosen so the tallest day fits:
+ * twelve items a cell on a normal month, coarser when a day would run past the
+ * plot, with the value printed in the legend either way. A day that climbed
+ * over the heading would be worse than a coarser scale.
  *
  * The four readings under it are derived here rather than sent by the API,
  * because they are arithmetic on the series the chart already has.
  */
 export function BitColumns({ days }: BitColumnsProps) {
+  if (days.length === 0) {
+    return (
+      <Stack component="section" gap="sm">
+        <SectionHeading title="Daily volume · 30 days" />
+        <p className={board.caption}>No days in the window yet.</p>
+      </Stack>
+    );
+  }
+
+  const totals = days.map((d) => d.negative + d.neutral + d.positive);
+  const peak = Math.max(0, ...totals);
+  const perCell = Math.max(BASE_PER_CELL, Math.ceil(peak / MAX_CELLS));
   const columnWidth = Math.max(
     CELL,
-    Math.floor(
-      (WIDTH - COLUMN_GAP * (days.length - 1)) / Math.max(1, days.length),
-    ),
+    Math.floor((WIDTH - COLUMN_GAP * (days.length - 1)) / days.length),
   );
   const step = CELL + GAP;
-  const totals = days.map((d) => d.negative + d.neutral + d.positive);
-  const readings = summarise(days, totals);
+  const readings = summarise(days, totals, peak);
 
   return (
     <Stack component="section" gap="sm">
@@ -49,14 +66,14 @@ export function BitColumns({ days }: BitColumnsProps) {
             <Swatch className={classes.negative} label="Negative" />
             <Swatch className={classes.neutral} label="Neutral" />
             <Swatch className={classes.positive} label="Positive" />
-            <span>· one cell = {PER_CELL} items</span>
+            <span>· one cell = {perCell} items</span>
           </span>
         }
         title="Daily volume · 30 days"
       />
 
       <svg
-        aria-label={`Daily items over ${days.length} days, split by polarity. Peak ${formatCount(readings.peak)}.`}
+        aria-label={`Daily items over ${days.length} days, split by polarity. Peak ${formatCount(peak)}.`}
         className={classes.root}
         role="img"
         shapeRendering="crispEdges"
@@ -65,21 +82,13 @@ export function BitColumns({ days }: BitColumnsProps) {
         <DottedBaseline width={WIDTH} y={HEIGHT - 2} />
         {days.map((day, index) => {
           const x = index * (columnWidth + COLUMN_GAP);
-          let y = HEIGHT - 2;
+          const [positive, neutral, negative] = allocateCells(day, perCell);
           const segments = [
-            {
-              cells: cellsFor(day.positive, PER_CELL),
-              className: classes.positive,
-            },
-            {
-              cells: cellsFor(day.neutral, PER_CELL),
-              className: classes.neutral,
-            },
-            {
-              cells: cellsFor(day.negative, PER_CELL),
-              className: classes.negative,
-            },
+            { cells: positive, className: classes.positive },
+            { cells: neutral, className: classes.neutral },
+            { cells: negative, className: classes.negative },
           ];
+          let y = HEIGHT - 2;
           return (
             <g key={day.date}>
               {segments.map((segment) => {
@@ -123,7 +132,7 @@ export function BitColumns({ days }: BitColumnsProps) {
         <Reading label="Median day" value={formatCount(readings.median)} />
         <Reading
           label="Peak"
-          value={`${formatCount(readings.peak)} · ${readings.peakLabel}`}
+          value={`${formatCount(peak)} · ${readings.peakLabel}`}
         />
         <Reading
           label="Negative share, 30d"
@@ -136,6 +145,30 @@ export function BitColumns({ days }: BitColumnsProps) {
       </dl>
     </Stack>
   );
+}
+
+/**
+ * Cells for a day, as `[positive, neutral, negative]`, summing to the cells
+ * the day's total earns. Largest remainder decides where the odd cell goes.
+ */
+function allocateCells(
+  day: DayVolume,
+  perCell: number,
+): [number, number, number] {
+  const parts = [day.positive, day.neutral, day.negative];
+  const total = cellsFor(day.positive + day.neutral + day.negative, perCell);
+  const raw = parts.map((value) => value / perCell);
+  const floors = raw.map(Math.floor);
+  let remaining = total - floors.reduce((sum, n) => sum + n, 0);
+  const order = raw
+    .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (const { index } of order) {
+    if (remaining <= 0) break;
+    floors[index] = (floors[index] ?? 0) + 1;
+    remaining -= 1;
+  }
+  return [floors[0] ?? 0, floors[1] ?? 0, floors[2] ?? 0];
 }
 
 function Swatch({ className, label }: { className?: string; label: string }) {
@@ -156,10 +189,9 @@ function Reading({ label, value }: { label: string; value: string }) {
   );
 }
 
-function summarise(days: BitColumnsProps["days"], totals: number[]) {
+function summarise(days: DayVolume[], totals: number[], peak: number) {
   const sorted = [...totals].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
-  const peak = Math.max(0, ...totals);
   const peakIndex = totals.indexOf(peak);
   const peakLabel =
     peakIndex === totals.length - 1
@@ -173,16 +205,13 @@ function summarise(days: BitColumnsProps["days"], totals: number[]) {
       }),
       { negative: 0, total: 0 },
     );
-  const all = sum(0);
-  const recent = sum(Math.max(0, days.length - 3));
   const share = (s: { negative: number; total: number }) =>
     s.total === 0 ? 0 : Math.round((s.negative / s.total) * 100);
   return {
     median,
-    peak,
     peakLabel,
-    negativeShare: share(all),
-    recentNegativeShare: share(recent),
+    negativeShare: share(sum(0)),
+    recentNegativeShare: share(sum(Math.max(0, days.length - 3))),
   };
 }
 
