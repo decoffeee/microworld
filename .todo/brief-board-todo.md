@@ -21,17 +21,17 @@ Branch: `dev/brief-board`. Design source: Brief Explorations canvas, direction B
 
 ## Phase 2 — Brief module core
 
-- [ ] `modules/core/brief/brief.types.ts` — the data contract (proposal; no backend docs)
-- [ ] `brief.fixtures.ts` — deterministic, unflattering stand-in
-- [ ] `brief.api.ts` — the seam (fixture bodies, live snippets in docblocks)
-- [ ] `brief.hooks.ts` — `briefKeys`, `useBrief()`
-- [ ] `brief.constants.ts`, `brief.utils.ts` (formatters, bit geometry)
-- [ ] `brief.module.css` — page grid, dot-grid ground, the bit type voices
-- [ ] `components/` — `BitTile` (state frame), `HeroFigure`, `StepChart`, `SignalBlock`, `StorySpine`, `BitSplit`, `BitSpark`
-- [ ] `brief.tsx` — composes hero → signal → spines with all states
-- [ ] Wire: `modules/core/index.ts`, `app/(admin)/page.tsx`; delete `modules/core/home`
-- [ ] `pnpm format && pnpm check-types && pnpm lint`
-- [ ] Commit
+- [x] `modules/core/brief/brief.types.ts` — the data contract (proposal; no backend docs)
+- [x] `brief.fixtures.ts` — deterministic, unflattering stand-in
+- [x] `brief.api.ts` — the seam (fixture bodies, live snippets in docblocks)
+- [x] `brief.hooks.ts` — `briefKeys`, `useBrief()`
+- [x] `brief.constants.ts`, `brief.utils.ts` (formatters, bit geometry)
+- [x] `brief.module.css` — page grid, dot-grid ground, the bit type voices
+- [x] `components/` — `BitTile` (state frame), `HeroFigure`, `StepChart`, `SignalBlock`, `StorySpine`, `BitSplit`, `BitSpark`
+- [x] `brief.tsx` — composes hero → signal → spines with all states
+- [x] Wire: `modules/core/index.ts`, `app/(admin)/page.tsx`; delete `modules/core/home`
+- [x] `pnpm format && pnpm check-types && pnpm lint`
+- [x] Commit
 - [ ] Review ask
 
 ## Phase 3 — Statistical layer

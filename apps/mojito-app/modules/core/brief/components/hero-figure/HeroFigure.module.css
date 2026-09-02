@@ -1,0 +1,27 @@
+.figure {
+  margin: 0;
+  font-size: 7rem;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  color: var(--brief-ink);
+}
+
+.figure[data-negative] {
+  color: var(--brief-red);
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--brief-ink-2);
+  text-wrap: pretty;
+}
+
+@media (max-width: 62em) {
+  .figure {
+    font-size: 5rem;
+  }
+}

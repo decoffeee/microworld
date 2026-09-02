@@ -1,0 +1,66 @@
+.root {
+  display: block;
+  overflow: visible;
+  max-width: 100%;
+  height: auto;
+  font-family: var(--brief-font-mono);
+}
+
+.ink,
+.grey,
+.red {
+  fill: none;
+  stroke-width: 2;
+}
+
+.ink {
+  stroke: var(--brief-ink);
+}
+
+.grey {
+  stroke: var(--brief-ink-3);
+}
+
+.red {
+  stroke: var(--brief-red);
+}
+
+/* The end cells reuse the tone classes as fills. */
+rect.ink {
+  fill: var(--brief-ink);
+  stroke: none;
+}
+
+rect.grey {
+  fill: var(--brief-ink-3);
+  stroke: none;
+}
+
+rect.red {
+  fill: var(--brief-red);
+  stroke: none;
+}
+
+.rule {
+  fill: var(--brief-ink-4);
+}
+
+.stem {
+  fill: var(--brief-ink-3);
+}
+
+.axis,
+.annotation,
+.endLabel {
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+}
+
+.axis {
+  fill: var(--brief-ink-3);
+}
+
+.annotation,
+.endLabel {
+  fill: var(--brief-ink-2);
+}

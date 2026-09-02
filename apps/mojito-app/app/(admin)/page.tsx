@@ -1,3 +1,3 @@
-import { ModuleHome } from "@/modules/core/home";
+import { ModuleBrief } from "@/modules/core/brief";
 
-export default ModuleHome;
+export default ModuleBrief;

@@ -1,0 +1,21 @@
+.link {
+  display: inline-block;
+  font-family: var(--brief-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brief-ink);
+  border-bottom: 1px solid var(--brief-ink);
+  padding-bottom: 1px;
+}
+
+a.link:hover,
+a.link:focus-visible {
+  color: var(--brief-red);
+  border-color: var(--brief-red);
+}
+
+.quiet {
+  color: var(--brief-ink-3);
+  border-color: var(--brief-hair);
+}

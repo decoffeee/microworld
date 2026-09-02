@@ -1,0 +1,12 @@
+.root {
+  display: block;
+  overflow: visible;
+}
+
+.ink {
+  fill: var(--brief-ink);
+}
+
+.red {
+  fill: var(--brief-red);
+}

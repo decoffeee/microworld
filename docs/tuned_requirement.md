@@ -17,8 +17,8 @@ theme to the board's monochrome bit language.
 
 ## Module Breakdown
 
-| #   | Module | Type              | Route | Template / Approach                          | Depends on | Parallel-safe? |
-| --- | ------ | ----------------- | ----- | -------------------------------------------- | ---------- | -------------- |
+| #   | Module | Type              | Route | Template / Approach                           | Depends on | Parallel-safe? |
+| --- | ------ | ----------------- | ----- | --------------------------------------------- | ---------- | -------------- |
 | 1   | Brief  | `[NOT_CONTAINED]` | `/`   | Plain Next.js page — no shell, one `useQuery` | Theme (P1) | inline         |
 
 **Type key:** `[NOT_CONTAINED]` — reporting page, no admin shell.
@@ -33,17 +33,17 @@ fonts loaded in `root-layout.tsx`. It lands first because the module's tokens re
 
 ### Must reuse
 
-| Asset                        | Path                                                          | Used for                                                    |
-| ---------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
-| `ModuleErrorBoundary`        | `@peppermint/admin`                                           | module-level boundary, `resetKeys`                          |
-| `createQueryKeys`            | `@peppermint/admin`                                           | `briefKeys` — array-form keys                               |
-| `useQuery`                   | `@tanstack/react-query`                                       | the one read                                                |
-| `useReducedMotion`, `Skeleton`, `Text`, `Group`, `Stack`, `Box`, `Table`, `Button`, `Anchor` | `@peppermint/ui` | all UI                                          |
-| Phosphor icons               | `@peppermint/ui/icons`                                        | glyphs; `aria-label` on every meaningful one                |
-| `AppWrapper` `theme` prop    | `layouts/root-layout/components/app-providers/app-providers.tsx` | merges the Mojito override on top of `peppermintTheme`   |
-| `ADMIN_SURFACE`              | `apps/mojito-app/config/theme/surface.ts`                     | the ground — rewritten, same export, same consumer          |
-| Fixture-seam pattern         | `apps/mojito-app/modules/core/auth/auth.api.ts` + `auth.fixtures.ts` | `brief.api.ts` / `brief.fixtures.ts` follow it exactly |
-| Not-Contained reference      | `apps/gunaso/modules/core/dashboard/`                         | per-tile state frame, deterministic seeded fixtures, docs   |
+| Asset                                                                                        | Path                                                                 | Used for                                                  |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `ModuleErrorBoundary`                                                                        | `@peppermint/admin`                                                  | module-level boundary, `resetKeys`                        |
+| `createQueryKeys`                                                                            | `@peppermint/admin`                                                  | `briefKeys` — array-form keys                             |
+| `useQuery`                                                                                   | `@tanstack/react-query`                                              | the one read                                              |
+| `useReducedMotion`, `Skeleton`, `Text`, `Group`, `Stack`, `Box`, `Table`, `Button`, `Anchor` | `@peppermint/ui`                                                     | all UI                                                    |
+| Phosphor icons                                                                               | `@peppermint/ui/icons`                                               | glyphs; `aria-label` on every meaningful one              |
+| `AppWrapper` `theme` prop                                                                    | `layouts/root-layout/components/app-providers/app-providers.tsx`     | merges the Mojito override on top of `peppermintTheme`    |
+| `ADMIN_SURFACE`                                                                              | `apps/mojito-app/config/theme/surface.ts`                            | the ground — rewritten, same export, same consumer        |
+| Fixture-seam pattern                                                                         | `apps/mojito-app/modules/core/auth/auth.api.ts` + `auth.fixtures.ts` | `brief.api.ts` / `brief.fixtures.ts` follow it exactly    |
+| Not-Contained reference                                                                      | `apps/gunaso/modules/core/dashboard/`                                | per-tile state frame, deterministic seeded fixtures, docs |
 
 ### Must not rebuild
 
@@ -87,21 +87,21 @@ the one signal to read first and the statistics underneath.
 
 Top to bottom, one query feeds all of it:
 
-| #   | Region                | What it shows                                                                                          | Feeds from                 |
-| --- | --------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
-| 1   | Controls row          | Live pill (collected-to time), subject pill, range pills **30D · 7D · 24H** (30D selected; 7D/24H disabled with a tooltip "Ranges arrive with the API") · edition eyebrow | `snapshot.meta`            |
-| 2   | Hero                  | Net sentiment as a dot-matrix figure (red when negative), one-line reason, 30-day step chart with a dotted zero rule and the drop segment in red, one annotation | `snapshot.net`             |
-| 3   | Signal                | Eyebrow with glyph, headline, two-line reading, press-vs-social two-step chart labelled at line end, primary + secondary action | `snapshot.signal`          |
-| 4   | Story spines          | Six rounded cards: bit split + net, name, bit sparkline (red when net negative), 24h mentions in dot-matrix, velocity delta | `snapshot.stories`         |
-| 5   | Stat strip            | Six tiles: reach, items, share of voice, mean score, press·social gap, forecast Brier          | `snapshot.stats`           |
-| 6   | Daily volume          | 30 stacked bit columns (negative red / neutral grey / positive ink), cell = 12 items, four readings under it | `snapshot.dailyVolume`     |
-| 7   | Score distribution    | Dot histogram −1…+1 in 20 bins, mean solid stem, median dashed, one-sentence reading              | `snapshot.distribution`    |
-| 8   | Channel × day         | Dot heatmap, 5 channels × 7 days; size and grey step scale together                              | `snapshot.channels`        |
-| 9   | Share of voice        | Four ranked bit bars; leader in ink, rest in grey; leader's delta red when the gain is bad news  | `snapshot.shareOfVoice`    |
-| 10  | Hour of day           | 24 columns: today (ink) over 7-day mean (grey); flagged hours red                                 | `snapshot.hourly`          |
-| 11  | Top sources           | Table semantics: name, type, items, reach, tone strip; a quiet source greys out and carries a red tag | `snapshot.sources`      |
-| 12  | Forecast calibration  | Square plot forecast vs observed, Brier, resolved count, one-line reading                        | `snapshot.calibration`     |
-| 13  | Freshness line        | Collected-to, compiled-at, item counts, sources missing; Method / Coverage as text until routes exist | `snapshot.meta`         |
+| #   | Region               | What it shows                                                                                                                                                             | Feeds from              |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 1   | Controls row         | Live pill (collected-to time), subject pill, range pills **30D · 7D · 24H** (30D selected; 7D/24H disabled with a tooltip "Ranges arrive with the API") · edition eyebrow | `snapshot.meta`         |
+| 2   | Hero                 | Net sentiment as a dot-matrix figure (red when negative), one-line reason, 30-day step chart with a dotted zero rule and the drop segment in red, one annotation          | `snapshot.net`          |
+| 3   | Signal               | Eyebrow with glyph, headline, two-line reading, press-vs-social two-step chart labelled at line end, primary + secondary action                                           | `snapshot.signal`       |
+| 4   | Story spines         | Six rounded cards: bit split + net, name, bit sparkline (red when net negative), 24h mentions in dot-matrix, velocity delta                                               | `snapshot.stories`      |
+| 5   | Stat strip           | Six tiles: reach, items, share of voice, mean score, press·social gap, forecast Brier                                                                                     | `snapshot.stats`        |
+| 6   | Daily volume         | 30 stacked bit columns (negative red / neutral grey / positive ink), cell = 12 items, four readings under it                                                              | `snapshot.dailyVolume`  |
+| 7   | Score distribution   | Dot histogram −1…+1 in 20 bins, mean solid stem, median dashed, one-sentence reading                                                                                      | `snapshot.distribution` |
+| 8   | Channel × day        | Dot heatmap, 5 channels × 7 days; size and grey step scale together                                                                                                       | `snapshot.channels`     |
+| 9   | Share of voice       | Four ranked bit bars; leader in ink, rest in grey; leader's delta red when the gain is bad news                                                                           | `snapshot.shareOfVoice` |
+| 10  | Hour of day          | 24 columns: today (ink) over 7-day mean (grey); flagged hours red                                                                                                         | `snapshot.hourly`       |
+| 11  | Top sources          | Table semantics: name, type, items, reach, tone strip; a quiet source greys out and carries a red tag                                                                     | `snapshot.sources`      |
+| 12  | Forecast calibration | Square plot forecast vs observed, Brier, resolved count, one-line reading                                                                                                 | `snapshot.calibration`  |
+| 13  | Freshness line       | Collected-to, compiled-at, item counts, sources missing; Method / Coverage as text until routes exist                                                                     | `snapshot.meta`         |
 
 **Charts:** all inline SVG, `shape-rendering: crispEdges`, drawn from squares. Text never
 wears a data colour; identity comes from the mark beside it. Every chart with ≥2 series
@@ -120,25 +120,25 @@ wrong). Query key: `briefKeys.detail("30d")`. `staleTime` 60 s.
 
 ### UI States
 
-| State             | Behaviour                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| Loading           | Skeleton of the board's shape: the hero block, the signal block, six spine placeholders, then bars. No spinner. |
-| Request failed    | One recoverable message in place of the board ("Couldn't compile the brief.") with a **Try again** button (refetch). |
+| State             | Behaviour                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading           | Skeleton of the board's shape: the hero block, the signal block, six spine placeholders, then bars. No spinner.                                       |
+| Request failed    | One recoverable message in place of the board ("Couldn't compile the brief.") with a **Try again** button (refetch).                                  |
 | Empty             | `snapshot.stories.length === 0` → "No stories yet for this watch. The brief fills in as the first items arrive." with the freshness line still shown. |
-| Success           | The board.                                                                                                 |
-| Partial           | Sections that can be empty individually (sources, calibration) render their own "nothing yet" line inside the region — never a blank box. |
-| Permission denied | N/A — no roles exist in the app.                                                                            |
-| Read-only         | N/A — the page mutates nothing.                                                                            |
-| Pending mutation  | N/A.                                                                                                       |
-| Reduced motion    | No entry animation is planned; if one is added later it must check `useReducedMotion`.                     |
+| Success           | The board.                                                                                                                                            |
+| Partial           | Sections that can be empty individually (sources, calibration) render their own "nothing yet" line inside the region — never a blank box.             |
+| Permission denied | N/A — no roles exist in the app.                                                                                                                      |
+| Read-only         | N/A — the page mutates nothing.                                                                                                                       |
+| Pending mutation  | N/A.                                                                                                                                                  |
+| Reduced motion    | No entry animation is planned; if one is added later it must check `useReducedMotion`.                                                                |
 
 ### Error → UI Behavior
 
-| Error            | UI                                                                    |
-| ---------------- | --------------------------------------------------------------------- |
-| network / 5xx    | request-failed state above; error message from `getApiErrorMessage`  |
-| 401              | handled by `lib/api.ts` (`onAuthFailure` → `/sign-in`)                |
-| 404 (no subject) | rendered as the empty state — the watch exists but has no data yet    |
+| Error            | UI                                                                  |
+| ---------------- | ------------------------------------------------------------------- |
+| network / 5xx    | request-failed state above; error message from `getApiErrorMessage` |
+| 401              | handled by `lib/api.ts` (`onAuthFailure` → `/sign-in`)              |
+| 404 (no subject) | rendered as the empty state — the watch exists but has no data yet  |
 
 ### Field → API Mapping
 

@@ -1,0 +1,162 @@
+/*
+ * The board's layout and its language.
+ *
+ * Three things live here and nowhere else in the module:
+ *
+ * 1. The tokens every chart reads. They are custom properties on `.board`,
+ *    each over the `ink` ramp from `config/theme/theme.mantine.ts`, so a
+ *    component never names a grey — it says `--brief-ink-3` and the scheme
+ *    decides. The SVG marks reach them through classes, because an SVG
+ *    presentation attribute cannot read a custom property.
+ *
+ *    The dark values are set under Mantine's scheme attribute rather than with
+ *    `light-dark()`: the CSS pipeline lowers that function into fallback
+ *    variables that nothing here defines, and every token written with it came
+ *    out invalid — no red, no ink stroke, no paper. The attribute selector is
+ *    what Mantine itself switches on, so it cannot drift from the toggle.
+ *
+ * 2. The type voices. A figure is set in the dot-matrix face, a label in the
+ *    mono face, prose in the app's body font. The sizes are the module's own
+ *    scale (a 112px hero figure has no theme step) and are documented in the
+ *    module AI map as such.
+ *
+ * 3. The page grid: hero, signal, spines, then the statistical rows.
+ */
+
+.board {
+  --brief-ink: var(--mantine-color-ink-8);
+  --brief-ink-2: var(--mantine-color-ink-5);
+  --brief-ink-3: var(--mantine-color-ink-3);
+  --brief-ink-4: var(--mantine-color-ink-2);
+  --brief-grey: var(--mantine-color-ink-2);
+  --brief-hair: var(--mantine-color-ink-1);
+  --brief-paper: var(--mantine-color-white);
+  --brief-red: var(--mantine-color-red-6);
+  --brief-font-figure: var(--font-doto), var(--mantine-font-family-monospace);
+  --brief-font-mono: var(--font-mono), var(--mantine-font-family-monospace);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xl);
+  padding: var(--mantine-spacing-xl);
+  color: var(--brief-ink);
+}
+
+:global([data-mantine-color-scheme="dark"]) .board {
+  --brief-ink: var(--mantine-color-ink-0);
+  --brief-ink-2: var(--mantine-color-ink-2);
+  --brief-ink-3: var(--mantine-color-ink-3);
+  --brief-ink-4: var(--mantine-color-ink-6);
+  --brief-grey: var(--mantine-color-ink-5);
+  --brief-hair: var(--mantine-color-dark-5);
+  --brief-paper: var(--mantine-color-dark-7);
+  --brief-red: var(--mantine-color-red-5);
+}
+
+/* ---------- type voices ---------- */
+
+.figure {
+  font-family: var(--brief-font-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.mono {
+  font-family: var(--brief-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-family: var(--brief-font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brief-ink-3);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--brief-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brief-ink);
+  white-space: nowrap;
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+  color: var(--brief-ink-2);
+  text-wrap: pretty;
+}
+
+/* ---------- rules ---------- */
+
+.inkRule {
+  border-top: 1px solid var(--brief-ink);
+}
+
+.hairRule {
+  border-top: 1px solid var(--brief-hair);
+}
+
+/* ---------- regions ---------- */
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  flex-wrap: wrap;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  gap: calc(var(--mantine-spacing-xl) * 2);
+  align-items: end;
+}
+
+.signal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27.5rem);
+  gap: calc(var(--mantine-spacing-xl) * 2);
+  align-items: center;
+  padding-block: var(--mantine-spacing-xl);
+  border-top: 1px solid var(--brief-ink);
+  border-bottom: 1px solid var(--brief-hair);
+}
+
+.spines {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  overflow-x: auto;
+  /* The strip's own scrollbar, when it needs one, must not clip the cards. */
+  padding-bottom: var(--mantine-spacing-xs);
+}
+
+.spines > * {
+  flex: 1 0 9.375rem;
+  min-width: 9.375rem;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  flex-wrap: wrap;
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--brief-hair);
+}
+
+@media (max-width: 62em) {
+  .hero,
+  .signal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-lg);
+  }
+}

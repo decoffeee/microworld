@@ -1,0 +1,16 @@
+.root {
+  display: block;
+  flex-shrink: 0;
+}
+
+.negative {
+  fill: var(--brief-red);
+}
+
+.neutral {
+  fill: var(--brief-grey);
+}
+
+.positive {
+  fill: var(--brief-ink);
+}

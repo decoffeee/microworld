@@ -1,0 +1,43 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  gap: calc(var(--mantine-spacing-xl) * 2);
+  align-items: end;
+}
+
+.signal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27.5rem);
+  gap: calc(var(--mantine-spacing-xl) * 2);
+  align-items: center;
+}
+
+.spines {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.notice {
+  padding: var(--mantine-spacing-xl);
+  border: 1px solid var(--brief-hair);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--brief-paper);
+  max-width: 32rem;
+}
+
+.warn {
+  color: var(--brief-red);
+  flex-shrink: 0;
+}
+
+@media (max-width: 62em) {
+  .hero,
+  .signal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spines {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,14 @@
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  font-family: var(--brief-font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--brief-ink-2);
+  white-space: nowrap;
+}
+
+.delta[data-bad] {
+  color: var(--brief-red);
+}
