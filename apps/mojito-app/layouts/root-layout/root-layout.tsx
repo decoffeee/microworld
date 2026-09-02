@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Doto, Geist_Mono } from "next/font/google";
 import { ColorSchemeScript } from "@peppermint/ui";
 
 import { DEFAULT_COLOR_SCHEME } from "@/config/theme/colorScheme";
@@ -10,6 +11,31 @@ export const metadata: Metadata = {
   title: "Mojito",
   description: "Mojito admin",
 };
+
+/**
+ * The two voices the Brief speaks in besides the body face.
+ *
+ * Doto is the dot-matrix face every figure on the board is set in; Geist Mono
+ * carries labels and eyebrows. Neither replaces the app's body font — they are
+ * exposed as CSS variables and reached for by the module's stylesheet, so no
+ * other page changes its type by their being here.
+ *
+ * `next/font/google` self-hosts them: the files are fetched once at build time
+ * and served from this origin, so the browser never calls Google. That does
+ * mean a build needs network access the first time; the download is cached
+ * after that. Both are variable fonts, so no `weight` list is needed.
+ */
+const doto = Doto({
+  subsets: ["latin"],
+  variable: "--font-doto",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 /**
  * The app's root layout — the `<html>` document itself.
@@ -26,10 +52,14 @@ export const metadata: Metadata = {
  * literally. That export is plain data rather than a component, so importing it
  * from a `"use client"` package into this Server Component would yield a
  * client-reference proxy instead of the object.
+ *
+ * The font variables go on `<html>` so a portal (a modal, a notification) that
+ * renders outside `<body>`'s React tree still resolves them.
  */
 export function LayoutRoot({ children }: LayoutRootProps) {
   return (
     <html
+      className={`${doto.variable} ${geistMono.variable}`}
       lang="en"
       suppressHydrationWarning
       data-mantine-color-scheme={DEFAULT_COLOR_SCHEME}

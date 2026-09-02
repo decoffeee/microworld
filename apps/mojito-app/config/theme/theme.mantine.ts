@@ -1,0 +1,85 @@
+"use client";
+
+import { Badge, Button, PasswordInput, TextInput } from "@peppermint/ui";
+import type { MantineThemeOverride } from "@peppermint/ui";
+
+/**
+ * Mojito's override on top of `peppermintTheme`.
+ *
+ * `AppWrapper` merges this over the shared theme, so only what Mojito decides
+ * differently is stated here. What it decides: the product is near-monochrome
+ * with one red, and its controls are pills.
+ *
+ * ## The `ink` ramp
+ *
+ * The primary colour is not a hue. Shade 8 is the ink the light scheme writes
+ * with, shade 1 is the ink the dark scheme writes with, and the steps between
+ * are the greys every chart on the Brief counts in — a heatmap cell, a neutral
+ * segment, a 7-day mean. They are stated once, here, and read everywhere as
+ * `--mantine-color-ink-N`; no module restates a grey.
+ *
+ * Both ends are slightly warm (`#f4f4f1`, not `#ffffff`) so the ground reads as
+ * paper rather than as a screen, and the dot grid drawn on it (`surface.ts`) has
+ * something to sit in.
+ *
+ * ## Red
+ *
+ * The one accent, and it means *negative* or *urgent* — never decoration. The
+ * ramp is re-cut so the filled shade in light (6) is the red the design was
+ * validated with, and the filled shade in dark (5) is one step brighter, which
+ * is what the same red needs to hold on a near-black ground.
+ *
+ * ## Radius
+ *
+ * Controls are pills; surfaces are not. `defaultRadius` stays at the shared
+ * value for cards and papers, and the pill radius is set per control below, so
+ * a tile does not turn into a capsule.
+ *
+ * ## Fonts
+ *
+ * The body face is unchanged. The dot-matrix figure face and the mono label
+ * face are loaded in `root-layout.tsx` and exposed as `--font-doto` and
+ * `--font-mono`; they are voices the Brief uses, not the app's type.
+ *
+ * `"use client"` because this evaluates `Button.extend()` — a Mantine value —
+ * at module scope. It is imported only from `AppProviders`, below the client
+ * boundary; never read it from a Server Component (see `colorScheme.ts`).
+ */
+export const MOJITO_THEME: MantineThemeOverride = {
+  colors: {
+    ink: [
+      "#f4f4f1",
+      "#e6e6e1",
+      "#c8c8c2",
+      "#9c9c96",
+      "#6a6a66",
+      "#4a4a47",
+      "#2b2b29",
+      "#1a1a19",
+      "#0b0b0b",
+      "#050505",
+    ],
+    red: [
+      "#fff1ef",
+      "#ffdcd8",
+      "#ffb9b2",
+      "#ff8f84",
+      "#ff6a5c",
+      "#ff4d3d",
+      "#e4352b",
+      "#c42a22",
+      "#a1221b",
+      "#7d1a14",
+    ],
+  },
+  primaryColor: "ink",
+  primaryShade: { light: 8, dark: 1 },
+  black: "#0b0b0b",
+
+  components: {
+    Button: Button.extend({ defaultProps: { radius: "xl" } }),
+    Badge: Badge.extend({ defaultProps: { radius: "xl" } }),
+    TextInput: TextInput.extend({ defaultProps: { radius: "xl" } }),
+    PasswordInput: PasswordInput.extend({ defaultProps: { radius: "xl" } }),
+  },
+};
