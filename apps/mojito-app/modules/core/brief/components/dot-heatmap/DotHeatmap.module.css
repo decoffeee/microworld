@@ -1,0 +1,38 @@
+.root {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--brief-font-mono);
+}
+
+.header {
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  fill: var(--brief-ink-3);
+}
+
+.rowLabel {
+  font-size: 0.6875rem;
+  fill: var(--brief-ink-2);
+}
+
+.step0 {
+  fill: var(--brief-ink-4);
+}
+
+.step1 {
+  fill: var(--brief-grey);
+}
+
+.step2 {
+  fill: var(--brief-ink-3);
+}
+
+.step3 {
+  fill: var(--brief-ink-2);
+}
+
+.step4 {
+  fill: var(--brief-ink);
+}

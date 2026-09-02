@@ -8,15 +8,23 @@ import { DEFAULT_RANGE } from "./brief.constants";
 import { useBrief } from "./brief.hooks";
 import type { BriefRange, BriefSnapshot } from "./brief.types";
 import {
+  BitColumns,
   BoardControls,
   BoardEmpty,
   BoardFailure,
   BoardSkeleton,
+  Calibration,
+  DotHeatmap,
+  DotHistogram,
   FreshnessLine,
   HeroFigure,
+  HourlyColumns,
   SectionHeading,
+  ShareOfVoice,
   SignalBlock,
+  StatStrip,
   StorySpine,
+  TopSources,
 } from "./components";
 
 import classes from "./brief.module.css";
@@ -28,7 +36,8 @@ import classes from "./brief.module.css";
  * one thing to read first? The page answers it in that order: a net-sentiment
  * figure (the page anchor), the signal to read first (the second), then the
  * stories in one line each, then the statistics a reader who wants to argue
- * with the figure needs.
+ * with the figure needs — volume, distribution, channels, share, rhythm,
+ * sources, and how well the forecasts have held up.
  *
  * One read feeds the board. The range control is drawn but only `30d` is
  * served — see `BoardControls` — so the state it holds today is one value, kept
@@ -38,9 +47,11 @@ import classes from "./brief.module.css";
  *
  * Loading, request-failed (with retry) and empty are page-level, owned by
  * `BoardStates`, because there is one request and no figure can arrive
- * without the others. Permission-denied is **N/A** — the app has no roles;
- * the route sits behind the auth gate in `admin-layout`. Read-only, archived
- * and conflicting-edits are **N/A**: the page mutates nothing.
+ * without the others. Two regions can be empty on their own — no sources, no
+ * resolved forecasts — and say so in place. Permission-denied is **N/A** — the
+ * app has no roles; the route sits behind the auth gate in `admin-layout`.
+ * Read-only, archived and conflicting-edits are **N/A**: the page mutates
+ * nothing.
  */
 export function ModuleBrief() {
   const [range, setRange] = useState<BriefRange>(DEFAULT_RANGE);
@@ -102,6 +113,24 @@ function Board({ snapshot, range, onRangeChange }: BoardProps) {
               ))}
             </div>
           </Stack>
+
+          <StatStrip stats={snapshot.stats} />
+
+          <div className={[classes.rowVolume, classes.inkRule].join(" ")}>
+            <BitColumns days={snapshot.dailyVolume} />
+            <DotHistogram distribution={snapshot.distribution} />
+          </div>
+
+          <div className={[classes.rowChannels, classes.hairRule].join(" ")}>
+            <DotHeatmap matrix={snapshot.channels} />
+            <ShareOfVoice share={snapshot.shareOfVoice} />
+            <HourlyColumns hourly={snapshot.hourly} />
+          </div>
+
+          <div className={[classes.rowSources, classes.hairRule].join(" ")}>
+            <TopSources meta={snapshot.meta} sources={snapshot.sources} />
+            <Calibration calibration={snapshot.calibration} />
+          </div>
         </>
       )}
 

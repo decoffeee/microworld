@@ -1,0 +1,49 @@
+.root {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--brief-font-mono);
+}
+
+.mean {
+  fill: var(--brief-grey);
+}
+
+.today {
+  fill: var(--brief-ink);
+}
+
+.flagged {
+  fill: var(--brief-red);
+}
+
+.axis {
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  fill: var(--brief-ink-3);
+}
+
+.legend {
+  display: inline-flex;
+  gap: var(--mantine-spacing-sm);
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.chip {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.todayChip {
+  background: var(--brief-ink);
+}
+
+.meanChip {
+  background: var(--brief-grey);
+}

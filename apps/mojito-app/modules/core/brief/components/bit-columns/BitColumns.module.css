@@ -1,0 +1,63 @@
+.root {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.negative {
+  fill: var(--brief-red);
+  background: var(--brief-red);
+}
+
+.neutral {
+  fill: var(--brief-grey);
+  background: var(--brief-grey);
+}
+
+.positive {
+  fill: var(--brief-ink);
+  background: var(--brief-ink);
+}
+
+.legend {
+  display: inline-flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.chip {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+}
+
+.readings {
+  display: flex;
+  gap: var(--mantine-spacing-lg);
+  flex-wrap: wrap;
+  margin: 0;
+  padding-top: var(--mantine-spacing-xs);
+}
+
+.reading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.readingValue {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--brief-ink);
+}

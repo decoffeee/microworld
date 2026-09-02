@@ -117,12 +117,14 @@ export interface DayVolume {
 
 /** The distribution of item-level sentiment scores. */
 export interface ScoreDistribution {
-  /** Twenty bins from −1.0 to +1.0, each 0.1 wide, oldest-to-newest irrelevant. */
+  /** Twenty bins from −1.0 to +1.0, each 0.1 wide. */
   bins: number[];
   mean: number;
   median: number;
   stdDev: number;
   count: number;
+  /** The machine's one-sentence reading of the shape. */
+  reading: string;
 }
 
 /** Items per channel per day. `counts[channel][day]`. */
@@ -131,6 +133,7 @@ export interface ChannelMatrix {
   /** Short weekday labels the API has already formatted. */
   days: string[];
   counts: number[][];
+  reading: string;
 }
 
 export interface ShareOfVoiceRow {
@@ -142,12 +145,19 @@ export interface ShareOfVoiceRow {
   isSubject: boolean;
 }
 
+/** The subject against its category, by share of mentions. */
+export interface ShareOfVoice {
+  rows: ShareOfVoiceRow[];
+  reading: string;
+}
+
 /** Mentions by hour of day, today against the seven-day mean. */
 export interface HourlyProfile {
   mean: number[];
   today: number[];
   /** Hours from this index onward carry the flag (a repeat, a spike). `null` for none. */
   flaggedFrom: number | null;
+  reading: string;
 }
 
 export interface SourceRow {
@@ -170,6 +180,7 @@ export interface Calibration {
   brier: number;
   resolved: number;
   right: number;
+  reading: string;
 }
 
 /** Everything the board renders. One request. */
@@ -183,7 +194,7 @@ export interface BriefSnapshot {
   dailyVolume: DayVolume[];
   distribution: ScoreDistribution;
   channels: ChannelMatrix;
-  shareOfVoice: ShareOfVoiceRow[];
+  shareOfVoice: ShareOfVoice;
   hourly: HourlyProfile;
   sources: SourceRow[];
   calibration: Calibration | null;

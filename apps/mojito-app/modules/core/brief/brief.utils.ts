@@ -10,7 +10,9 @@ import type { SentimentSplit, StatFormat } from "./brief.types";
  */
 
 const COUNT = new Intl.NumberFormat("en-GB");
-const COMPACT = new Intl.NumberFormat("en-GB", {
+// `en`, not `en-GB`: the British compact suffixes are lower-case (`14.2m`),
+// and at dot-matrix sizes a lower-case m reads as a smudge. `14.2M` it is.
+const COMPACT = new Intl.NumberFormat("en", {
   notation: "compact",
   maximumFractionDigits: 1,
 });

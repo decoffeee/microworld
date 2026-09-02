@@ -144,6 +144,29 @@
   min-width: 9.375rem;
 }
 
+/* The statistical rows. Each opens with a rule: ink for the first, hair after. */
+
+.rowVolume,
+.rowChannels,
+.rowSources {
+  display: grid;
+  gap: calc(var(--mantine-spacing-xl) * 1.5);
+  padding-top: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.rowVolume {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22.5rem);
+}
+
+.rowChannels {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18.75rem) minmax(0, 23.75rem);
+}
+
+.rowSources {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23.75rem);
+}
+
 .footer {
   display: flex;
   justify-content: space-between;
@@ -153,9 +176,18 @@
   border-top: 1px solid var(--brief-hair);
 }
 
+@media (max-width: 75em) {
+  .rowChannels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 62em) {
   .hero,
-  .signal {
+  .signal,
+  .rowVolume,
+  .rowChannels,
+  .rowSources {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--mantine-spacing-lg);
   }

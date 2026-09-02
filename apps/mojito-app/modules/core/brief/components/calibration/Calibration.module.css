@@ -1,0 +1,52 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.brier {
+  font-size: 1.875rem;
+}
+
+.resolved {
+  font-size: var(--mantine-font-size-sm);
+}
+
+.plot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--brief-font-mono);
+}
+
+.diagonal {
+  fill: var(--brief-ink-4);
+}
+
+.under {
+  fill: var(--brief-ink);
+}
+
+.over {
+  fill: var(--brief-red);
+}
+
+.axis {
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  fill: var(--brief-ink-3);
+}
+
+@media (max-width: 36em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

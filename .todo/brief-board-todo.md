@@ -36,13 +36,13 @@ Branch: `dev/brief-board`. Design source: Brief Explorations canvas, direction B
 
 ## Phase 3 — Statistical layer
 
-- [ ] `StatStrip` (six tiles)
-- [ ] `BitColumns` (30-day volume) + `DotHistogram` (score distribution)
-- [ ] `DotHeatmap` (channel × day) + `ShareOfVoice` (bit bars) + `HourlyColumns`
-- [ ] `TopSources` (table semantics) + `Calibration` (square plot)
-- [ ] `FreshnessLine` footer
-- [ ] `pnpm format && pnpm check-types && pnpm lint`
-- [ ] Commit
+- [x] `StatStrip` (six tiles)
+- [x] `BitColumns` (30-day volume) + `DotHistogram` (score distribution)
+- [x] `DotHeatmap` (channel × day) + `ShareOfVoice` (bit bars) + `HourlyColumns`
+- [x] `TopSources` (table semantics) + `Calibration` (square plot)
+- [x] `FreshnessLine` footer
+- [x] `pnpm format && pnpm check-types && pnpm lint`
+- [x] Commit
 - [ ] Review ask
 
 ## Phase 4 — Docs and verify

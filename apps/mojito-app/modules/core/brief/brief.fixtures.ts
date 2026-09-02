@@ -219,6 +219,8 @@ const SNAPSHOT: BriefSnapshot = {
     median: -0.08,
     stdDev: 0.41,
     count: 1284,
+    reading:
+      "A long negative tail, not a shifted centre: most items are still near zero, and the mean is pulled down by a third of the recall coverage scoring below −0.5.",
   },
   channels: {
     channels: ["Press", "Broadcast", "Social", "Forums", "Newsletters"],
@@ -230,13 +232,29 @@ const SNAPSHOT: BriefSnapshot = {
       [8, 6, 12, 14, 18, 26, 34],
       [4, 3, 6, 0, 0, 9, 11],
     ],
+    reading:
+      "Social led by two days. Broadcast arrived Monday and doubled Tuesday, which is the pattern that precedes a national print cycle.",
   },
-  shareOfVoice: [
-    { name: "Northwind Foods", sharePct: 38, deltaPoints: 11, isSubject: true },
-    { name: "Harrow & Sons", sharePct: 24, deltaPoints: -4, isSubject: false },
-    { name: "Bellweather", sharePct: 21, deltaPoints: -5, isSubject: false },
-    { name: "Crane Foods", sharePct: 17, deltaPoints: -2, isSubject: false },
-  ],
+  shareOfVoice: {
+    rows: [
+      {
+        name: "Northwind Foods",
+        sharePct: 38,
+        deltaPoints: 11,
+        isSubject: true,
+      },
+      {
+        name: "Harrow & Sons",
+        sharePct: 24,
+        deltaPoints: -4,
+        isSubject: false,
+      },
+      { name: "Bellweather", sharePct: 21, deltaPoints: -5, isSubject: false },
+      { name: "Crane Foods", sharePct: 17, deltaPoints: -2, isSubject: false },
+    ],
+    reading:
+      "Share is up because the recall is loud, not because the brand is winning.",
+  },
   hourly: {
     mean: [
       3, 2, 2, 1, 1, 2, 4, 7, 9, 10, 9, 8, 8, 9, 8, 7, 7, 6, 6, 7, 6, 5, 4, 3,
@@ -246,6 +264,8 @@ const SNAPSHOT: BriefSnapshot = {
       10, 9, 16, 21,
     ],
     flaggedFrom: 22,
+    reading:
+      "Today runs two to three times the weekly rhythm from 05:00, and the evening lift at 22:00 is the broadcast repeat.",
   },
   sources: [
     {
@@ -314,6 +334,8 @@ const SNAPSHOT: BriefSnapshot = {
     brier: 0.19,
     resolved: 13,
     right: 8,
+    reading:
+      "Above the line we were under-confident; below it, over. Square size is how many forecasts sit in the bucket.",
   },
 };
 
