@@ -3,6 +3,11 @@ import { configureAppMutations } from "@peppermint/admin";
 
 import { authTokens, useAuthStore } from "@/stores/authStore";
 
+// Re-exported so a module can render a query's failure with the same message
+// the mutation defaults below use, without importing the package directly —
+// the ESLint rule that keeps `@peppermint/api-client` out of components holds.
+export { getApiErrorMessage };
+
 const baseURL = process.env.NEXT_PUBLIC_API_URL;
 
 if (!baseURL) {

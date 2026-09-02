@@ -29,9 +29,9 @@ export function HeroFigure({ net }: HeroFigureProps) {
   return (
     <section aria-labelledby="brief-hero-label" className={board.hero}>
       <Stack gap="xs">
-        <h1 className={board.eyebrow} id="brief-hero-label">
+        <h2 className={board.eyebrow} id="brief-hero-label">
           Net sentiment · all stories
-        </h1>
+        </h2>
         <p
           className={[board.figure, classes.figure].join(" ")}
           data-negative={negative || undefined}

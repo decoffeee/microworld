@@ -16,6 +16,18 @@ const SPARK_WIDTH = 120;
 const SPARK_HEIGHT = 22;
 
 /**
+ * The shape of the trail in a word, for the sparkline's accessible name — the
+ * one thing the number beside it cannot say.
+ */
+function trendWord(values: number[]): string {
+  const first = values[0];
+  const last = values[values.length - 1];
+  if (first === undefined || last === undefined || first === last)
+    return "flat";
+  return last > first ? "rising" : "falling";
+}
+
+/**
  * One story in one line: polarity on top, the name in the middle, volume and
  * velocity at the foot.
  *
@@ -45,6 +57,7 @@ export function StorySpine({ story }: StorySpineProps) {
       <Stack gap="xs">
         <BitSpark
           height={SPARK_HEIGHT}
+          label={`Mentions over the last 24 hours, ${trendWord(story.spark)}`}
           tone={negative ? "red" : "ink"}
           values={story.spark}
           width={SPARK_WIDTH}

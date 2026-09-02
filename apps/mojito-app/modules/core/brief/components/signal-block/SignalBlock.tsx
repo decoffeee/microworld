@@ -92,17 +92,27 @@ export function SignalBlock({ signal }: SignalBlockProps) {
   );
 }
 
-/** One glyph per kind of signal, everywhere it appears. */
+/**
+ * One glyph per kind of signal, everywhere it appears.
+ *
+ * `aria-hidden`: the word beside it already names the kind, and the glyph sits
+ * inside the region's `aria-labelledby` target — a label of its own would be
+ * read twice ("Spike Spike · read first").
+ */
 function KindGlyph({ kind }: { kind: SignalKind }) {
-  const props = { className: classes.glyph, size: ICON_SIZE };
+  const props = {
+    "aria-hidden": true,
+    className: classes.glyph,
+    size: ICON_SIZE,
+  };
   switch (kind) {
     case "spike":
-      return <LightningIcon aria-label="Spike" {...props} />;
+      return <LightningIcon {...props} />;
     case "shift":
-      return <ArrowsLeftRightIcon aria-label="Shift" {...props} />;
+      return <ArrowsLeftRightIcon {...props} />;
     case "divergence":
-      return <ArrowsOutSimpleIcon aria-label="Divergence" {...props} />;
+      return <ArrowsOutSimpleIcon {...props} />;
     case "quiet":
-      return <MoonIcon aria-label="Gone quiet" {...props} />;
+      return <MoonIcon {...props} />;
   }
 }

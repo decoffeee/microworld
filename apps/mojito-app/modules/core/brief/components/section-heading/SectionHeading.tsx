@@ -10,8 +10,9 @@ import type { SectionHeadingProps } from "./SectionHeading.types";
  * The line every region opens with: a mono heading on the left, a quiet
  * eyebrow on the right for the unit, the window, or a legend.
  *
- * `h2` by default — the page's `h1` is the hero figure's label, and every
- * region sits one level under it. A region inside a region passes `h3`.
+ * `h2` by default — the page's `h1` is the visually hidden title in
+ * `brief.tsx`, and every region, the hero included, sits one level under it.
+ * A region inside a region passes `h3`.
  */
 export function SectionHeading({
   title,

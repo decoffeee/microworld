@@ -22,10 +22,14 @@ export function BitSplit({ split, width, cell = CELL }: BitSplitProps) {
   const negative = Math.round((split.negative / 100) * total);
   const neutral = Math.round((split.neutral / 100) * total);
   const drawnWidth = total * step - GAP;
+  // A split with no shares at all has nothing to say; every cell is neutral
+  // rather than falling through to "positive".
+  const nothing = split.negative + split.neutral + split.positive === 0;
 
   const cells = Array.from({ length: total }, (_, index) => {
-    const tone =
-      index < negative
+    const tone = nothing
+      ? classes.neutral
+      : index < negative
         ? classes.negative
         : index < negative + neutral
           ? classes.neutral

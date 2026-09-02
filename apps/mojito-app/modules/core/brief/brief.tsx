@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { ModuleErrorBoundary } from "@peppermint/admin";
-import { Stack } from "@peppermint/ui";
+import { Stack, VisuallyHidden } from "@peppermint/ui";
+
+import { getApiErrorMessage } from "@/lib/api";
 
 import { DEFAULT_RANGE } from "./brief.constants";
 import { useBrief } from "./brief.hooks";
@@ -61,11 +63,18 @@ export function ModuleBrief() {
     <ModuleErrorBoundary moduleName="brief" resetKeys={[range]}>
       {/* AdminShell.Main carries no padding — each page owns its own gutter. */}
       <div className={classes.board}>
+        {/* The page heading, in every state. The hero's label is an h2 under
+            it; the skeleton, the failure and the empty state have no heading
+            of their own, and a landing page with no h1 is a hole in the tree
+            for anyone navigating by headings. */}
+        <VisuallyHidden component="h1">
+          {brief.data ? `Brief · ${brief.data.meta.subject}` : "Brief"}
+        </VisuallyHidden>
         {brief.isPending ? (
           <BoardSkeleton />
         ) : brief.isError ? (
           <BoardFailure
-            message={brief.error.message}
+            message={getApiErrorMessage(brief.error)}
             onRetry={() => void brief.refetch()}
           />
         ) : (
