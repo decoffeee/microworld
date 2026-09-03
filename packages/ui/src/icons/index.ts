@@ -146,6 +146,7 @@ export { NoteIcon } from "@phosphor-icons/react/Note";
 export { NotePencilIcon } from "@phosphor-icons/react/NotePencil";
 export { PaperPlaneTiltIcon } from "@phosphor-icons/react/PaperPlaneTilt";
 export { PaperclipIcon } from "@phosphor-icons/react/Paperclip";
+export { PauseIcon } from "@phosphor-icons/react/Pause";
 export { PauseCircleIcon } from "@phosphor-icons/react/PauseCircle";
 export { PencilIcon } from "@phosphor-icons/react/Pencil";
 export { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
