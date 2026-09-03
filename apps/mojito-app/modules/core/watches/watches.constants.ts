@@ -1,7 +1,5 @@
 import type { StatusToneMap } from "@peppermint/admin";
 
-import type { Channel } from "@/modules/core/_shared/media.types";
-
 import type {
   CaseMode,
   QueryMode,
@@ -71,26 +69,16 @@ export const CASE_MODE_HINTS: Record<CaseMode, string> = {
   hybrid: "Only the capitals you typed must match — NADA without every *nada*.",
 };
 
-/** The seven channels a watch can collect from, in the order they are offered. */
-export const CHANNEL_LABELS: Record<Channel, string> = {
-  press: "Press",
-  broadcast: "Broadcast",
-  social: "Social",
-  forums: "Forums",
-  newsletters: "Newsletters",
-  blogs: "Blogs",
-  video: "Video",
-};
-
-export const CHANNEL_ORDER: Channel[] = [
-  "press",
-  "broadcast",
-  "social",
-  "forums",
-  "newsletters",
-  "blogs",
-  "video",
-];
+/**
+ * The seven channels, and the order they are offered in.
+ *
+ * Shared: a story's items filter by the same words this form collects on, and
+ * two lists that can disagree eventually do.
+ */
+export {
+  CHANNEL_LABEL as CHANNEL_LABELS,
+  CHANNEL_ORDER,
+} from "@/modules/core/_shared/labels";
 
 /**
  * The languages and countries the collector supports, most-used first inside an

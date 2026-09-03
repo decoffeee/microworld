@@ -1,5 +1,3 @@
-import type { SignalKind } from "@/modules/core/_shared/media.types";
-
 import type { BriefRange } from "./brief.types";
 
 /**
@@ -32,13 +30,14 @@ export const SOURCES_HREF: string | undefined = undefined;
 export const METHOD_HREF: string | undefined = undefined;
 export const COVERAGE_HREF: string | undefined = undefined;
 
-/** How each kind of signal names itself. Words first; the glyph only supports. */
-export const SIGNAL_LABEL: Record<SignalKind, string> = {
-  spike: "Spike",
-  shift: "Shift",
-  divergence: "Divergence",
-  quiet: "Gone quiet",
-};
+/**
+ * How each kind of signal names itself. Words first; the glyph only supports.
+ *
+ * Re-exported from `_shared/labels.ts` rather than declared here: Stories names
+ * the same four things, and one signal called "Gone quiet" on the board and
+ * "Quiet" in a story is two names the reader has to reconcile.
+ */
+export { SIGNAL_LABEL } from "@/modules/core/_shared/labels";
 
 /** The request-failed state's one sentence. */
 export const BOARD_FAILURE = "Couldn't compile the brief.";
