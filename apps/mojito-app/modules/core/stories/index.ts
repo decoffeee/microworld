@@ -1,4 +1,5 @@
 export { ModuleStories } from "./stories";
+export { ModuleStoryView } from "./pages/view";
 
 /**
  * The story vocabulary is exported because Stories is where it is written down.

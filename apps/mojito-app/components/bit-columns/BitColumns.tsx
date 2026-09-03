@@ -44,7 +44,7 @@ export function BitColumns({ days }: BitColumnsProps) {
   if (days.length === 0) {
     return (
       <Stack component="section" gap="sm">
-        <SectionHeading title="Daily volume · 30 days" />
+        <SectionHeading title="Daily volume" />
         <Caption>No days in the window yet.</Caption>
       </Stack>
     );
@@ -71,7 +71,10 @@ export function BitColumns({ days }: BitColumnsProps) {
             <span>· one cell = {perCell} items</span>
           </span>
         }
-        title="Daily volume · 30 days"
+        // The window is whatever the data covers. A story four days old under a
+        // heading that says thirty is a small lie, and this chart's whole claim
+        // is that its height can be counted.
+        title={`Daily volume · ${days.length} ${days.length === 1 ? "day" : "days"}`}
       />
 
       <svg

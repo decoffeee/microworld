@@ -20,6 +20,13 @@ button.pill {
   cursor: pointer;
 }
 
+/* A lever responds to the pointer; a fact does not. This is what separates the
+   two shapes at the moment it matters, without changing either at rest. */
+button.pill:hover {
+  color: var(--bit-ink);
+  border-color: var(--bit-ink-3);
+}
+
 button.pill:focus-visible {
   outline: 2px solid var(--bit-ink);
   outline-offset: 2px;

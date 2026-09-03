@@ -1,0 +1,52 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem 2rem;
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+  padding-block: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--bit-hair);
+}
+
+/* Hidden, but still readable and still restorable. An item that vanished with
+   no way to find it would make the counts above it unauditable. */
+.row[data-hidden] {
+  opacity: 0.55;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  color: var(--bit-ink-3);
+}
+
+.similar {
+  margin-top: 0.125rem;
+}
+
+@media (max-width: 62em) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 2rem;
+  }
+
+  .control {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+}

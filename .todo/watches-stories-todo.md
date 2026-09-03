@@ -67,17 +67,17 @@ Commit A: `[mojito-app/stories] add: types, contract, fixtures, hooks and the li
 - [x] `docs/api-contracts/stories.md`
 - [x] `stories.api.ts`, `stories.fixtures.ts` (six Brief story ids + closed + `uk-grocers`)
 - [x] `stories.hooks.ts` — keys, `useStory`, `useStoryItems`, rename / override / hide mutations
-- [ ] `stories.columns.tsx` + `stories.tsx` — `DataTableShell`, tabs, `?watch=` deep link
+- [x] `stories.columns.tsx` + `stories.tsx` — `DataTableShell`, tabs, `?watch=` deep link
 - [x] Commit A
 
 Commit B: `[mojito-app/stories] add: the story page — header, strip, charts, sources, signals, items`
 
-- [ ] `pages/view/` — header with inline rename, five tiles
-- [ ] `press-social/`, `story-sources/`, `story-signals/`
-- [ ] `item-list/`, `item-row/`, `item-sentiment-control/`, `view-states/`
-- [ ] `modules/core/stories/docs/AI.md`, `index.ts` barrel
-- [ ] Verify; `/design-check`
-- [ ] Commit B; review ask (recommend **Claude-only**)
+- [x] `pages/view/` — header with inline rename, five tiles
+- [x] `press-social/`, `story-sources/`, `story-signals/`
+- [x] `item-list/`, `item-row/`, `item-sentiment-control/`, `view-states/`
+- [x] `modules/core/stories/docs/AI.md`, `index.ts` barrel
+- [x] Verify; `/design-check`
+- [x] Commit B; review ask (recommend **Claude-only**)
 
 ## Phase 4 — wiring the loop (§7)
 
