@@ -2,21 +2,21 @@
 
 import { Box, rem, Stack, Text } from "@peppermint/ui";
 
-import { ADMIN_SURFACE } from "@/config/theme";
+import { DOT_GRID_SURFACE } from "@/config/theme";
 
 import { IdentityGrid } from "../identity-grid";
 import type { AuthAsideProps } from "./auth-aside.types";
 
 /**
- * The panel's ground: the same dot-grid paper the admin chrome is drawn on.
+ * The panel's ground: dot-grid paper.
  *
  * The form column is the shell's flat surface; the panel is the product's
  * textured one. That is the split — plain against paper — and it survives the
- * scheme because `ADMIN_SURFACE` carries both. It also means the door shows a
- * person the ground they are about to stand on, rather than a room that
- * exists nowhere else in the product.
+ * scheme because `DOT_GRID_SURFACE` carries both. The admin ground is flat, so
+ * the door is now the one place the grid is drawn; it is what keeps the panel
+ * from reading as a second empty column.
  */
-const PANEL_SURFACE = ADMIN_SURFACE;
+const PANEL_SURFACE = DOT_GRID_SURFACE;
 
 /** The statement, and the line under it. Both flip with the ground. */
 const STATEMENT_COLOR =

@@ -1,12 +1,5 @@
 /**
- * The ground the admin chrome is drawn on.
- *
- * A dot grid on paper: a 1px dot every 14px, in the ink ramp's second step, on
- * the ramp's first. It is the one texture the product has, and it is what makes
- * a chart built from squares look at home — the marks sit on the same lattice
- * the ground does. It replaced a blue-to-pink wash when the product moved to
- * its monochrome language; the reasoning for a gradient ground is in git
- * history if it is ever wanted back.
+ * The two grounds the product is drawn on.
  *
  * Deliberately in its own file importing **nothing**. These are plain strings —
  * no Mantine value is evaluated here — so the module has no runtime dependency
@@ -15,7 +8,7 @@
  *
  * ## Every stop is a token
  *
- * Both colours are `--mantine-color-*` variables, so the ground moves with the
+ * Both colours are `--mantine-color-*` variables, so the grounds move with the
  * palette. The light steps come from the `ink` ramp in `theme.mantine.ts`; the
  * dark ones from the shared `dark` ramp, whose 8th step is the near-black the
  * Brief's dark scheme was designed on.
@@ -39,7 +32,22 @@ const PAPER =
 /**
  * The value handed to `AdminShell`'s `surface` prop.
  *
+ * Plain paper. The admin ground carried a 1px dot grid every 14px until it was
+ * removed — the pages carry enough of their own texture without a lattice
+ * running under them. The dot grid survives as `DOT_GRID_SURFACE`, which the
+ * door still uses; the old admin ground is in git history if it is wanted back.
+ *
  * One string covering both schemes, because that is the shape the prop takes —
  * the shell paints its root once and does not branch on the scheme.
  */
-export const ADMIN_SURFACE = `radial-gradient(${DOT} 1px, transparent 1px) 0 0 / 14px 14px ${PAPER}`;
+export const ADMIN_SURFACE = PAPER;
+
+/**
+ * Dot grid on paper: a 1px dot every 14px, in the ink ramp's second step, on
+ * the ramp's first.
+ *
+ * The door's brand panel is the one place this is still drawn. It is what makes
+ * the split there read — the plain form column against a textured panel — and
+ * it is why the panel looks like somewhere rather than like nowhere.
+ */
+export const DOT_GRID_SURFACE = `radial-gradient(${DOT} 1px, transparent 1px) 0 0 / 14px 14px ${PAPER}`;

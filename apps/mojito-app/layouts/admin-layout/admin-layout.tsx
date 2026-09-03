@@ -52,11 +52,14 @@ const BRAND_MARK_SIZE = 18;
 export function LayoutAdmin({ children }: LayoutAdminProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const breadcrumbs = useAdminBreadcrumbs(pathname);
 
   const accessToken = useAuthStore((state) => state.accessToken);
   const user = useSessionUser();
   const handleSignOut = useSignOut();
+
+  // The address is part of the trail on the root page — see
+  // `useAdminBreadcrumbs` for why it appends there and nowhere else.
+  const breadcrumbs = useAdminBreadcrumbs(pathname, user?.email);
 
   const needsSignIn = !accessToken;
 
@@ -104,9 +107,9 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
       navigation={ADMIN_NAVIGATION}
       pathname={pathname}
       persistKey="mojito-admin"
-      // The blue-to-pink wash, in place of the shell's flat neutral. It goes on
-      // the shell's root so it runs unbroken behind the rail and the page —
-      // see `config/theme/surface.ts` for why dark is mixed rather than copied.
+      // The app's paper, in place of the shell's own neutral. It goes on the
+      // shell's root so it runs unbroken behind the rail and the page — see
+      // `config/theme/surface.ts` for how the two schemes share it.
       surface={ADMIN_SURFACE}
       user={{
         name: user?.fullName ?? "—",

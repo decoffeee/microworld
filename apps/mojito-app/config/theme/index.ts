@@ -12,4 +12,4 @@
  * stays importable anywhere; `AppProviders` imports the theme by its own path.
  */
 export { DEFAULT_COLOR_SCHEME } from "./colorScheme";
-export { ADMIN_SURFACE } from "./surface";
+export { ADMIN_SURFACE, DOT_GRID_SURFACE } from "./surface";

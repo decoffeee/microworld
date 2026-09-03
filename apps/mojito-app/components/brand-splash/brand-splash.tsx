@@ -20,10 +20,10 @@ const MARK_SIZE = 44;
  *
  * ## The ground is the admin's own
  *
- * `ADMIN_SURFACE`, not a plain fill. The point of a splash is that nothing
- * visibly *happens* between it and the app: painting a flat colour here and the
- * wash a frame later turns a seamless start into a flash. Blank means no
- * content, not no surface.
+ * `ADMIN_SURFACE`, not a hard-coded fill. The point of a splash is that
+ * nothing visibly *happens* between it and the app: painting one colour here
+ * and the app's ground a frame later turns a seamless start into a flash.
+ * Blank means no content, not no surface.
  *
  * ## Why it is not a Client Component
  *

@@ -3,7 +3,7 @@
 import { Box, Group, rem, SimpleGrid, Stack, Text } from "@peppermint/ui";
 
 import { MojitoMark } from "@/components";
-import { ADMIN_SURFACE } from "@/config/theme";
+import { DOT_GRID_SURFACE } from "@/config/theme";
 
 import type { IdentityTileProps } from "./identity-grid.types";
 
@@ -177,8 +177,8 @@ export function IdentityGrid() {
         </Stack>
       </Tile>
 
-      {/* 6 — the ground itself: the dot-grid paper every admin page sits on. */}
-      <Tile bg={ADMIN_SURFACE} />
+      {/* 6 — the door's own ground: the dot-grid paper behind this panel. */}
+      <Tile bg={DOT_GRID_SURFACE} />
 
       {/* 7 — the mark on ink, which is the app's own primary surface. */}
       <Tile bg={INK}>
