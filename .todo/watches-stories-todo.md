@@ -36,13 +36,13 @@ Commit: `[mojito-app/components] update: promote the bit primitives, tokens and 
 
 Commit A: `[mojito-app/watches] add: types, contract, fixtures, hooks and the list page`
 
-- [ ] `watches.types.ts` — `Watch`, `WatchDetail`, `WatchFormValues`, params/results, `QueryPreview`
-- [ ] `docs/api-contracts/watches.md`
-- [ ] `watches.api.ts` — the nine seam functions + go-live docblock
-- [ ] `watches.fixtures.ts` — five watches on `WATCH_IDS`, deliberately unflattering
-- [ ] `watches.hooks.ts` — keys, `toWatchListParams`, `useWatch`, `useWatchOptions`, `useEntitySearch`, seven `useAppMutation`s, `usePreviewQuery`
-- [ ] `watches.columns.tsx` + `watches.tsx` — `DataTableShell`, four tabs, seven columns, row actions
-- [ ] Commit A
+- [x] `watches.types.ts` — `Watch`, `WatchDetail`, `WatchFormValues`, params/results, `QueryPreview`
+- [x] `docs/api-contracts/watches.md`
+- [x] `watches.api.ts` — the nine seam functions + go-live docblock
+- [x] `watches.fixtures.ts` — five watches on `WATCH_IDS`, deliberately unflattering
+- [x] `watches.hooks.ts` — keys, `toWatchListParams`, `useWatch`, `useWatchOptions`, `useEntitySearch`, seven `useAppMutation`s, `usePreviewQuery`
+- [x] `watches.columns.tsx` + `watches.tsx` — `DataTableShell`, four tabs, seven columns, row actions
+- [x] Commit A
 
 Commit B: `[mojito-app/watches] add: the form, the query preview, the view page and the routes`
 
@@ -66,7 +66,7 @@ Commit A: `[mojito-app/stories] add: types, contract, fixtures, hooks and the li
 - [ ] `stories.api.ts`, `stories.fixtures.ts` (six Brief story ids + closed + `uk-grocers`)
 - [ ] `stories.hooks.ts` — keys, `useStory`, `useStoryItems`, rename / override / hide mutations
 - [ ] `stories.columns.tsx` + `stories.tsx` — `DataTableShell`, tabs, `?watch=` deep link
-- [ ] Commit A
+- [x] Commit A
 
 Commit B: `[mojito-app/stories] add: the story page — header, strip, charts, sources, signals, items`
 
