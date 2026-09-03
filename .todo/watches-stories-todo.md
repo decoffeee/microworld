@@ -63,10 +63,10 @@ Commit B: `[mojito-app/watches] add: the form, the query preview, the view page 
 
 Commit A: `[mojito-app/stories] add: types, contract, fixtures, hooks and the list page`
 
-- [ ] `stories.types.ts`, `stories.constants.ts`
-- [ ] `docs/api-contracts/stories.md`
-- [ ] `stories.api.ts`, `stories.fixtures.ts` (six Brief story ids + closed + `uk-grocers`)
-- [ ] `stories.hooks.ts` — keys, `useStory`, `useStoryItems`, rename / override / hide mutations
+- [x] `stories.types.ts`, `stories.constants.ts`
+- [x] `docs/api-contracts/stories.md`
+- [x] `stories.api.ts`, `stories.fixtures.ts` (six Brief story ids + closed + `uk-grocers`)
+- [x] `stories.hooks.ts` — keys, `useStory`, `useStoryItems`, rename / override / hide mutations
 - [ ] `stories.columns.tsx` + `stories.tsx` — `DataTableShell`, tabs, `?watch=` deep link
 - [x] Commit A
 
@@ -77,7 +77,7 @@ Commit B: `[mojito-app/stories] add: the story page — header, strip, charts, s
 - [ ] `item-list/`, `item-row/`, `item-sentiment-control/`, `view-states/`
 - [ ] `modules/core/stories/docs/AI.md`, `index.ts` barrel
 - [ ] Verify; `/design-check`
-- [x] Commit B; review ask (recommend **Claude-only**)
+- [ ] Commit B; review ask (recommend **Claude-only**)
 
 ## Phase 4 — wiring the loop (§7)
 
