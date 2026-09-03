@@ -1,0 +1,94 @@
+.panel {
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--bit-hair);
+  border-radius: var(--mantine-radius-md);
+  background: var(--bit-paper);
+}
+
+.headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mantine-spacing-md);
+  flex-wrap: wrap;
+}
+
+.figure {
+  font-size: 1.625rem;
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 4rem;
+  gap: var(--mantine-spacing-xs);
+  align-items: baseline;
+  padding-block: 0.125rem;
+  border-top: 1px solid var(--bit-hair);
+}
+
+.sourceKind {
+  color: var(--bit-ink-3);
+}
+
+.num {
+  text-align: right;
+}
+
+.samples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sample {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A red square, then the sentence. The mark is decoration for a warning that
+   already reads as one in words — never the only thing carrying it. */
+.warning {
+  display: grid;
+  grid-template-columns: 0.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs);
+  align-items: start;
+}
+
+.warningMark {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.3125rem;
+  background: var(--bit-red);
+}
+
+@media (max-width: 48em) {
+  .source {
+    grid-template-columns: minmax(0, 1fr) 4rem;
+  }
+
+  .sourceKind {
+    display: none;
+  }
+}

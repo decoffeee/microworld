@@ -1,7 +1,13 @@
 import { formatCount } from "@/lib/format";
 
-import { QUIET_AFTER_HOURS } from "./watches.constants";
-import type { Watch, WatchHealth, WatchUsage } from "./watches.types";
+import { EMPTY_WATCH_FORM, QUIET_AFTER_HOURS } from "./watches.constants";
+import type {
+  Watch,
+  WatchDetail,
+  WatchFormValues,
+  WatchHealth,
+  WatchUsage,
+} from "./watches.types";
 
 /**
  * The readings the list and the view page take off a watch.
@@ -102,4 +108,49 @@ export function quietHours(
 
 function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many;
+}
+
+/** The form values behind an existing watch, for the edit page's `initial`. */
+export function toWatchFormValues(watch: WatchDetail): WatchFormValues {
+  return {
+    ...EMPTY_WATCH_FORM,
+    name: watch.name,
+    kind: watch.kind,
+    windowFrom: watch.window?.from ?? null,
+    windowTo: watch.window?.to ?? null,
+    entityIds: watch.entities.map((entity) => entity.id),
+    queryMode: watch.query.mode,
+    all: watch.query.all,
+    any: watch.query.any,
+    none: watch.query.none,
+    boolean: watch.query.boolean,
+    caseMode: watch.query.caseMode,
+    channels: watch.scope.channels,
+    languages: watch.scope.languages,
+    countries: watch.scope.countries,
+  };
+}
+
+/**
+ * A 404 from the detail endpoint, told apart from a request that failed.
+ *
+ * They need different pages: a watch that does not exist is answered with a way
+ * back to the list, while a request that failed is answered with a retry. An
+ * error that is neither is treated as the failure, because offering "try again"
+ * on something that will never exist is the worse mistake.
+ */
+export function isNotFound(error: unknown): boolean {
+  if (typeof error === "object" && error !== null && "status" in error) {
+    if ((error as { status?: number }).status === 404) return true;
+  }
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response?: { status?: number } }).response?.status ===
+      "number"
+  ) {
+    return (error as { response: { status: number } }).response.status === 404;
+  }
+  return error instanceof Error && error.message.startsWith("NOT_FOUND");
 }

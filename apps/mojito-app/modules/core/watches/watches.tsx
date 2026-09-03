@@ -8,6 +8,7 @@ import {
   openReasonConfirmModal,
 } from "@peppermint/admin";
 import type { DataTableShellTab } from "@peppermint/admin";
+import { VisuallyHidden } from "@peppermint/ui";
 
 // The table engine's stylesheet is opt-in: AppWrapper loads the core Mantine
 // sheets, but not this one, so a route rendering a DataTableShell has to bring
@@ -102,6 +103,11 @@ export function ModuleWatches() {
 
   return (
     <ModuleErrorBoundary moduleName="watches">
+      {/* Neither shell in this package emits a heading element — the module
+          header is a `Text`. A page with no `h1` is a hole in the tree for
+          anyone navigating by headings, and it has to be there in every state,
+          so it sits outside the shell rather than inside one of its branches. */}
+      <VisuallyHidden component="h1">Watches</VisuallyHidden>
       <DataTableShell<Watch>
         columns={columns}
         dataKey="rows"

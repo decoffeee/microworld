@@ -6,7 +6,6 @@ import type { QueryParams } from "@peppermint/admin";
 
 import {
   archiveWatch,
-  createWatch,
   duplicateWatch,
   fetchWatch,
   fetchWatches,
@@ -15,12 +14,10 @@ import {
   restoreWatch,
   resumeWatch,
   searchEntities,
-  updateWatch,
 } from "./watches.api";
 import { ENTITY_SEARCH_MIN, STALE_TIME_MS } from "./watches.constants";
 import type {
   WatchDetail,
-  WatchFormValues,
   WatchListParams,
   WatchQuery,
   WatchScope,
@@ -161,21 +158,18 @@ export function useEntitySearch(q: string) {
 // silent-error mode.
 // ---------------------------------------------------------------------------
 
-export function useCreateWatch() {
-  return useAppMutation({
-    mutationFn: (values: WatchFormValues) => createWatch(values),
-    successMessage: "Created. Collection starts on the next run.",
-    invalidateKeys: [watchKeys.all],
-  });
-}
-
-export function useUpdateWatch(id: string) {
-  return useAppMutation({
-    mutationFn: (values: WatchFormValues) => updateWatch(id, values),
-    successMessage: "Saved. The change applies from the next collection.",
-    invalidateKeys: [watchKeys.all],
-  });
-}
+/**
+ * Create and update are **not** here on purpose.
+ *
+ * They are the form's submit, and `FormWrapper.finalSubmitFn` already owns that
+ * path: a rejected submit shows a red notification and marks the step in error.
+ * Routing it through `useAppMutation` as well — which always notifies on failure
+ * and has no silent mode — would tell the operator the same thing twice, once in
+ * each of two toasts. So the form pages call `createWatch` / `updateWatch`
+ * directly, invalidate `watchKeys.all` themselves, and announce their own
+ * success. The five verbs below are event-handler mutations with no form around
+ * them, which is exactly what `useAppMutation` is for.
+ */
 
 export function usePauseWatch() {
   return useAppMutation({

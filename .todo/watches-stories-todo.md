@@ -46,16 +46,18 @@ Commit A: `[mojito-app/watches] add: types, contract, fixtures, hooks and the li
 
 Commit B: `[mojito-app/watches] add: the form, the query preview, the view page and the routes`
 
-- [ ] Run `/form-builder` on §5.5 before writing fields
-- [ ] `watches.schema.ts` + `watches.constants.ts` (`EMPTY_WATCH_FORM`, option lists)
-- [ ] `components/watch-form-fields/` — three `FormSection`s, no stepper
-- [ ] `components/entity-picker/`
-- [ ] `components/query-preview/` — idle / pending / failed / empty / result
-- [ ] `pages/new/`, `pages/edit/` — `FormWrapper` + `FormShell`, edit `headerHint` from `usage`
-- [ ] `pages/view/` — header, five-tile strip, query, scope, history, archive confirm
-- [ ] `modules/core/watches/docs/AI.md`, `index.ts` barrel
-- [ ] Verify; `/design-check` on the module
-- [ ] Commit B; review ask (recommend **Claude-only**)
+- [x] Run `/form-builder` on §5.5 before writing fields
+- [x] `watches.schema.ts` + `watches.constants.ts` (`EMPTY_WATCH_FORM`, option lists)
+- [x] `components/watch-form-fields/` — three `FormSection`s, no stepper
+- [x] `components/entity-picker/`
+- [x] `components/query-preview/` — idle / pending / failed / empty / result
+- [x] `pages/new/`, `pages/edit/` — `FormWrapper` + `FormShell`, edit `headerHint` from `usage`
+- [x] `pages/view/` — header, five-tile strip, query, scope, history, archive confirm
+- [x] `modules/core/watches/docs/AI.md`, `index.ts` barrel, the four `app/` routes,
+      `@/components/stat-tile` promoted (Stories needs it too), `PauseIcon` added to
+      `@peppermint/ui/icons` in its own commit
+- [x] Verify; `/design-check` on the module
+- [x] Commit B; review ask (recommend **Claude-only**)
 
 ## Phase 3 — Stories (§6)
 
@@ -75,7 +77,7 @@ Commit B: `[mojito-app/stories] add: the story page — header, strip, charts, s
 - [ ] `item-list/`, `item-row/`, `item-sentiment-control/`, `view-states/`
 - [ ] `modules/core/stories/docs/AI.md`, `index.ts` barrel
 - [ ] Verify; `/design-check`
-- [ ] Commit B; review ask (recommend **Claude-only**)
+- [x] Commit B; review ask (recommend **Claude-only**)
 
 ## Phase 4 — wiring the loop (§7)
 

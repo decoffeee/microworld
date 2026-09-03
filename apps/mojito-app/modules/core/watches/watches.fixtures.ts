@@ -5,7 +5,6 @@ import {
   WATCH_IDS,
 } from "@/modules/core/_shared/fixture-world";
 
-import { EMPTY_WATCH_FORM } from "./watches.constants";
 import type {
   EntityRef,
   QueryPreview,
@@ -755,27 +754,6 @@ function fromFormValues(
       languages: values.languages,
       countries: values.countries,
     },
-  };
-}
-
-/** The form values behind an existing watch, for the edit page's `initial`. */
-export function toWatchFormValues(watch: WatchDetail): WatchFormValues {
-  return {
-    ...EMPTY_WATCH_FORM,
-    name: watch.name,
-    kind: watch.kind,
-    windowFrom: watch.window?.from ?? null,
-    windowTo: watch.window?.to ?? null,
-    entityIds: watch.entities.map((entity) => entity.id),
-    queryMode: watch.query.mode,
-    all: watch.query.all,
-    any: watch.query.any,
-    none: watch.query.none,
-    boolean: watch.query.boolean,
-    caseMode: watch.query.caseMode,
-    channels: watch.scope.channels,
-    languages: watch.scope.languages,
-    countries: watch.scope.countries,
   };
 }
 

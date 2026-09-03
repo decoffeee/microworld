@@ -1,4 +1,7 @@
 export { ModuleWatches } from "./watches";
+export { ModuleWatchNew } from "./pages/new";
+export { ModuleWatchEdit } from "./pages/edit";
+export { ModuleWatchView } from "./pages/view";
 
 /**
  * The watch vocabulary is exported because Watches is where it is written down,

@@ -156,6 +156,15 @@ export const EMPTY_WATCH_FORM: WatchFormValues = {
   countries: [],
 };
 
+/**
+ * Where the view page's one outward link goes.
+ *
+ * `undefined` on purpose: the coverage page does not exist yet, and a link to a
+ * 404 is worse than a word. `MaybeLink` renders the label as text until this is
+ * a string — the same pattern as the Brief's `*_HREF` constants.
+ */
+export const COVERAGE_HREF: string | undefined = undefined;
+
 export const SEARCH_PLACEHOLDER = "Find a watch…";
 
 /**
