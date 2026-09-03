@@ -2,10 +2,8 @@
 
 import { Stack } from "@peppermint/ui";
 
-import { Delta } from "../delta";
-import { SectionHeading } from "../section-heading";
+import { Caption, Delta, Figure, SectionHeading } from "@/components";
 
-import board from "../../brief.module.css";
 import classes from "./ShareOfVoice.module.css";
 import type { ShareOfVoiceProps } from "./ShareOfVoice.types";
 
@@ -44,9 +42,7 @@ export function ShareOfVoice({ share }: ShareOfVoiceProps) {
                   {row.name}
                 </span>
                 <span className={classes.value}>
-                  <span className={[board.figure, classes.figure].join(" ")}>
-                    {row.sharePct}%
-                  </span>
+                  <Figure className={classes.figure}>{row.sharePct}%</Figure>
                   <Delta
                     bad={row.isSubject && row.deltaPoints > 0}
                     value={row.deltaPoints}
@@ -81,7 +77,7 @@ export function ShareOfVoice({ share }: ShareOfVoiceProps) {
         })}
       </ol>
 
-      <p className={board.caption}>{share.reading}</p>
+      <Caption>{share.reading}</Caption>
     </Stack>
   );
 }

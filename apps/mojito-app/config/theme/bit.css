@@ -1,0 +1,44 @@
+/*
+ * The bit language's tokens.
+ *
+ * Every chart, figure and label in this app is drawn out of the same small
+ * palette, and this is where it is defined. Each token is a step on the `ink`
+ * ramp from `config/theme/theme.mantine.ts`, so a component never names a grey:
+ * it says `--bit-ink-3` and the scheme decides. SVG marks reach these through
+ * classes, because an SVG presentation attribute cannot read a custom property.
+ *
+ * They sit on `:root` rather than on a page wrapper because three modules read
+ * them now — the Brief, Watches and Stories — and a token that only resolves
+ * inside one page's element is a token that breaks the first time a component
+ * is reused. This file is imported once, in `layouts/root-layout`.
+ *
+ * The dark values are set under Mantine's scheme attribute rather than with
+ * `light-dark()`: the CSS pipeline lowers that function into fallback variables
+ * that nothing here defines, and every token written with it came out invalid —
+ * no red, no ink stroke, no paper. The attribute selector is what Mantine
+ * itself switches on, so it cannot drift from the toggle.
+ */
+
+:root {
+  --bit-ink: var(--mantine-color-ink-8);
+  --bit-ink-2: var(--mantine-color-ink-5);
+  --bit-ink-3: var(--mantine-color-ink-3);
+  --bit-ink-4: var(--mantine-color-ink-2);
+  --bit-grey: var(--mantine-color-ink-2);
+  --bit-hair: var(--mantine-color-ink-1);
+  --bit-paper: var(--mantine-color-white);
+  --bit-red: var(--mantine-color-red-6);
+  --bit-font-figure: var(--font-doto), var(--mantine-font-family-monospace);
+  --bit-font-mono: var(--font-mono), var(--mantine-font-family-monospace);
+}
+
+[data-mantine-color-scheme="dark"] {
+  --bit-ink: var(--mantine-color-ink-0);
+  --bit-ink-2: var(--mantine-color-ink-2);
+  --bit-ink-3: var(--mantine-color-ink-3);
+  --bit-ink-4: var(--mantine-color-ink-6);
+  --bit-grey: var(--mantine-color-ink-5);
+  --bit-hair: var(--mantine-color-dark-5);
+  --bit-paper: var(--mantine-color-dark-7);
+  --bit-red: var(--mantine-color-red-5);
+}

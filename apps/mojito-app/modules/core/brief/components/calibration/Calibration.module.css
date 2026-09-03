@@ -24,25 +24,25 @@
   max-width: 100%;
   height: auto;
   overflow: visible;
-  font-family: var(--brief-font-mono);
+  font-family: var(--bit-font-mono);
 }
 
 .diagonal {
-  fill: var(--brief-ink-4);
+  fill: var(--bit-ink-4);
 }
 
 .under {
-  fill: var(--brief-ink);
+  fill: var(--bit-ink);
 }
 
 .over {
-  fill: var(--brief-red);
+  fill: var(--bit-red);
 }
 
 .axis {
   font-size: 0.625rem;
   letter-spacing: 0.08em;
-  fill: var(--brief-ink-3);
+  fill: var(--bit-ink-3);
 }
 
 @media (max-width: 36em) {

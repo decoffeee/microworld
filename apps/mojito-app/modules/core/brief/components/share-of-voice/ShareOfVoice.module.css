@@ -22,12 +22,12 @@
 
 .name {
   font-size: var(--mantine-font-size-sm);
-  color: var(--brief-ink-2);
+  color: var(--bit-ink-2);
 }
 
 .name[data-subject] {
   font-weight: 500;
-  color: var(--brief-ink);
+  color: var(--bit-ink);
 }
 
 .value {
@@ -47,13 +47,13 @@
 }
 
 .ink {
-  fill: var(--brief-ink);
+  fill: var(--bit-ink);
 }
 
 .grey {
-  fill: var(--brief-ink-3);
+  fill: var(--bit-ink-3);
 }
 
 .track {
-  fill: var(--brief-ink-4);
+  fill: var(--bit-ink-4);
 }

@@ -3,9 +3,10 @@
 import { Button, Group, Skeleton, Stack, Text } from "@peppermint/ui";
 import { ArrowClockwiseIcon, WarningIcon } from "@peppermint/ui/icons";
 
+import { Caption } from "@/components";
+
 import { BOARD_EMPTY, BOARD_FAILURE } from "../../brief.constants";
 
-import board from "../../brief.module.css";
 import classes from "./BoardStates.module.css";
 import type { BoardFailureProps } from "./BoardStates.types";
 
@@ -65,11 +66,7 @@ export function BoardFailure({ message, onRetry }: BoardFailureProps) {
           {BOARD_FAILURE}
         </Text>
       </Group>
-      {message ? (
-        <Text className={board.caption} size="xs">
-          {message}
-        </Text>
-      ) : null}
+      {message ? <Caption>{message}</Caption> : null}
       <Button
         leftSection={<ArrowClockwiseIcon aria-hidden size={12} />}
         onClick={onRetry}
@@ -89,7 +86,7 @@ export function BoardEmpty() {
       <Text fw={500} size="sm">
         Nothing to brief.
       </Text>
-      <Text className={board.caption}>{BOARD_EMPTY}</Text>
+      <Caption>{BOARD_EMPTY}</Caption>
     </Stack>
   );
 }

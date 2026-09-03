@@ -1,6 +1,6 @@
 "use client";
 
-import { bitTrail } from "../../brief.utils";
+import { bitTrail } from "@/lib/bit";
 
 import classes from "./BitSpark.module.css";
 import type { BitSparkProps } from "./BitSpark.types";

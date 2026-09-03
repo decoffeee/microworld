@@ -4,9 +4,9 @@
 }
 
 .ink {
-  fill: var(--brief-ink);
+  fill: var(--bit-ink);
 }
 
 .red {
-  fill: var(--brief-red);
+  fill: var(--bit-red);
 }

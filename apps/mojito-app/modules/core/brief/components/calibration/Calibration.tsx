@@ -2,11 +2,16 @@
 
 import { Stack } from "@peppermint/ui";
 
-import { formatCount, formatScore } from "../../brief.utils";
-import { DottedBaseline } from "../dotted-baseline";
-import { SectionHeading } from "../section-heading";
+import {
+  Caption,
+  DottedBaseline,
+  Eyebrow,
+  Figure,
+  Mono,
+  SectionHeading,
+} from "@/components";
+import { formatCount, formatScore } from "@/lib/format";
 
-import board from "../../brief.module.css";
 import classes from "./Calibration.module.css";
 import type { CalibrationProps } from "./Calibration.types";
 
@@ -31,10 +36,10 @@ export function Calibration({ calibration }: CalibrationProps) {
     return (
       <Stack component="section" gap="sm">
         <SectionHeading title="Forecast calibration" />
-        <p className={board.caption}>
+        <Caption>
           No forecasts have resolved yet. The plot fills in as they are marked
           right or wrong.
-        </p>
+        </Caption>
       </Stack>
     );
   }
@@ -48,19 +53,19 @@ export function Calibration({ calibration }: CalibrationProps) {
       <Stack gap="sm">
         <SectionHeading title="Forecast calibration" />
         <div className={classes.stat}>
-          <span className={board.eyebrow}>Brier score</span>
-          <span className={[board.figure, classes.brier].join(" ")}>
+          <Eyebrow>Brier score</Eyebrow>
+          <Figure className={classes.brier}>
             {formatScore(calibration.brier)}
-          </span>
+          </Figure>
         </div>
         <div className={classes.stat}>
-          <span className={board.eyebrow}>Resolved</span>
-          <span className={[board.mono, classes.resolved].join(" ")}>
+          <Eyebrow>Resolved</Eyebrow>
+          <Mono className={classes.resolved}>
             {formatCount(calibration.resolved)} ·{" "}
             {formatCount(calibration.right)} right
-          </span>
+          </Mono>
         </div>
-        <p className={board.caption}>{calibration.reading}</p>
+        <Caption>{calibration.reading}</Caption>
       </Stack>
 
       <svg

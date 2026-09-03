@@ -4,9 +4,9 @@
   justify-content: space-between;
   height: 12.25rem;
   padding: var(--mantine-spacing-md);
-  border: 1px solid var(--brief-hair);
+  border: 1px solid var(--bit-hair);
   border-radius: var(--mantine-radius-lg);
-  background: var(--brief-paper);
+  background: var(--bit-paper);
 }
 
 .polarity {
@@ -18,7 +18,7 @@
 
 .net {
   font-size: 0.6875rem;
-  color: var(--brief-ink-3);
+  color: var(--bit-ink-3);
 }
 
 .name {

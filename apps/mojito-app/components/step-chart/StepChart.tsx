@@ -1,6 +1,6 @@
 "use client";
 
-import { scale, stepPath } from "../../brief.utils";
+import { scale, stepPath } from "@/lib/bit";
 
 import classes from "./StepChart.module.css";
 import type { StepChartProps, StepSeries } from "./StepChart.types";

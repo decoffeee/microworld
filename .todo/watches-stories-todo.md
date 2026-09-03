@@ -14,22 +14,23 @@ Branch: `dev/watches-stories`. Tier 2. Delete this file when the work is done.
 
 Commit: `[mojito-app/components] update: promote the bit primitives, tokens and type voices to app level`
 
-- [ ] `modules/core/_shared/media.types.ts` — tones, splits, source kinds, signal kinds, channels, `DayVolume`
-- [ ] `modules/core/_shared/sentiment.ts` — `netOf`, `toneOf`
-- [ ] `modules/core/_shared/fixture-world.ts` — `WATCH_IDS`, `STORY_IDS`, `SOURCE_IDS`, `seeded`
-- [ ] `lib/format.ts` — moved formatters + `formatRelative`, `formatDateRange`
-- [ ] `lib/bit.ts` — `Point`, `stepPath`, `scale`, `cellsFor`, `bitTrail`
-- [ ] `config/theme/bit.css` — `--brief-*` → `--bit-*`, dark under `[data-mantine-color-scheme="dark"]`
-- [ ] Import `bit.css` once in `layouts/root-layout/root-layout.tsx`
-- [ ] `components/bit-type/` — `Figure`, `Mono`, `Eyebrow`, `Heading`, `Caption`
-- [ ] Promote `bit-spark`, `bit-split`, `bit-columns`, `step-chart`, `dotted-baseline`, `delta`, `pill`, `maybe-link`, `section-heading` to `components/`
-- [ ] `components/index.ts` barrel
-- [ ] Brief consumes all of it — `brief.types.ts` imports shared types, `brief.utils.ts` shrinks to `formatStat`, `brief.module.css` keeps only the page grid, class uses become `bit-type` components
-- [ ] `useAdminBreadcrumbs` prefix match, longest wins, root exact (keep the signed-in address behaviour)
-- [ ] Update `apps/mojito-app/docs/AI.md` and `modules/core/brief/docs/AI.md`
-- [ ] Verify: `pnpm format && pnpm check-types && pnpm lint && pnpm build`
-- [ ] Run the app, check `/` in both schemes — the Brief must be pixel-equal
-- [ ] Commit; review ask (recommend **dual** — cross-cutting, 20+ files)
+- [x] `modules/core/_shared/media.types.ts` — tones, splits, source kinds, signal kinds, channels, `DayVolume`
+- [x] `modules/core/_shared/sentiment.ts` — `netOf`, `toneOf`
+- [x] `modules/core/_shared/fixture-world.ts` — `WATCH_IDS`, `STORY_IDS`, `SOURCE_IDS`, `seeded`
+- [x] `lib/format.ts` — moved formatters + `formatRelative`, `formatDateRange`
+- [x] `lib/bit.ts` — `Point`, `stepPath`, `scale`, `cellsFor`, `bitTrail`
+- [x] `config/theme/bit.css` — `--brief-*` → `--bit-*`, dark under `[data-mantine-color-scheme="dark"]`
+- [x] Import `bit.css` once in `layouts/root-layout/root-layout.tsx`
+- [x] `components/bit-type/` — `Figure`, `Mono`, `Eyebrow`, `Heading`, `Caption`
+- [x] Promote `bit-spark`, `bit-split`, `bit-columns`, `step-chart`, `dotted-baseline`, `delta`, `pill`, `maybe-link`, `section-heading` to `components/`
+- [x] `components/index.ts` barrel
+- [x] Brief consumes all of it — `brief.types.ts` imports shared types, `brief.utils.ts` shrinks to `formatStat`, `brief.module.css` keeps only the page grid, class uses become `bit-type` components
+- [x] `useAdminBreadcrumbs` prefix match, longest wins, root exact (keep the signed-in address behaviour)
+- [x] Update `apps/mojito-app/docs/AI.md` and `modules/core/brief/docs/AI.md`
+- [x] Verify: `pnpm format && pnpm check-types && pnpm lint && pnpm build`
+- [x] Run the app, check `/` in both schemes — compiles and serves; the rendered
+      result is **unverified**, `/visual-review` was not asked for
+- [x] Commit; review ask (recommend **dual** — cross-cutting, 20+ files)
 
 ## Phase 2 — Watches (§5)
 

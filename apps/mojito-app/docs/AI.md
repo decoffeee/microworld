@@ -35,18 +35,19 @@ The legal note above it stays; it is not part of the fixture.
 
 ## Read by task type
 
-| Task                | Read first                           | Then inspect                                               |
-| ------------------- | ------------------------------------ | ---------------------------------------------------------- |
-| Edit the sign-in    | `modules/core/auth/docs/AI.md`       | that module's files only                                   |
-| Edit the Brief      | `modules/core/brief/docs/AI.md`      | that module's files only                                   |
-| Edit the theme      | this file → Config, The admin ground | `config/theme/theme.mantine.ts`, `config/theme/surface.ts` |
-| Add a nav row       | this file → Routes                   | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts`      |
-| Add a module        | `.claude/CLAUDE.md` → Module Types   | `modules/core/index.ts`, `app/`                            |
-| Wire the real API   | the section above                    | `modules/core/auth/auth.api.ts`, `lib/api.ts`              |
-| Edit session state  | this file → State                    | `stores/authStore.ts`                                      |
-| Edit the reset flow | `modules/core/auth/docs/AI.md`       | that module's files only                                   |
-| Edit the logo       | this file → Shared components        | `components/mojito-mark/` — it serves two surfaces         |
-| Edit visual design  | `.claude/DESIGN.md`                  | target component only                                      |
+| Task                     | Read first                           | Then inspect                                               |
+| ------------------------ | ------------------------------------ | ---------------------------------------------------------- |
+| Edit the sign-in         | `modules/core/auth/docs/AI.md`       | that module's files only                                   |
+| Edit the Brief           | `modules/core/brief/docs/AI.md`      | that module's files only                                   |
+| Edit the theme           | this file → Config, The admin ground | `config/theme/theme.mantine.ts`, `config/theme/surface.ts` |
+| Add a nav row            | this file → Routes                   | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts`      |
+| Add a module             | `.claude/CLAUDE.md` → Module Types   | `modules/core/index.ts`, `app/`                            |
+| Wire the real API        | the section above                    | `modules/core/auth/auth.api.ts`, `lib/api.ts`              |
+| Edit session state       | this file → State                    | `stores/authStore.ts`                                      |
+| Edit the reset flow      | `modules/core/auth/docs/AI.md`       | that module's files only                                   |
+| Edit the logo            | this file → Shared components        | `components/mojito-mark/` — it serves two surfaces         |
+| Edit visual design       | `.claude/DESIGN.md`                  | target component only                                      |
+| Edit a chart or a figure | this file → Shared components        | `components/bit-*`, `config/theme/bit.css`, `lib/bit.ts`   |
 
 ## Routes
 
@@ -95,16 +96,49 @@ admin surface.
 or module. A component used in exactly one module belongs in that module's own
 `components/` folder instead.
 
+### The chrome
+
 | Component           | Path                              | Used by                                                                                                                                                              |
 | ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BrandSplash`       | `components/brand-splash/`        | the auth gate in `admin-layout` while the session is checked, and `app/(admin)/loading.tsx` as Next's Suspense fallback                                              |
 | `ColorSchemeToggle` | `components/color-scheme-toggle/` | the auth door's header band, via `AuthShell`'s `headerAction`. `AdminShell` carries its own toggle as a user-menu row, so the signed-in chrome does not use this one |
 | `MojitoMark`        | `components/mojito-mark/`         | the auth door's header lockup and the brand panel watermark; `AdminShell`'s navbar brand, expanded and collapsed                                                     |
 
-It is one inline SVG path in `currentColor` — no asset, nothing to load before
-the door paints, and the colour set by whatever wraps it. It is decorative and
-`aria-hidden` unless given a `title`, which only the collapsed navbar rail does,
-because there the glyph is the only thing carrying the product name.
+`MojitoMark` is one inline SVG path in `currentColor` — no asset, nothing to load
+before the door paints, and the colour set by whatever wraps it. It is decorative
+and `aria-hidden` unless given a `title`, which only the collapsed navbar rail
+does, because there the glyph is the only thing carrying the product name.
+
+### The bit language
+
+The drawing language every reporting surface is built from. It was the Brief's
+until a second and third module needed the same squares; nothing about it is
+Brief-shaped now. All of it is exported from `@/components`.
+
+| Component        | Path                          | What it is                                                                                                    |
+| ---------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `Figure`         | `components/bit-type/`        | a number in the dot-matrix face. Sized by its caller — there is no theme step for a 7rem hero figure          |
+| `Mono`           | `components/bit-type/`        | a value or label that has to line up column-wise                                                              |
+| `Eyebrow`        | `components/bit-type/`        | the small uppercase label over or beside a thing. `component="h2"` when it is also a heading in the outline   |
+| `Heading`        | `components/bit-type/`        | a region's title, `h2` by default. `SectionHeading` is the usual way to reach it                              |
+| `Caption`        | `components/bit-type/`        | one sentence of context, in the body face, quietly                                                            |
+| `SectionHeading` | `components/section-heading/` | the line a region opens with: `Heading` left, `Eyebrow` right for the unit, the window or a legend            |
+| `Pill`           | `components/pill/`            | a mono uppercase capsule. A `<button>` when it does something, a `<span>` when it says something — never both |
+| `MaybeLink`      | `components/maybe-link/`      | a link whose route may not exist yet; renders its label as text until the `*_HREF` constant is set            |
+| `Delta`          | `components/delta/`           | a movement: direction glyph plus mono number. Red only when the movement is bad news                          |
+| `BitSpark`       | `components/bit-spark/`       | a sparkline as a trail of 2px cells, red for a net-negative subject                                           |
+| `BitSplit`       | `components/bit-split/`       | a sentiment split as a row of cells — red, grey, ink, left to right                                           |
+| `BitColumns`     | `components/bit-columns/`     | days of volume as stacked cells, one cell = N items, with the scale printed                                   |
+| `StepChart`      | `components/step-chart/`      | a time series in horizontal and vertical steps, never curves                                                  |
+| `DottedBaseline` | `components/dotted-baseline/` | every chart's baseline: a run of 2px cells inside a parent `<svg>`                                            |
+
+Their geometry is `lib/bit.ts` and their number formatting is `lib/format.ts`.
+Neither touches the DOM, and neither belongs to a module.
+
+The type voices are **components, not classes**. A voice used to be a class in
+`brief.module.css`; three modules read it now, and a class cannot be put on a
+Mantine component here. `<Eyebrow component="dt">` is what that rule looks like
+in practice.
 
 ## State
 
@@ -121,13 +155,14 @@ is an HttpOnly cookie, not `localStorage`.
 
 ## Config
 
-| File                            | Holds                                                                                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `config/theme/colorScheme.ts`   | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it.                                                |
-| `config/theme/surface.ts`       | `ADMIN_SURFACE` — the dot-grid paper behind the admin chrome. Plain strings, no imports at all.                                                  |
-| `config/theme/theme.mantine.ts` | `MOJITO_THEME` — the `ink` ramp, the re-cut `red`, pill controls. `"use client"`; imported by `AppProviders` **by path**, never from the barrel. |
-| `lib/api.ts`                    | The app's single Axios instance + mutation defaults.                                                                                             |
-| `.env.example` / `.env.local`   | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it.                                                                                  |
+| File                            | Holds                                                                                                                                              |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/theme/bit.css`          | The bit language's tokens on `:root`, with the dark block under `[data-mantine-color-scheme="dark"]`. Imported **once**, in `layouts/root-layout`. |
+| `config/theme/colorScheme.ts`   | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it.                                                  |
+| `config/theme/surface.ts`       | `ADMIN_SURFACE` — the dot-grid paper behind the admin chrome. Plain strings, no imports at all.                                                    |
+| `config/theme/theme.mantine.ts` | `MOJITO_THEME` — the `ink` ramp, the re-cut `red`, pill controls. `"use client"`; imported by `AppProviders` **by path**, never from the barrel.   |
+| `lib/api.ts`                    | The app's single Axios instance + mutation defaults.                                                                                               |
+| `.env.example` / `.env.local`   | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it.                                                                                    |
 
 Do not put anything that _evaluates_ a Mantine value (`createTheme()`,
 `Modal.extend()`) in `config/theme/` and read it from a Server Component:
@@ -139,8 +174,8 @@ are client-reference proxies.
 There is no `apps/mojito-app/docs/design/` folder yet; `.claude/DESIGN.md` is
 the doctrine. The visual identity lives in code instead: `config/theme/theme.mantine.ts`
 (the palette and control shapes, merged over `peppermintTheme`), the two fonts
-in `layouts/root-layout/root-layout.tsx` (`--font-doto`, `--font-mono`), and the
-Brief's own tokens and type voices in `modules/core/brief/brief.module.css`.
+in `layouts/root-layout/root-layout.tsx` (`--font-doto`, `--font-mono`), the bit
+tokens in `config/theme/bit.css`, and the type voices in `components/bit-type/`.
 The design source is the "Brief Explorations" canvas, direction B. Run
 `/sync-design mojito-app` if written guidelines arrive; do not hand-write a
 `docs/design/` folder.
@@ -194,5 +229,13 @@ be a third surface competing with the split.
   into fallback variables nothing defines and the token comes out invalid; switch
   on `[data-mantine-color-scheme="dark"]` instead. Inline styles and
   `surface.ts` are unaffected — the browser resolves those natively.
-- Do not add a chart library to the Brief. Its charts are squares on purpose —
-  see `modules/core/brief/docs/AI.md → Charts`.
+- Do not add a chart library. The charts are squares on purpose — see
+  `modules/core/brief/docs/AI.md → Charts`.
+- Do not define a `--bit-*` token anywhere but `config/theme/bit.css`, and do not
+  import that file a second time. A token defined per module is a token that
+  resolves to nothing the first time its component is reused somewhere else.
+- Do not put a type voice back into a `.module.css`. `Figure` / `Mono` /
+  `Eyebrow` / `Heading` / `Caption` are components for a reason.
+- Do not import from `modules/core/_shared/fixture-world.ts` outside a
+  `*.fixtures.ts`. It exists so the three fixture files agree on ids, and it is
+  deleted with them.

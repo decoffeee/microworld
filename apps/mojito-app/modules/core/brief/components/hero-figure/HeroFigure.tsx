@@ -2,9 +2,8 @@
 
 import { Stack } from "@peppermint/ui";
 
-import { formatSigned } from "../../brief.utils";
-import { Delta } from "../delta";
-import { StepChart } from "../step-chart";
+import { Delta, Eyebrow, Figure, StepChart } from "@/components";
+import { formatSigned } from "@/lib/format";
 
 import board from "../../brief.module.css";
 import classes from "./HeroFigure.module.css";
@@ -29,15 +28,17 @@ export function HeroFigure({ net }: HeroFigureProps) {
   return (
     <section aria-labelledby="brief-hero-label" className={board.hero}>
       <Stack gap="xs">
-        <h2 className={board.eyebrow} id="brief-hero-label">
+        <Eyebrow component="h2" id="brief-hero-label">
           Net sentiment · all stories
-        </h2>
-        <p
-          className={[board.figure, classes.figure].join(" ")}
-          data-negative={negative || undefined}
+        </Eyebrow>
+        <Figure
+          className={[classes.figure, negative ? classes.negative : ""].join(
+            " ",
+          )}
+          component="p"
         >
           {formatSigned(net.value)}
-        </p>
+        </Figure>
         <p className={classes.reason}>
           <Delta
             bad={net.deltaPoints < 0}

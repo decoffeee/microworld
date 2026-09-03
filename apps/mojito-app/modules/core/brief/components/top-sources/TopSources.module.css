@@ -1,5 +1,5 @@
 .table {
-  --table-border-color: var(--brief-hair);
+  --table-border-color: var(--bit-hair);
 }
 
 .table th {
@@ -12,28 +12,28 @@
 }
 
 .name {
-  color: var(--brief-ink);
+  color: var(--bit-ink);
 }
 
 .name[data-quiet] {
-  color: var(--brief-ink-3);
+  color: var(--bit-ink-3);
 }
 
 .quietTag {
   margin-inline-start: var(--mantine-spacing-xs);
-  font-family: var(--brief-font-mono);
+  font-family: var(--bit-font-mono);
   font-size: 0.625rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--brief-red);
+  color: var(--bit-red);
 }
 
 .kind {
-  font-family: var(--brief-font-mono);
+  font-family: var(--bit-font-mono);
   font-size: 0.625rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--brief-ink-3);
+  color: var(--bit-ink-3);
 }
 
 .foot {

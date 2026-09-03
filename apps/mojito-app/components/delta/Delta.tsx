@@ -6,7 +6,7 @@ import {
   ArrowUpRightIcon,
 } from "@peppermint/ui/icons";
 
-import { formatCount } from "../../brief.utils";
+import { formatCount } from "@/lib/format";
 
 import classes from "./Delta.module.css";
 import type { DeltaProps } from "./Delta.types";

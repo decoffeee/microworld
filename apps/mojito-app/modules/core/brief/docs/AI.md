@@ -33,28 +33,28 @@ The contract as proposed is recorded in `apps/mojito-app/docs/api-contracts/brie
 | Task                                 | Read first                | Then inspect                                                        |
 | ------------------------------------ | ------------------------- | ------------------------------------------------------------------- |
 | Change what the board shows          | this file → Regions       | `brief.tsx`, the region's component folder                          |
-| Change a number's format             | —                         | `brief.utils.ts` (formatters)                                       |
+| Change a number's format             | —                         | `@/lib/format` — app-level, read by three modules                   |
 | Change the data shape                | this file → Data          | `brief.types.ts`, then `brief.fixtures.ts`                          |
 | Wire the real API                    | this file → The one thing | `brief.api.ts`                                                      |
-| Change a colour, font, or spacing    | this file → Language      | `brief.module.css` (tokens), the component's `.module.css`          |
-| Add a chart                          | this file → Charts        | `components/dotted-baseline`, `components/step-chart`               |
+| Change a colour, font, or spacing    | this file → Language      | `config/theme/bit.css` (tokens), the component's `.module.css`      |
+| Add a chart                          | this file → Charts        | `@/components` → `dotted-baseline`, `step-chart`                    |
 | Change a state (loading/error/empty) | this file → States        | `components/board-states`                                           |
 | Make a link real                     | —                         | `brief.constants.ts` (`*_HREF`)                                     |
 | Make the range control work          | this file → Range         | `brief.constants.ts`, `components/board-controls`, `brief.hooks.ts` |
 
 ## Files
 
-| File                 | Holds                                                                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `brief.tsx`          | `ModuleBrief`: the boundary, the one query, the state branch, and the region order                                                                        |
-| `brief.types.ts`     | The data contract (a proposal — see The one thing)                                                                                                        |
-| `brief.constants.ts` | Range options, link targets (`undefined` until routes exist), state copy, stale time                                                                      |
-| `brief.hooks.ts`     | `briefKeys`, `useBrief(range)`                                                                                                                            |
-| `brief.api.ts`       | `fetchBrief` — the integration seam                                                                                                                       |
-| `brief.fixtures.ts`  | Deterministic, unflattering stand-in data. Delete when the API lands                                                                                      |
-| `brief.utils.ts`     | Formatters (`formatCount`, `formatCompact`, `formatSigned`, `formatScore`, `formatStat`) and chart geometry (`stepPath`, `scale`, `cellsFor`, `bitTrail`) |
-| `brief.module.css`   | The board's tokens, type voices, and page grid                                                                                                            |
-| `components/`        | One folder per piece, each `Name.tsx` + `Name.types.ts` + `index.ts` (+ `.module.css`)                                                                    |
+| File                 | Holds                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brief.tsx`          | `ModuleBrief`: the boundary, the one query, the state branch, and the region order                                                                  |
+| `brief.types.ts`     | The data contract (a proposal — see The one thing)                                                                                                  |
+| `brief.constants.ts` | Range options, link targets (`undefined` until routes exist), state copy, stale time                                                                |
+| `brief.hooks.ts`     | `briefKeys`, `useBrief(range)`                                                                                                                      |
+| `brief.api.ts`       | `fetchBrief` — the integration seam                                                                                                                 |
+| `brief.fixtures.ts`  | Deterministic, unflattering stand-in data. Delete when the API lands                                                                                |
+| `brief.utils.ts`     | `formatStat` only — the stat strip's rule for a number plus its `StatFormat`. Every other formatter is `@/lib/format`                               |
+| `brief.module.css`   | The page grid, and nothing else. Tokens are `config/theme/bit.css`; the type voices are `@/components` → `bit-type`                                 |
+| `components/`        | One folder per piece, each `Name.tsx` + `Name.types.ts` + `index.ts` (+ `.module.css`). Only the Brief-shaped ones — the rest are in `@/components` |
 
 ## Regions (top to bottom, all fed by one `BriefSnapshot`)
 
@@ -74,8 +74,17 @@ The contract as proposed is recorded in `apps/mojito-app/docs/api-contracts/brie
 | Forecast calibration | `Calibration`   | `calibration` (nullable) |
 | Freshness line       | `FreshnessLine` | `meta`                   |
 
-Shared pieces: `SectionHeading` (every region's first line), `Pill`, `Delta`,
-`MaybeLink`, `BitSplit`, `BitSpark`, `StepChart`, `DottedBaseline`.
+Shared pieces, all from `@/components` and none of them the Brief's any more:
+`SectionHeading` (every region's first line), the type voices `Figure` / `Mono` /
+`Eyebrow` / `Heading` / `Caption`, `Pill`, `Delta`, `MaybeLink`, `BitSplit`,
+`BitSpark`, `BitColumns`, `StepChart`, `DottedBaseline`. Their geometry is
+`@/lib/bit` and their formatting `@/lib/format`. Watches and Stories read the
+same set — a change to one of them is a change to three pages, not to this one.
+
+Shared vocabulary is `@/modules/core/_shared`: `media.types.ts` (`SentimentTone`,
+`SentimentSplit`, `SourceKind`, `SignalKind`, `Channel`, `DayVolume`) and
+`sentiment.ts` (`netOf`, `toneOf`). `brief.types.ts` imports from it and defines
+only what is the Brief's own.
 
 ## Charts
 
@@ -93,17 +102,25 @@ count of squares on the same 14px lattice the ground is drawn on.
 
 ## Language (tokens and type)
 
-`brief.module.css` defines the board's tokens on `.board` — `--brief-ink` … `--brief-ink-4`,
-`--brief-grey`, `--brief-hair`, `--brief-paper`, `--brief-red` — over the `ink`
-ramp from `config/theme/theme.mantine.ts`, with the dark values under
-`[data-mantine-color-scheme="dark"]`. **Not `light-dark()`**: the CSS pipeline
-lowers it into fallback variables nothing defines, and every token written with
-it came out invalid.
+Both the tokens and the voices are **app-level now**, because Watches and
+Stories draw in the same language.
 
-Three type voices: `.figure` (Doto, `--font-doto`, from `root-layout.tsx`),
-`.mono` / `.eyebrow` / `.heading` (Geist Mono, `--font-mono`), and prose in the
-app's body font. The figure sizes (7rem hero, 1.625rem tile, 1.375rem spine) are
-the module's own scale; there is no theme step for a dot-matrix figure.
+`config/theme/bit.css` defines the tokens on `:root` — `--bit-ink` …
+`--bit-ink-4`, `--bit-grey`, `--bit-hair`, `--bit-paper`, `--bit-red`, and the
+two font stacks — over the `ink` ramp from `config/theme/theme.mantine.ts`, with
+the dark values under `[data-mantine-color-scheme="dark"]`. **Not
+`light-dark()`**: the CSS pipeline lowers it into fallback variables nothing
+defines, and every token written with it came out invalid.
+
+The voices are components in `@/components` → `bit-type`: `Figure` (Doto,
+`--font-doto`, from `root-layout.tsx`), `Mono` / `Eyebrow` / `Heading` (Geist
+Mono, `--font-mono`) and `Caption` in the app's body font. Components rather than
+classes: a global class on a Mantine component is forbidden here, and a voice
+kept in one module's `.module.css` either gets imported across a module boundary
+or written twice and drifts.
+
+The figure sizes (7rem hero, 1.625rem tile, 1.375rem spine) are each component's
+own, passed as `className` — there is no theme step for a dot-matrix figure.
 
 ## States
 
@@ -128,8 +145,10 @@ STANDARDS.md wants a date range shareable.
 - Do not fetch in `useEffect`, and do not add a second query: one read feeds the board.
 - Do not import `@peppermint/ui/charts` here — see Charts.
 - Do not write `light-dark()` in a `.module.css` — see Language.
-- Do not put a hex colour in a component; add a token to `.board` and read it.
-- Do not colour text with `--brief-red`. Red is for marks, the hero figure, a delta
+- Do not put a hex colour in a component; add a token to `config/theme/bit.css`
+  and read it. Do not define a `--bit-*` token in this module.
+- Do not put a type voice back into `brief.module.css`. It holds the page grid.
+- Do not colour text with `--bit-red`. Red is for marks, the hero figure, a delta
   that is bad news, and the quiet tag — each of which also says so in words.
 - Do not link to a route that does not exist; set the `*_HREF` constant when it does.
 - Do not make `Pill` a `<button>` without an `onClick` — a state and a lever must differ.

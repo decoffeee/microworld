@@ -1,4 +1,6 @@
-import type { BriefRange, SignalKind } from "./brief.types";
+import type { SignalKind } from "@/modules/core/_shared/media.types";
+
+import type { BriefRange } from "./brief.types";
 
 /**
  * The window the board is served for. The other two ranges are drawn as

@@ -3,7 +3,7 @@
   overflow: visible;
   max-width: 100%;
   height: auto;
-  font-family: var(--brief-font-mono);
+  font-family: var(--bit-font-mono);
 }
 
 .ink,
@@ -14,39 +14,39 @@
 }
 
 .ink {
-  stroke: var(--brief-ink);
+  stroke: var(--bit-ink);
 }
 
 .grey {
-  stroke: var(--brief-ink-3);
+  stroke: var(--bit-ink-3);
 }
 
 .red {
-  stroke: var(--brief-red);
+  stroke: var(--bit-red);
 }
 
 /* The end cells reuse the tone classes as fills. */
 rect.ink {
-  fill: var(--brief-ink);
+  fill: var(--bit-ink);
   stroke: none;
 }
 
 rect.grey {
-  fill: var(--brief-ink-3);
+  fill: var(--bit-ink-3);
   stroke: none;
 }
 
 rect.red {
-  fill: var(--brief-red);
+  fill: var(--bit-red);
   stroke: none;
 }
 
 .rule {
-  fill: var(--brief-ink-4);
+  fill: var(--bit-ink-4);
 }
 
 .stem {
-  fill: var(--brief-ink-3);
+  fill: var(--bit-ink-3);
 }
 
 .axis,
@@ -57,10 +57,10 @@ rect.red {
 }
 
 .axis {
-  fill: var(--brief-ink-3);
+  fill: var(--bit-ink-3);
 }
 
 .annotation,
 .endLabel {
-  fill: var(--brief-ink-2);
+  fill: var(--bit-ink-2);
 }

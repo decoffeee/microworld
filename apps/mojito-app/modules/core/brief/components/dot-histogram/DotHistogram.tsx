@@ -2,11 +2,10 @@
 
 import { Stack } from "@peppermint/ui";
 
-import { cellsFor, formatCount, formatScore } from "../../brief.utils";
-import { DottedBaseline } from "../dotted-baseline";
-import { SectionHeading } from "../section-heading";
+import { Caption, DottedBaseline, Eyebrow, SectionHeading } from "@/components";
+import { cellsFor } from "@/lib/bit";
+import { formatCount, formatScore } from "@/lib/format";
 
-import board from "../../brief.module.css";
 import classes from "./DotHistogram.module.css";
 import type { DotHistogramProps } from "./DotHistogram.types";
 
@@ -106,13 +105,11 @@ export function DotHistogram({ distribution }: DotHistogramProps) {
 
       <div className={classes.axis}>
         {AXIS.map((tick) => (
-          <span className={board.eyebrow} key={tick}>
-            {tick}
-          </span>
+          <Eyebrow key={tick}>{tick}</Eyebrow>
         ))}
       </div>
 
-      <p className={board.caption}>{reading}</p>
+      <Caption>{reading}</Caption>
     </Stack>
   );
 }

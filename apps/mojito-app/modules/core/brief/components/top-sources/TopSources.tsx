@@ -2,13 +2,18 @@
 
 import { Stack, Table, Text } from "@peppermint/ui";
 
-import { SOURCES_HREF } from "../../brief.constants";
-import { formatCompact, formatCount } from "../../brief.utils";
-import { BitSplit } from "../bit-split";
-import { MaybeLink } from "../maybe-link";
-import { SectionHeading } from "../section-heading";
+import {
+  BitSplit,
+  Caption,
+  Eyebrow,
+  MaybeLink,
+  Mono,
+  SectionHeading,
+} from "@/components";
+import { formatCompact, formatCount } from "@/lib/format";
 
-import board from "../../brief.module.css";
+import { SOURCES_HREF } from "../../brief.constants";
+
 import classes from "./TopSources.module.css";
 import type { TopSourcesProps } from "./TopSources.types";
 
@@ -33,20 +38,26 @@ export function TopSources({ sources, meta }: TopSourcesProps) {
       <SectionHeading title="Top sources · 24h" />
 
       {sources.length === 0 ? (
-        <p className={board.caption}>No sources delivered in the window.</p>
+        <Caption>No sources delivered in the window.</Caption>
       ) : (
         <Table className={classes.table} verticalSpacing="xs" withRowBorders>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th className={board.eyebrow}>Source</Table.Th>
-              <Table.Th className={board.eyebrow}>Type</Table.Th>
-              <Table.Th className={[board.eyebrow, classes.num].join(" ")}>
-                Items
+              <Table.Th>
+                <Eyebrow>Source</Eyebrow>
               </Table.Th>
-              <Table.Th className={[board.eyebrow, classes.num].join(" ")}>
-                Reach
+              <Table.Th>
+                <Eyebrow>Type</Eyebrow>
               </Table.Th>
-              <Table.Th className={board.eyebrow}>Tone</Table.Th>
+              <Table.Th className={classes.num}>
+                <Eyebrow>Items</Eyebrow>
+              </Table.Th>
+              <Table.Th className={classes.num}>
+                <Eyebrow>Reach</Eyebrow>
+              </Table.Th>
+              <Table.Th>
+                <Eyebrow>Tone</Eyebrow>
+              </Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -70,11 +81,15 @@ export function TopSources({ sources, meta }: TopSourcesProps) {
                     ) : null}
                   </Table.Td>
                   <Table.Td className={classes.kind}>{source.kind}</Table.Td>
-                  <Table.Td className={[board.mono, classes.num].join(" ")}>
-                    {formatCount(source.items)}
+                  <Table.Td className={classes.num}>
+                    <Mono>{formatCount(source.items)}</Mono>
                   </Table.Td>
-                  <Table.Td className={[board.mono, classes.num].join(" ")}>
-                    {source.reach === null ? "—" : formatCompact(source.reach)}
+                  <Table.Td className={classes.num}>
+                    <Mono>
+                      {source.reach === null
+                        ? "—"
+                        : formatCompact(source.reach)}
+                    </Mono>
                   </Table.Td>
                   <Table.Td>
                     {quiet ? null : (
@@ -89,10 +104,10 @@ export function TopSources({ sources, meta }: TopSourcesProps) {
       )}
 
       <div className={classes.foot}>
-        <span className={board.eyebrow}>
+        <Eyebrow>
           Independent originals {formatCount(meta.independentItems)} of{" "}
           {formatCount(meta.items)} · {independentPct}%
-        </span>
+        </Eyebrow>
         <MaybeLink href={SOURCES_HREF}>All sources</MaybeLink>
       </div>
     </Stack>

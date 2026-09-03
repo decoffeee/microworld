@@ -13,6 +13,17 @@ import { ADMIN_NAVIGATION } from "./admin-layout.navigation";
  * label the operator already read in the sidebar instead of a de-slugged URL
  * segment.
  *
+ * A nav row owns its whole subtree: `/watches` matches `/watches/new` and
+ * `/watches/northwind/edit` too, and the longest matching row wins, so a future
+ * `/watches/archive` row would take those routes back off `/watches`. Exact
+ * match alone would leave every page under a section with no trail at all —
+ * which is precisely where a reader most needs one. The root is the exception
+ * and matches only itself; it is the prefix of everything.
+ *
+ * The record's own name is not in the trail. A crumb reading "Northwind Foods"
+ * would be a second copy of the page's own heading, and the trail's job is the
+ * way back, not the title.
+ *
  * Home is the root crumb, and on the root itself the trail would be one item
  * deep — a trail of one is not a trail. There the signed-in address takes the
  * second slot instead: on the landing page the useful "where am I" is *whose
@@ -36,20 +47,47 @@ export function useAdminBreadcrumbs(
       href: "/",
     };
 
-    const section = ADMIN_NAVIGATION.find((s) =>
-      s.items.some((item) => item.href === pathname),
-    );
-    const page = section?.items.find((item) => item.href === pathname);
+    const match = findNavMatch(pathname);
 
     // The page *is* the root — the address, not the same word twice.
-    if (!page || page.href === root.href) {
+    if (!match || match.page.href === root.href) {
       return email ? [root, { key: "account", label: email }] : [root];
     }
 
+    const { section, page } = match;
     return [
       root,
-      ...(section?.label ? [{ key: section.key, label: section.label }] : []),
+      ...(section.label ? [{ key: section.key, label: section.label }] : []),
       { key: page.key, label: page.label },
     ];
   }, [pathname, email]);
+}
+
+type NavSection = (typeof ADMIN_NAVIGATION)[number];
+type NavItem = NavSection["items"][number];
+
+/** The deepest nav row that owns this path, with the section it sits in. */
+function findNavMatch(
+  pathname: string,
+): { section: NavSection; page: NavItem } | null {
+  let best: { section: NavSection; page: NavItem } | null = null;
+
+  for (const section of ADMIN_NAVIGATION) {
+    for (const page of section.items) {
+      // A row with no `href` is a group header, not a place.
+      if (!page.href || !owns(page.href, pathname)) continue;
+      if (!best || page.href.length > (best.page.href?.length ?? 0)) {
+        best = { section, page };
+      }
+    }
+  }
+
+  return best;
+}
+
+/** `/watches` owns `/watches/new`; `/` owns only itself. */
+function owns(href: string, pathname: string): boolean {
+  if (href === pathname) return true;
+  if (href === "/") return false;
+  return pathname.startsWith(`${href}/`);
 }

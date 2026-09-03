@@ -1,5 +1,12 @@
+.kindLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--mantine-spacing-xs);
+}
+
 .glyph {
-  color: var(--brief-ink-3);
+  color: var(--bit-ink-3);
   flex-shrink: 0;
 }
 
@@ -10,7 +17,7 @@
   line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--brief-ink);
+  color: var(--bit-ink);
 }
 
 .reading {
@@ -18,7 +25,7 @@
   max-width: 32.5rem;
   font-size: var(--mantine-font-size-sm);
   line-height: 1.55;
-  color: var(--brief-ink-2);
+  color: var(--bit-ink-2);
   text-wrap: pretty;
 }
 

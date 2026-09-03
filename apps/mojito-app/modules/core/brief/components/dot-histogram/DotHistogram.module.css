@@ -3,27 +3,27 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  font-family: var(--brief-font-mono);
+  font-family: var(--bit-font-mono);
 }
 
 .negative {
-  fill: var(--brief-red);
+  fill: var(--bit-red);
 }
 
 .neutral {
-  fill: var(--brief-grey);
+  fill: var(--bit-grey);
 }
 
 .positive {
-  fill: var(--brief-ink);
+  fill: var(--bit-ink);
 }
 
 .stem {
-  fill: var(--brief-ink);
+  fill: var(--bit-ink);
 }
 
 .dashed {
-  stroke: var(--brief-ink-3);
+  stroke: var(--bit-ink-3);
   stroke-width: 1;
   stroke-dasharray: 2 3;
 }
@@ -35,11 +35,11 @@
 }
 
 .label {
-  fill: var(--brief-ink-2);
+  fill: var(--bit-ink-2);
 }
 
 .labelQuiet {
-  fill: var(--brief-ink-3);
+  fill: var(--bit-ink-3);
 }
 
 .axis {

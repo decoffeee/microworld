@@ -13,10 +13,9 @@ import {
   SIGNAL_LABEL,
   STORY_HREF,
 } from "../../brief.constants";
-import type { SignalKind } from "../../brief.types";
-import { formatSigned } from "../../brief.utils";
-import { MaybeLink } from "../maybe-link";
-import { StepChart } from "../step-chart";
+import { Eyebrow, MaybeLink, StepChart } from "@/components";
+import { formatSigned } from "@/lib/format";
+import type { SignalKind } from "@/modules/core/_shared/media.types";
 
 import board from "../../brief.module.css";
 import classes from "./SignalBlock.module.css";
@@ -45,16 +44,10 @@ export function SignalBlock({ signal }: SignalBlockProps) {
   return (
     <section aria-labelledby="brief-signal-label" className={board.signal}>
       <Stack gap="xs">
-        <Group
-          className={board.eyebrow}
-          component="span"
-          gap="xs"
-          id="brief-signal-label"
-          wrap="nowrap"
-        >
+        <Eyebrow className={classes.kindLine} id="brief-signal-label">
           <KindGlyph kind={signal.kind} />
           <span>{SIGNAL_LABEL[signal.kind]} · read first</span>
-        </Group>
+        </Eyebrow>
         <h2 className={classes.headline}>{signal.headline}</h2>
         <p className={classes.reading}>{signal.reading}</p>
         <Group gap="lg" mt={2}>

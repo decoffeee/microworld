@@ -2,10 +2,8 @@
 
 import { Stack } from "@peppermint/ui";
 
-import { DottedBaseline } from "../dotted-baseline";
-import { SectionHeading } from "../section-heading";
+import { Caption, DottedBaseline, SectionHeading } from "@/components";
 
-import board from "../../brief.module.css";
 import classes from "./HourlyColumns.module.css";
 import type { HourlyColumnsProps } from "./HourlyColumns.types";
 
@@ -105,7 +103,7 @@ export function HourlyColumns({ hourly }: HourlyColumnsProps) {
         ))}
       </svg>
 
-      <p className={board.caption}>{reading}</p>
+      <Caption>{reading}</Caption>
     </Stack>
   );
 }

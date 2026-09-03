@@ -3,11 +3,12 @@
   font-size: 7rem;
   line-height: 0.85;
   letter-spacing: -0.02em;
-  color: var(--brief-ink);
+  color: var(--bit-ink);
 }
 
-.figure[data-negative] {
-  color: var(--brief-red);
+/* The one number on the page that turns red, and only when it is bad news. */
+.negative {
+  color: var(--bit-red);
 }
 
 .reason {
@@ -16,7 +17,7 @@
   gap: var(--mantine-spacing-xs);
   margin: 0;
   font-size: var(--mantine-font-size-sm);
-  color: var(--brief-ink-2);
+  color: var(--bit-ink-2);
   text-wrap: pretty;
 }
 

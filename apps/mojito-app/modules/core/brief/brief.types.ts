@@ -9,28 +9,24 @@
  *
  * One rule shaped every type here: the API owns the numbers and the frontend
  * owns their presentation. Nothing below is pre-formatted text; a `14.2M` is a
- * `number` until `brief.utils.ts` renders it.
+ * `number` until `lib/format.ts` renders it.
+ *
+ * A tone, a split, a source kind and a day of volume mean the same thing in
+ * Watches and in Stories, so they are not defined here — they come from
+ * `modules/core/_shared/media.types.ts`, and this file describes only what is
+ * the Brief's own.
  */
+
+import type {
+  DayVolume,
+  SentimentSplit,
+  SentimentTone,
+  SignalKind,
+  SourceKind,
+} from "@/modules/core/_shared/media.types";
 
 /** The window the board is computed over. Only `30d` is served today. */
 export type BriefRange = "30d" | "7d" | "24h";
-
-/** How a story's net sentiment reads. Decides which ink its marks wear. */
-export type SentimentTone = "negative" | "positive" | "mixed" | "neutral";
-
-/** The four things the machine can notice on its own. */
-export type SignalKind = "spike" | "shift" | "divergence" | "quiet";
-
-/** What kind of outlet a source is — the classification behind "independent". */
-export type SourceKind =
-  "original" | "syndicator" | "aggregator" | "mirror" | "social";
-
-/** Shares of items by polarity, in percent. The three sum to 100. */
-export interface SentimentSplit {
-  negative: number;
-  neutral: number;
-  positive: number;
-}
 
 /** When the board was assembled and out of what. */
 export interface BriefMeta {
@@ -104,15 +100,6 @@ export interface StatSummary {
   format: StatFormat;
   /** One short line of context, e.g. "412 independent". */
   note: string;
-}
-
-/** One day of volume by polarity. Counts, not shares. */
-export interface DayVolume {
-  /** ISO date. */
-  date: string;
-  negative: number;
-  neutral: number;
-  positive: number;
 }
 
 /** The distribution of item-level sentiment scores. */

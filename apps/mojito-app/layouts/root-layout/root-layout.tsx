@@ -7,6 +7,12 @@ import { DEFAULT_COLOR_SCHEME } from "@/config/theme/colorScheme";
 import { AppProviders } from "./components/app-providers";
 import type { LayoutRootProps } from "./root-layout.types";
 
+// The bit language's tokens, on `:root` for the whole document. Imported here
+// and nowhere else: a token sheet loaded per module would define the same
+// custom properties several times over, and a portal rendering outside a
+// module's subtree would resolve none of them.
+import "@/config/theme/bit.css";
+
 export const metadata: Metadata = {
   title: "Mojito",
   description: "Mojito admin",

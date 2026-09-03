@@ -1,9 +1,6 @@
-import type {
-  BriefRange,
-  BriefSnapshot,
-  DayVolume,
-  StorySummary,
-} from "./brief.types";
+import type { DayVolume } from "@/modules/core/_shared/media.types";
+
+import type { BriefRange, BriefSnapshot, StorySummary } from "./brief.types";
 
 /**
  * Stand-in data for the Brief, until the brief endpoint exists.

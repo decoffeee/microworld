@@ -20,14 +20,14 @@
 
 .notice {
   padding: var(--mantine-spacing-xl);
-  border: 1px solid var(--brief-hair);
+  border: 1px solid var(--bit-hair);
   border-radius: var(--mantine-radius-lg);
-  background: var(--brief-paper);
+  background: var(--bit-paper);
   max-width: 32rem;
 }
 
 .warn {
-  color: var(--brief-red);
+  color: var(--bit-red);
   flex-shrink: 0;
 }
 

@@ -2,12 +2,14 @@
 
 import { Stack } from "@peppermint/ui";
 
-import type { DayVolume } from "../../brief.types";
-import { cellsFor, formatCount } from "../../brief.utils";
+import { cellsFor } from "@/lib/bit";
+import { formatCount } from "@/lib/format";
+import type { DayVolume } from "@/modules/core/_shared/media.types";
+
+import { Caption, Eyebrow, Mono } from "../bit-type";
 import { DottedBaseline } from "../dotted-baseline";
 import { SectionHeading } from "../section-heading";
 
-import board from "../../brief.module.css";
 import classes from "./BitColumns.module.css";
 import type { BitColumnsProps } from "./BitColumns.types";
 
@@ -43,7 +45,7 @@ export function BitColumns({ days }: BitColumnsProps) {
     return (
       <Stack component="section" gap="sm">
         <SectionHeading title="Daily volume · 30 days" />
-        <p className={board.caption}>No days in the window yet.</p>
+        <Caption>No days in the window yet.</Caption>
       </Stack>
     );
   }
@@ -122,9 +124,7 @@ export function BitColumns({ days }: BitColumnsProps) {
             (_, index) => index % TICK_EVERY === 0 || index === days.length - 1,
           )
           .map((day) => (
-            <span className={board.eyebrow} key={day.date}>
-              {formatAxisDate(day.date)}
-            </span>
+            <Eyebrow key={day.date}>{formatAxisDate(day.date)}</Eyebrow>
           ))}
       </div>
 
@@ -183,8 +183,10 @@ function Swatch({ className, label }: { className?: string; label: string }) {
 function Reading({ label, value }: { label: string; value: string }) {
   return (
     <div className={classes.reading}>
-      <dt className={board.eyebrow}>{label}</dt>
-      <dd className={[board.mono, classes.readingValue].join(" ")}>{value}</dd>
+      <Eyebrow component="dt">{label}</Eyebrow>
+      <Mono className={classes.readingValue} component="dd">
+        {value}
+      </Mono>
     </div>
   );
 }

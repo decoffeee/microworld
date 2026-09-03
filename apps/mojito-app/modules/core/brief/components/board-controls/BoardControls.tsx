@@ -3,8 +3,8 @@
 import { Group, Tooltip } from "@peppermint/ui";
 
 import { RANGE_DISABLED_REASON, RANGE_OPTIONS } from "../../brief.constants";
-import { formatClock, formatEdition } from "../../brief.utils";
-import { Pill } from "../pill";
+import { Eyebrow, Pill } from "@/components";
+import { formatClock, formatEdition } from "@/lib/format";
 
 import board from "../../brief.module.css";
 import type { BoardControlsProps } from "./BoardControls.types";
@@ -53,9 +53,9 @@ export function BoardControls({
           })}
         </Group>
       </Group>
-      <span className={board.eyebrow}>
+      <Eyebrow>
         {formatEdition(meta.editionAt)} · edition {formatClock(meta.editionAt)}
-      </span>
+      </Eyebrow>
     </div>
   );
 }

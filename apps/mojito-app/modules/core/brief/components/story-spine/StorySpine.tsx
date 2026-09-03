@@ -2,12 +2,10 @@
 
 import { Box, Stack, Text } from "@peppermint/ui";
 
-import { formatCount, formatSigned, netOf } from "../../brief.utils";
-import { BitSpark } from "../bit-spark";
-import { BitSplit } from "../bit-split";
-import { Delta } from "../delta";
+import { BitSpark, BitSplit, Delta, Figure, Mono } from "@/components";
+import { formatCount, formatSigned } from "@/lib/format";
+import { netOf } from "@/modules/core/_shared/sentiment";
 
-import board from "../../brief.module.css";
 import classes from "./StorySpine.module.css";
 import type { StorySpineProps } from "./StorySpine.types";
 
@@ -45,9 +43,7 @@ export function StorySpine({ story }: StorySpineProps) {
       <Stack gap="xs">
         <div className={classes.polarity}>
           <BitSplit split={story.split} width={SPLIT_WIDTH} />
-          <span className={[board.mono, classes.net].join(" ")}>
-            {formatSigned(net)}
-          </span>
+          <Mono className={classes.net}>{formatSigned(net)}</Mono>
         </div>
         <Text className={classes.name} component="h3" fw={500} lh={1.3}>
           {story.name}
@@ -63,9 +59,9 @@ export function StorySpine({ story }: StorySpineProps) {
           width={SPARK_WIDTH}
         />
         <div className={classes.foot}>
-          <span className={[board.figure, classes.count].join(" ")}>
+          <Figure className={classes.count}>
             {formatCount(story.mentions24h)}
-          </span>
+          </Figure>
           <Delta
             bad={negative && story.velocityPct > 0}
             unit="%"

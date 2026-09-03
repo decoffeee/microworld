@@ -4,13 +4,13 @@ import { useState } from "react";
 import { ModuleErrorBoundary } from "@peppermint/admin";
 import { Stack, VisuallyHidden } from "@peppermint/ui";
 
+import { BitColumns, SectionHeading } from "@/components";
 import { getApiErrorMessage } from "@/lib/api";
 
 import { DEFAULT_RANGE } from "./brief.constants";
 import { useBrief } from "./brief.hooks";
 import type { BriefRange, BriefSnapshot } from "./brief.types";
 import {
-  BitColumns,
   BoardControls,
   BoardEmpty,
   BoardFailure,
@@ -21,7 +21,6 @@ import {
   FreshnessLine,
   HeroFigure,
   HourlyColumns,
-  SectionHeading,
   ShareOfVoice,
   SignalBlock,
   StatStrip,

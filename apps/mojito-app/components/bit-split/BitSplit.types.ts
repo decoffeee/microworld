@@ -1,4 +1,4 @@
-import type { SentimentSplit } from "../../brief.types";
+import type { SentimentSplit } from "@/modules/core/_shared/media.types";
 
 export interface BitSplitProps {
   split: SentimentSplit;

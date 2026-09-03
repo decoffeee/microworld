@@ -2,10 +2,9 @@
 
 import { Stack } from "@peppermint/ui";
 
-import { formatCount } from "../../brief.utils";
-import { SectionHeading } from "../section-heading";
+import { Caption, SectionHeading } from "@/components";
+import { formatCount } from "@/lib/format";
 
-import board from "../../brief.module.css";
 import classes from "./DotHeatmap.module.css";
 import type { DotHeatmapProps } from "./DotHeatmap.types";
 
@@ -98,7 +97,7 @@ export function DotHeatmap({ matrix }: DotHeatmapProps) {
         })}
       </svg>
 
-      <p className={board.caption}>{reading}</p>
+      <Caption>{reading}</Caption>
     </Stack>
   );
 }

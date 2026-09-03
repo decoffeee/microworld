@@ -1,8 +1,9 @@
 "use client";
 
+import { Eyebrow, Figure, Mono } from "@/components";
+
 import { formatStat } from "../../brief.utils";
 
-import board from "../../brief.module.css";
 import classes from "./StatStrip.module.css";
 import type { StatStripProps } from "./StatStrip.types";
 
@@ -19,14 +20,12 @@ export function StatStrip({ stats }: StatStripProps) {
     <dl className={classes.strip}>
       {stats.map((stat) => (
         <div className={classes.tile} key={stat.key}>
-          <dt className={board.eyebrow}>{stat.label}</dt>
+          <Eyebrow component="dt">{stat.label}</Eyebrow>
           <dd className={classes.value}>
-            <span className={[board.figure, classes.figure].join(" ")}>
+            <Figure className={classes.figure}>
               {formatStat(stat.value, stat.format)}
-            </span>
-            <span className={[board.mono, classes.note].join(" ")}>
-              {stat.note}
-            </span>
+            </Figure>
+            <Mono className={classes.note}>{stat.note}</Mono>
           </dd>
         </div>
       ))}
