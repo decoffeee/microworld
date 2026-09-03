@@ -2,12 +2,18 @@
 
 ## App purpose
 
-A media-intelligence admin: a sign-in door, a password-reset request, and the
-Brief — the daily synthesis for one watched subject, which is the signed-in
-landing page. The navigation names the rest of the product (stories, signals,
-search, assessments, narratives, predictions, watches, entities, sources,
-coverage); none of those routes exist yet, and the Brief's links to them render
-as text until they do.
+A media-intelligence admin. Three surfaces are built and they close a loop: the
+**Brief** (the daily synthesis for one watched subject, and the signed-in
+landing page), **Stories** (one real-world event each, with every document
+underneath), and **Watches** (the standing subjects and event windows the
+collector runs on). Brief → story → items → the watch it came from → back to the
+Brief.
+
+The rail names eight more rows — signals, search, assessments, narratives,
+predictions, entities, sources, coverage. None of those routes exist, and every
+link to one renders as text until it does.
+
+Behind all of it: a sign-in door and a password-reset request.
 
 The product's look is a monochrome bit language — dot-matrix figures, mono
 labels, one red, charts made of squares — set app-wide by
@@ -39,6 +45,8 @@ The legal note above it stays; it is not part of the fixture.
 | ------------------------ | ------------------------------------ | ---------------------------------------------------------- |
 | Edit the sign-in         | `modules/core/auth/docs/AI.md`       | that module's files only                                   |
 | Edit the Brief           | `modules/core/brief/docs/AI.md`      | that module's files only                                   |
+| Edit Watches             | `modules/core/watches/docs/AI.md`    | that module's files only                                   |
+| Edit Stories             | `modules/core/stories/docs/AI.md`    | that module's files only                                   |
 | Edit the theme           | this file → Config, The admin ground | `config/theme/theme.mantine.ts`, `config/theme/surface.ts` |
 | Add a nav row            | this file → Routes                   | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts`      |
 | Add a module             | `.claude/CLAUDE.md` → Module Types   | `modules/core/index.ts`, `app/`                            |
@@ -53,11 +61,17 @@ The legal note above it stays; it is not part of the fixture.
 
 `app/` files are re-exports only. No logic lives there.
 
-| Route              | `app/` file                    | Renders                | Layout                         |
-| ------------------ | ------------------------------ | ---------------------- | ------------------------------ |
-| `/sign-in`         | `app/sign-in/page.tsx`         | `ModuleSignIn`         | root only — no chrome, no gate |
-| `/forgot-password` | `app/forgot-password/page.tsx` | `ModuleForgotPassword` | root only — no chrome, no gate |
-| `/`                | `app/(admin)/page.tsx`         | `ModuleBrief`          | `app/(admin)/layout.tsx`       |
+| Route                | `app/` file                              | Renders                | Layout                         |
+| -------------------- | ---------------------------------------- | ---------------------- | ------------------------------ |
+| `/sign-in`           | `app/sign-in/page.tsx`                   | `ModuleSignIn`         | root only — no chrome, no gate |
+| `/forgot-password`   | `app/forgot-password/page.tsx`           | `ModuleForgotPassword` | root only — no chrome, no gate |
+| `/`                  | `app/(admin)/page.tsx`                   | `ModuleBrief`          | `app/(admin)/layout.tsx`       |
+| `/stories`           | `app/(admin)/stories/page.tsx`           | `ModuleStories`        | same                           |
+| `/stories/[id]`      | `app/(admin)/stories/[id]/page.tsx`      | `ModuleStoryView`      | same                           |
+| `/watches`           | `app/(admin)/watches/page.tsx`           | `ModuleWatches`        | same                           |
+| `/watches/new`       | `app/(admin)/watches/new/page.tsx`       | `ModuleWatchNew`       | same                           |
+| `/watches/[id]`      | `app/(admin)/watches/[id]/page.tsx`      | `ModuleWatchView`      | same                           |
+| `/watches/[id]/edit` | `app/(admin)/watches/[id]/edit/page.tsx` | `ModuleWatchEdit`      | same                           |
 
 `app/(admin)/loading.tsx` re-exports `BrandSplash` as the segment's Suspense
 fallback. It is a re-export like every other file in `app/`.
@@ -85,10 +99,24 @@ admin surface.
 
 ## Modules
 
-| Module | Path                 | Type                                        | Route                          | Module AI map                   |
-| ------ | -------------------- | ------------------------------------------- | ------------------------------ | ------------------------------- |
-| Auth   | `modules/core/auth`  | MultiPageModule                             | `/sign-in`, `/forgot-password` | `modules/core/auth/docs/AI.md`  |
-| Brief  | `modules/core/brief` | ContainedModule (Not-Contained — reporting) | `/`                            | `modules/core/brief/docs/AI.md` |
+| Module  | Path                   | Type                                            | Route                          | Module AI map                     |
+| ------- | ---------------------- | ----------------------------------------------- | ------------------------------ | --------------------------------- |
+| Auth    | `modules/core/auth`    | MultiPageModule                                 | `/sign-in`, `/forgot-password` | `modules/core/auth/docs/AI.md`    |
+| Brief   | `modules/core/brief`   | ContainedModule (Not-Contained — reporting)     | `/`                            | `modules/core/brief/docs/AI.md`   |
+| Watches | `modules/core/watches` | MultiPageModule (list, two forms, a detail)     | `/watches` ×4                  | `modules/core/watches/docs/AI.md` |
+| Stories | `modules/core/stories` | MultiPageModule (list + a Not-Contained detail) | `/stories` ×2                  | `modules/core/stories/docs/AI.md` |
+
+**The dependency runs one way: Stories imports `useWatchOptions` from Watches,
+and Watches never imports Stories.** A story belongs to a watch; a watch does not
+need to know what was made from it.
+
+`modules/core/_shared/` is **not a module**. It holds the vocabulary all three
+media modules speak — `media.types.ts` (tones, splits, source kinds, channels),
+`sentiment.ts` (`netOf`, `toneOf`), `labels.ts` (the words for all of them) — and
+`fixture-world.ts`, the one place the three fixture files agree on ids. It has no
+barrel in `modules/core/index.ts` and is reached by path, so importing a shared
+type never drags a module's components in behind it. `fixture-world.ts` is
+deleted with the fixtures and must not be imported outside a `*.fixtures.ts`.
 
 ## Shared components
 
@@ -115,22 +143,23 @@ The drawing language every reporting surface is built from. It was the Brief's
 until a second and third module needed the same squares; nothing about it is
 Brief-shaped now. All of it is exported from `@/components`.
 
-| Component        | Path                          | What it is                                                                                                    |
-| ---------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `Figure`         | `components/bit-type/`        | a number in the dot-matrix face. Sized by its caller — there is no theme step for a 7rem hero figure          |
-| `Mono`           | `components/bit-type/`        | a value or label that has to line up column-wise                                                              |
-| `Eyebrow`        | `components/bit-type/`        | the small uppercase label over or beside a thing. `component="h2"` when it is also a heading in the outline   |
-| `Heading`        | `components/bit-type/`        | a region's title, `h2` by default. `SectionHeading` is the usual way to reach it                              |
-| `Caption`        | `components/bit-type/`        | one sentence of context, in the body face, quietly                                                            |
-| `SectionHeading` | `components/section-heading/` | the line a region opens with: `Heading` left, `Eyebrow` right for the unit, the window or a legend            |
-| `Pill`           | `components/pill/`            | a mono uppercase capsule. A `<button>` when it does something, a `<span>` when it says something — never both |
-| `MaybeLink`      | `components/maybe-link/`      | a link whose route may not exist yet; renders its label as text until the `*_HREF` constant is set            |
-| `Delta`          | `components/delta/`           | a movement: direction glyph plus mono number. Red only when the movement is bad news                          |
-| `BitSpark`       | `components/bit-spark/`       | a sparkline as a trail of 2px cells, red for a net-negative subject                                           |
-| `BitSplit`       | `components/bit-split/`       | a sentiment split as a row of cells — red, grey, ink, left to right                                           |
-| `BitColumns`     | `components/bit-columns/`     | days of volume as stacked cells, one cell = N items, with the scale printed                                   |
-| `StepChart`      | `components/step-chart/`      | a time series in horizontal and vertical steps, never curves                                                  |
-| `DottedBaseline` | `components/dotted-baseline/` | every chart's baseline: a run of 2px cells inside a parent `<svg>`                                            |
+| Component                | Path                          | What it is                                                                                                                                          |
+| ------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Figure`                 | `components/bit-type/`        | a number in the dot-matrix face. Sized by its caller — there is no theme step for a 7rem hero figure                                                |
+| `Mono`                   | `components/bit-type/`        | a value or label that has to line up column-wise                                                                                                    |
+| `Eyebrow`                | `components/bit-type/`        | the small uppercase label over or beside a thing. `component="h2"` when it is also a heading in the outline                                         |
+| `Heading`                | `components/bit-type/`        | a region's title, `h2` by default. `SectionHeading` is the usual way to reach it                                                                    |
+| `Caption`                | `components/bit-type/`        | one sentence of context, in the body face, quietly                                                                                                  |
+| `SectionHeading`         | `components/section-heading/` | the line a region opens with: `Heading` left, `Eyebrow` right for the unit, the window or a legend                                                  |
+| `StatTile` / `StatTiles` | `components/stat-tile/`       | a row of evenly weighted figures, each a label, a figure and one line of context. `voice="mono"` for a value that is not a number — a ratio, an age |
+| `Pill`                   | `components/pill/`            | a mono uppercase capsule. A `<button>` when it does something, a `<span>` when it says something — never both                                       |
+| `MaybeLink`              | `components/maybe-link/`      | a link whose route may not exist yet; renders its label as text until the `*_HREF` constant is set                                                  |
+| `Delta`                  | `components/delta/`           | a movement: direction glyph plus mono number. Red only when the movement is bad news                                                                |
+| `BitSpark`               | `components/bit-spark/`       | a sparkline as a trail of 2px cells, red for a net-negative subject                                                                                 |
+| `BitSplit`               | `components/bit-split/`       | a sentiment split as a row of cells — red, grey, ink, left to right                                                                                 |
+| `BitColumns`             | `components/bit-columns/`     | days of volume as stacked cells, one cell = N items, with the scale printed                                                                         |
+| `StepChart`              | `components/step-chart/`      | a time series in horizontal and vertical steps, never curves                                                                                        |
+| `DottedBaseline`         | `components/dotted-baseline/` | every chart's baseline: a run of 2px cells inside a parent `<svg>`                                                                                  |
 
 Their geometry is `lib/bit.ts` and their number formatting is `lib/format.ts`.
 Neither touches the DOM, and neither belongs to a module.
@@ -142,11 +171,17 @@ in practice.
 
 ## State
 
-| Concern          | Where                                           |
-| ---------------- | ----------------------------------------------- |
-| Session + tokens | `stores/authStore.ts` (Zustand)                 |
-| Server data      | React Query — `auth.hooks.ts`, `brief.hooks.ts` |
-| Navbar collapsed | `AdminShell`, via `persistKey="mojito-admin"`   |
+| Concern          | Where                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Session + tokens | `stores/authStore.ts` (Zustand)                                                         |
+| Server data      | React Query — `auth.hooks.ts`, `brief.hooks.ts`, `watches.hooks.ts`, `stories.hooks.ts` |
+| List query state | `DataTableShell`'s own store — page, search, sort, filters, column preferences          |
+| Navbar collapsed | `AdminShell`, via `persistKey="mojito-admin"`                                           |
+
+There is no Zustand store beyond the session. Everything else is server state
+(React Query) or local to one component — the item filters on a story page are
+`useState`, because they are one reader's view of one page and nothing else needs
+them.
 
 The auth store is **in memory only, deliberately** — no `persist`. A refresh
 token in `localStorage` makes every XSS a permanent session theft. A reload
@@ -198,7 +233,8 @@ be a third surface competing with the split.
 
 ## Do not do
 
-- Do not scan the full app — it is small, but the rule holds.
+- Do not scan the full app — the rule holds however small it is.
+- Do not import Stories from Watches. The dependency runs one way.
 - Do not put logic in `app/`. Those six files are re-exports.
 - Do not **call** a `@peppermint/ui` helper (`rem()`, `createTheme()`) from a
   component that renders on the server — `BrandSplash` does not, deliberately.

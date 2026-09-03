@@ -39,7 +39,7 @@ The contract as proposed is recorded in `apps/mojito-app/docs/api-contracts/brie
 | Change a colour, font, or spacing    | this file → Language      | `config/theme/bit.css` (tokens), the component's `.module.css`      |
 | Add a chart                          | this file → Charts        | `@/components` → `dotted-baseline`, `step-chart`                    |
 | Change a state (loading/error/empty) | this file → States        | `components/board-states`                                           |
-| Make a link real                     | —                         | `brief.constants.ts` (`*_HREF`)                                     |
+| Make a link real                     | this file → Links         | `brief.constants.ts` (`*_HREF`)                                     |
 | Make the range control work          | this file → Range         | `brief.constants.ts`, `components/board-controls`, `brief.hooks.ts` |
 
 ## Files
@@ -122,6 +122,17 @@ or written twice and drifts.
 The figure sizes (7rem hero, 1.625rem tile, 1.375rem spine) are each component's
 own, passed as `className` — there is no theme step for a dot-matrix figure.
 
+## Links
+
+`STORY_HREF` and `WATCH_HREF` are **live**: every spine opens its story at
+`/stories/{id}`, and the subject in the controls row opens the watch the brief is
+about at `/watches/{meta.watchId}`. The subject is a `MaybeLink`, not a `Pill` —
+it is a lever, and a pill there would be a fact you could click.
+
+`ASSESSMENT_HREF`, `SOURCES_HREF`, `METHOD_HREF` and `COVERAGE_HREF` are still
+`undefined`, because those four routes do not exist. `MaybeLink` renders each
+label as text until one is set, and setting one is the whole change.
+
 ## States
 
 | State           | Where                                                             |
@@ -151,4 +162,6 @@ STANDARDS.md wants a date range shareable.
 - Do not colour text with `--bit-red`. Red is for marks, the hero figure, a delta
   that is bad news, and the quiet tag — each of which also says so in words.
 - Do not link to a route that does not exist; set the `*_HREF` constant when it does.
+- Do not hard-code `/stories/…` or `/watches/…` in a component. The two live
+  constants are in `brief.constants.ts`, beside the four that are not.
 - Do not make `Pill` a `<button>` without an `onClick` — a state and a lever must differ.

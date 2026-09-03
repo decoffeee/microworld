@@ -2,8 +2,12 @@
 
 import { Group, Tooltip } from "@peppermint/ui";
 
-import { RANGE_DISABLED_REASON, RANGE_OPTIONS } from "../../brief.constants";
-import { Eyebrow, Pill } from "@/components";
+import {
+  RANGE_DISABLED_REASON,
+  RANGE_OPTIONS,
+  WATCH_HREF,
+} from "../../brief.constants";
+import { Eyebrow, MaybeLink, Pill } from "@/components";
 import { formatClock, formatEdition } from "@/lib/format";
 
 import board from "../../brief.module.css";
@@ -29,7 +33,11 @@ export function BoardControls({
     <div className={board.controls}>
       <Group gap="xs" wrap="wrap">
         <Pill live>Live · to {formatClock(meta.collectedTo)}</Pill>
-        <Pill>{meta.subject}</Pill>
+        {/* The subject is the way into the watch this brief is about — the
+            configuration behind every number on the page. It is a link rather
+            than a pill because it is a lever, and a pill here would be a fact
+            you could click (DESIGN.md §1.9). */}
+        <MaybeLink href={WATCH_HREF?.(meta.watchId)}>{meta.subject}</MaybeLink>
         <Group aria-label="Window" gap="xs" role="group" wrap="nowrap">
           {RANGE_OPTIONS.map((option) => {
             const active = option.value === range;

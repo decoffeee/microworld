@@ -25,21 +25,21 @@ Authentication: the app's bearer token. `401` is handled by `lib/api.ts`.
 
 The TypeScript owner is `modules/core/brief/brief.types.ts`. Summary:
 
-| Field          | Type                    | Notes                                                                                         |
-| -------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
-| `range`        | `BriefRange`            | echoed back                                                                                   |
-| `meta`         | `BriefMeta`             | subject, edition/collected/compiled ISO timestamps, item counts, `sourcesMissing`             |
-| `net`          | `NetSentiment`          | `value` (points), `deltaPoints`, `deltaDays`, `reason`, daily `series`, `ticks`, `annotation` |
-| `signal`       | `SignalSummary \| null` | kind, headline, reading, `storyId`, press/social series, from/to labels                       |
-| `stories`      | `StorySummary[]`        | split (percent, sums to 100), tone, `mentions24h`, `velocityPct`, 12-point `spark`            |
-| `stats`        | `StatSummary[]`         | `value: number` + `format` — never pre-formatted text                                         |
-| `dailyVolume`  | `DayVolume[]`           | counts per polarity per ISO date, oldest first                                                |
-| `distribution` | `ScoreDistribution`     | 20 bins over −1…+1, mean, median, stdDev, count, `reading`                                    |
-| `channels`     | `ChannelMatrix`         | `counts[channel][day]`, short day labels, `reading`                                           |
-| `shareOfVoice` | `ShareOfVoice`          | rows with `sharePct`, `deltaPoints`, `isSubject`; `reading`                                   |
-| `hourly`       | `HourlyProfile`         | 24 `mean` + 24 `today`, `flaggedFrom` index or `null`, `reading`                              |
-| `sources`      | `SourceRow[]`           | kind, items, `reach` or `null`, split, `quietHours` or `null`                                 |
-| `calibration`  | `Calibration \| null`   | buckets (forecast %, observed %, count), `brier`, `resolved`, `right`, `reading`              |
+| Field          | Type                    | Notes                                                                                               |
+| -------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `range`        | `BriefRange`            | echoed back                                                                                         |
+| `meta`         | `BriefMeta`             | subject **and `watchId`**, edition/collected/compiled ISO timestamps, item counts, `sourcesMissing` |
+| `net`          | `NetSentiment`          | `value` (points), `deltaPoints`, `deltaDays`, `reason`, daily `series`, `ticks`, `annotation`       |
+| `signal`       | `SignalSummary \| null` | kind, headline, reading, `storyId`, press/social series, from/to labels                             |
+| `stories`      | `StorySummary[]`        | split (percent, sums to 100), tone, `mentions24h`, `velocityPct`, 12-point `spark`                  |
+| `stats`        | `StatSummary[]`         | `value: number` + `format` — never pre-formatted text                                               |
+| `dailyVolume`  | `DayVolume[]`           | counts per polarity per ISO date, oldest first                                                      |
+| `distribution` | `ScoreDistribution`     | 20 bins over −1…+1, mean, median, stdDev, count, `reading`                                          |
+| `channels`     | `ChannelMatrix`         | `counts[channel][day]`, short day labels, `reading`                                                 |
+| `shareOfVoice` | `ShareOfVoice`          | rows with `sharePct`, `deltaPoints`, `isSubject`; `reading`                                         |
+| `hourly`       | `HourlyProfile`         | 24 `mean` + 24 `today`, `flaggedFrom` index or `null`, `reading`                                    |
+| `sources`      | `SourceRow[]`           | kind, items, `reach` or `null`, split, `quietHours` or `null`                                       |
+| `calibration`  | `Calibration \| null`   | buckets (forecast %, observed %, count), `brier`, `resolved`, `right`, `reading`                    |
 
 ## Rules the frontend relies on
 
@@ -54,6 +54,10 @@ The TypeScript owner is `modules/core/brief/brief.types.ts`. Summary:
   an em dash, never zero.
 - **Sums.** A `SentimentSplit` sums to 100; `dailyVolume` totals are the sum of
   its three counts.
+- **`meta.watchId` and every `stories[].id` are real ids**, resolvable at
+  `/watches/{id}` and `/stories/{id}`. The board links to both. An id the other
+  endpoints do not know is worse than no id — the link would 404 rather than
+  render as text.
 
 ## Mock data
 

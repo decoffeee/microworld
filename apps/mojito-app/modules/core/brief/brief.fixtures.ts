@@ -1,3 +1,4 @@
+import { WATCH_IDS } from "@/modules/core/_shared/fixture-world";
 import type { DayVolume } from "@/modules/core/_shared/media.types";
 
 import type { BriefRange, BriefSnapshot, StorySummary } from "./brief.types";
@@ -128,6 +129,7 @@ const SNAPSHOT: BriefSnapshot = {
   range: "30d",
   meta: {
     subject: "Northwind Foods",
+    watchId: WATCH_IDS.northwind,
     editionAt: EDITION,
     collectedTo: "2026-09-02T06:52:00+01:00",
     compiledAt: "2026-09-02T06:58:00+01:00",

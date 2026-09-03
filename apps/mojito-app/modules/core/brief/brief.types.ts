@@ -32,6 +32,8 @@ export type BriefRange = "30d" | "7d" | "24h";
 export interface BriefMeta {
   /** The watch the brief is about, in the operator's words. */
   subject: string;
+  /** That watch's id, so the subject can be a link to it. */
+  watchId: string;
   /** ISO timestamp of the edition. */
   editionAt: string;
   /** ISO timestamp the newest item was collected at. */

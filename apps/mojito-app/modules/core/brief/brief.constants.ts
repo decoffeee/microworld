@@ -18,13 +18,21 @@ export const RANGE_DISABLED_REASON = "Ranges arrive with the API";
 /**
  * Where the board's links go.
  *
- * All `undefined` on purpose: the routes do not exist yet, and a link to a 404
- * is worse than a word. Each component renders its label as text while the
- * target is `undefined` and as a link the moment it is a string — the same
- * pattern as `TERMS_HREF` in the auth module. Set them here when the routes
- * land; nothing else changes.
+ * Each component renders its label as text while the target is `undefined` and
+ * as a link the moment it is a string — the same pattern as `TERMS_HREF` in the
+ * auth module. A link to a 404 is worse than a word, so a route that does not
+ * exist stays `undefined` here and nothing else has to change when it lands.
+ *
+ * Stories and Watches exist now, so those two are live: every spine opens its
+ * story, and the subject opens the watch the brief is about. The remaining four
+ * are routes nobody has built.
  */
-export const STORY_HREF: ((storyId: string) => string) | undefined = undefined;
+export const STORY_HREF: ((storyId: string) => string) | undefined = (
+  storyId,
+) => `/stories/${storyId}`;
+export const WATCH_HREF: ((watchId: string) => string) | undefined = (
+  watchId,
+) => `/watches/${watchId}`;
 export const ASSESSMENT_HREF: string | undefined = undefined;
 export const SOURCES_HREF: string | undefined = undefined;
 export const METHOD_HREF: string | undefined = undefined;

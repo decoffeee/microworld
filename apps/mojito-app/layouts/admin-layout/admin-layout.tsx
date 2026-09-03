@@ -35,9 +35,12 @@ const BRAND_MARK_SIZE = 18;
  * The brand goes in `brand`, so it sits at the top of the navbar level with the
  * header; the header itself carries the trail.
  *
- * No `search` config: there is one page and nothing to find. The control is
- * omitted rather than rendered inert, because a search box over a single screen
- * promises a finder that does not exist.
+ * No `search` config, still. There are pages to find things on now — Watches
+ * and Stories each carry their own search, scoped to what that list actually
+ * matches — but a global finder is a module of its own and nobody has built it.
+ * The control is omitted rather than rendered inert: a search box that searches
+ * nothing promises a finder that does not exist, and the rail already names
+ * `Search` as the row where it will live.
  *
  * ## The gate
  *
