@@ -60,7 +60,11 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  *
  * ## Red
  *
- * The one accent, and it means *negative* or *urgent* — never decoration. The
+ * The one accent, and it means *negative* or *urgent* — never decoration.
+ * Never stance: polarity is drawn in Mantine's stock `orange` (against) and
+ * `blue` (for) ramps, picked per scheme in `bit.css` as the `--bit-stance-*`
+ * tokens and validated there — no app override of either ramp is needed, which
+ * is why they do not appear below. The
  * ramp is re-cut so the filled shade in light (6) is the red the design was
  * validated with, and the filled shade in dark (5) is one step brighter, which
  * is what the same red needs to hold on a near-black ground.
@@ -81,7 +85,10 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  *
  * ## Fonts
  *
- * The body face is unchanged. The dot-matrix figure face and the mono label
+ * The body face is unchanged. Every body and heading stack gains the Devanagari companion
+ * (`--font-devanagari`, loaded in `root-layout.tsx`) after its Latin face, so
+ * mixed Nepali/English text falls through to a matched face instead of the
+ * OS default. The dot-matrix figure face and the mono label
  * face are loaded in `root-layout.tsx` and exposed as `--font-doto` and
  * `--font-mono`; they are voices the Brief uses, not the app's type.
  *
@@ -119,6 +126,17 @@ export const MOJITO_THEME: MantineThemeOverride = {
   primaryColor: "ink",
   primaryShade: { light: 8, dark: 1 },
   black: "#0b0b0b",
+
+  // Latin face first, then the Devanagari companion, then the shared fallbacks.
+  // `var()` inside `font-family` is valid CSS; the variable is set on `<html>`.
+  fontFamily: `"Stack Sans Text", var(--font-devanagari), "Stack Sans Headline", sans-serif`,
+  headings: {
+    fontFamily: `"Stack Sans Headline", var(--font-devanagari), sans-serif`,
+  },
+
+  // The motion system collapses to zero under reduced motion; Mantine's own
+  // transitions (Drawer, Popover, Collapse) follow the same preference here.
+  respectReducedMotion: true,
 
   components: {
     Button: Button.extend({

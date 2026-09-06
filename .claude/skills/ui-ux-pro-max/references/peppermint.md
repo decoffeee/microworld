@@ -85,15 +85,18 @@ the engine defaults to.
 
 ## §4 Per-app visual vocabulary
 
-Neither app has `apps/<app>/docs/design/` yet. Every `NEW TOKEN` goes through `/sync-design <app>`
-before anyone codes it.
+`gunaso` has no `apps/<app>/docs/design/` yet; **mojito-app's exists** (`apps/mojito-app/docs/design/`,
+written by `/sync-design` on 2026-09-06 — read it before proposing). Every `NEW TOKEN` still goes through
+`/sync-design <app>` before anyone codes it.
 
 - **mojito-app** — a monochrome _bit language_: dot-matrix figures, mono labels, one red, charts made
   of squares. Read `apps/mojito-app/docs/AI.md` → "The bit language" before proposing anything.
   Tokens: `apps/mojito-app/config/theme/theme.mantine.ts` (`colors.ink`, re-cut `colors.red`, pill
   `radius: "xl"` on controls, `primaryShade { light: 8, dark: 1 }`), `config/theme/bit.css`
   (`--bit-*`), `config/theme/surface.ts`. Figures are hand-drawn SVG in `components/bit-*`, not
-  chart components. Type voices are components (`Figure`, `Mono`, `Eyebrow`, `Heading`, `Caption`).
+  chart components. Type voices are components (`Figure`, `Mono`, `Eyebrow`, `Heading`, `Caption`). Colour has three jobs
+  only — ink, red for state, the validated blue↔orange `--bit-stance-*` pair for polarity — and a
+  Devanagari companion face (`--font-devanagari`) trails every text stack.
 - **gunaso** — the shared Peppermint look: `usage-doc/ui/theme.md`; the dashboard module is the
   reference for `@peppermint/ui/charts` usage.
 

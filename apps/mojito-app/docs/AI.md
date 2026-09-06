@@ -15,9 +15,11 @@ link to one renders as text until it does.
 
 Behind all of it: a sign-in door and a password-reset request.
 
-The product's look is a monochrome bit language — dot-matrix figures, mono
-labels, one red, charts made of squares — set app-wide by
-`config/theme/theme.mantine.ts` and drawn in full on the Brief.
+The product's look is a near-monochrome bit language — dot-matrix figures, mono
+labels, one red that means bad news, a blue↔orange pair that means stance and
+nothing else, charts made of squares — set app-wide by
+`config/theme/theme.mantine.ts` and `config/theme/bit.css` and drawn in full on
+the Brief.
 
 Modelled on `apps/gunaso`, which is the fuller reference for every pattern here.
 When a pattern below looks thin, read gunaso's version of the same file before
@@ -206,14 +208,22 @@ are client-reference proxies.
 
 ## Design docs
 
-There is no `apps/mojito-app/docs/design/` folder yet; `.claude/DESIGN.md` is
-the doctrine. The visual identity lives in code instead: `config/theme/theme.mantine.ts`
-(the palette and control shapes, merged over `peppermintTheme`), the two fonts
-in `layouts/root-layout/root-layout.tsx` (`--font-doto`, `--font-mono`), the bit
-tokens in `config/theme/bit.css`, and the type voices in `components/bit-type/`.
-The design source is the "Brief Explorations" canvas, direction B. Run
-`/sync-design mojito-app` if written guidelines arrive; do not hand-write a
-`docs/design/` folder.
+`.claude/DESIGN.md` is the doctrine; this app's direction is `docs/design/`:
+`design-system.md` (every token, its home in code, the three colour jobs and the
+validated stance pair), `motion-system.md` (three durations, reduced motion) and
+`DESIGN.md` (personality, the eleven Mintwater laws as doctrine, the five
+"no data" states, the six screens). Repeated surfaces are `docs/patterns/`:
+the context bar, the evidence drawer, the command palette, the quiet states.
+All of it was written by `/sync-design mojito-app` on 2026-09-06 from the
+Mintwater document set in the repo-root `docs/` and the confirmed direction
+brief; re-run it when those change rather than editing by hand.
+
+The identity itself lives in code: `config/theme/theme.mantine.ts` (the palette
+and control shapes, merged over `peppermintTheme`), the three fonts in
+`layouts/root-layout/root-layout.tsx` (`--font-doto`, `--font-mono`,
+`--font-devanagari`), the bit tokens in `config/theme/bit.css`, and the type
+voices in `components/bit-type/`. The original design source is the "Brief
+Explorations" canvas, direction B.
 
 ## The admin ground
 

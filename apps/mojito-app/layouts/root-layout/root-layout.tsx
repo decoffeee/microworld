@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Doto, Geist_Mono } from "next/font/google";
+import { Doto, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import { ColorSchemeScript } from "@peppermint/ui";
 
 import { DEFAULT_COLOR_SCHEME } from "@/config/theme/colorScheme";
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * The two voices the Brief speaks in besides the body face.
+ * The voices the app speaks in besides the body face.
  *
  * Doto is the dot-matrix face every figure on the board is set in; Geist Mono
  * carries labels and eyebrows. Neither replaces the app's body font — they are
@@ -40,6 +40,24 @@ const doto = Doto({
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  display: "swap",
+});
+
+/**
+ * The Devanagari companion face.
+ *
+ * A comment here routinely mixes Devanagari, romanised Nepali and English, and
+ * neither Doto nor Geist Mono carries Devanagari. Noto Sans Devanagari trails
+ * the body stack (`theme.mantine.ts`) and the mono stack (`bit.css`) as
+ * `--font-devanagari`, so Nepali glyphs fall through to a face matched on
+ * weight rather than to whatever the OS picks. Digits in chrome stay Western,
+ * so the dot-matrix figure face does not take it. Only the weights the body
+ * uses are loaded — 400, 500, 600 — the same three the type scale allows.
+ */
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ["devanagari", "latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-devanagari",
   display: "swap",
 });
 
@@ -65,7 +83,7 @@ const geistMono = Geist_Mono({
 export function LayoutRoot({ children }: LayoutRootProps) {
   return (
     <html
-      className={`${doto.variable} ${geistMono.variable}`}
+      className={`${doto.variable} ${geistMono.variable} ${notoDevanagari.variable}`}
       lang="en"
       suppressHydrationWarning
       data-mantine-color-scheme={DEFAULT_COLOR_SCHEME}
