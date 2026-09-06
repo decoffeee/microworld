@@ -372,7 +372,7 @@ Examples:
 **Tier 1+ only:**
 
 - Read `apps/<app>/docs/AI.md` and the module's `docs/AI.md` before touching code.
-- Read design docs (`design-system.md`, `motion-system.md`, `DESIGN.md`) before visual work.
+- Read design docs (`design-system.md`, `motion-system.md`, `DESIGN.md`) before visual work; when a Tier 2 surface needs a direction those docs do not answer, run `/ui-ux-pro-max` (search + translate only; `/sync-design` remains the token writer).
 - Update `docs/AI.md` whenever module structure changes. Use `/update-ai-map`.
 - Backend docs arrived or changed → `/sync-api <app> <domain>` (canonical intake: `docs/backend/<domain>/`; never guess DTO shapes a contract digest answers).
 - Design guidelines arrived or changed → `/sync-design <app>` (produces `docs/design/` + theme tokens).

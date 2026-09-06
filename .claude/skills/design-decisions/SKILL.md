@@ -93,7 +93,9 @@ put the load-bearing ones to the user in Phase 1.5, never default silently.
    exists). You cannot lay out what you have not inventoried. Note that the builder requires the entity
    to extend `Record<string, unknown>`, and that its status set drives tabs, badges, and columns.
 4. **Tone.** Two or three adjectives for how it should feel (e.g. "calm, precise, trustworthy"). This
-   constrains density, color use, and motion — always within `design-system.md` tokens.
+   constrains density, color use, and motion — always within `design-system.md` tokens. If the tone is
+   undecided or the surface is a new signature moment, run `/ui-ux-pro-max` first — it returns a
+   confirmed visual direction brief in Mantine terms and hands new tokens to `/sync-design`.
 5. **Primary hierarchy.** Rank what matters: the page-level anchor (#1), then each region's local
    anchor, and confirm they don't compete (`DESIGN.md` §1.1). Most screens have exactly one thing that
    should win the eye.
