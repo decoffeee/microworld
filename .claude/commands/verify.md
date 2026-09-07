@@ -35,9 +35,7 @@ after types and lint pass. Never run write-mode `pnpm format` concurrently with 
 **Filter scoping:** if $ARGUMENTS includes --filter name, apply the filter to
 check-types, lint, and build only. `format`/`format:check` exist at the repo root
 only — never pass them a `--filter`; to scope formatting, use path arguments
-instead (e.g. `pnpm exec prettier --check "apps/<app>/**/*.{ts,tsx,md}"`). Known gap:
-`apps/mintflow` has no `check-types` script — the verifier reports it SKIPPED;
-do not invent the script.
+instead (e.g. `pnpm exec prettier --check "apps/<app>/**/*.{ts,tsx,md}"`).
 
 ## Step 2b — Design scan (visual files only)
 
@@ -63,7 +61,7 @@ For each file in scope, run the following checks. Each check is labeled with its
 grep -n "weight=" <file> | head -10
 ```
 
-Look for `<PhosphorIcon` or phosphor icon component usages (identified by `weight=` prop or `Ph` prefix) that are inside a `<button>`, `<ActionIcon>`, or clickable wrapper without a nearby `aria-label` attribute on the same element or its parent.
+Look for icon component usages (any `*Icon` import from `@peppermint/ui/icons`, or a `weight=` prop) that are inside a `<button>`, `<ActionIcon>`, or clickable wrapper without a nearby `aria-label` attribute on the same element or its parent.
 
 Flag pattern: icon used as the sole content of an interactive element, with no `aria-label` within 3 lines.
 
@@ -131,10 +129,10 @@ If a module's structure changed (a component/file added, removed, or renamed und
 
 ## Step 2c — Contract completeness (only when a requirements artifact is in scope)
 
-Run this only when a `tuned_requirement.md` (or the feature's flow/requirements artifact) exists for the work in scope and a build is about to start. It turns "the contract is complete" from a promise into a check.
+Run this only when `docs/requirements/<feature>.md` (or the feature's flow/requirements artifact) exists for the work in scope and a build is about to start. It turns "the contract is complete" from a promise into a check.
 
 ```bash
-grep -nE "\[placeholder\]|\bTBD\b|\[fieldName\]|\[error\.code\]|\[roles\]|\[what shows\]|\[where the user lands\]|see Error → UI Behavior" docs/tuned_requirement.md
+grep -nE "\[placeholder\]|\bTBD\b|\[fieldName\]|\[error\.code\]|\[roles\]|\[what shows\]|\[where the user lands\]|see Error → UI Behavior" docs/requirements/<feature>.md
 ```
 
 Every per-feature section — including the `UI States`, `Error → UI Behavior`, `Field → API Mapping`, `Permissions`, and `Post-success Navigation` sections produced by `mint-requirements-tuner` — must hold confirmed values, not template stubs. Any remaining bracket `[placeholder]` or unresolved `TBD` means the contract is incomplete: flag `[BLOCK]` and do not proceed to build until it is filled at the gate. The one exception is a `TBD` the user explicitly authorized as a deferral (per `mint-requirements-tuner` rule 3) — note it, do not block on it.

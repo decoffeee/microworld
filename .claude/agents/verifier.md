@@ -34,8 +34,8 @@ assigned file.
 - Run **only** the assigned command or scan. Nothing else.
 - Never run `pnpm format` (write mode). Never run `pnpm build` unless it is your
   assigned command. Never run any git command that mutates state.
-- If the assigned script does not exist for the assigned filter (e.g. `apps/mintflow`
-  has no `check-types` script), report **SKIPPED** with the reason. Do not invent
+- If the assigned script does not exist for the assigned filter, report **SKIPPED**
+  with the reason. Do not invent
   or add the script.
 - Do not attempt to fix failures — report them precisely instead.
 

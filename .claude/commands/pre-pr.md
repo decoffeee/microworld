@@ -10,9 +10,10 @@ Do not proceed to Step 2 if ANY check fails — check-types, lint, build, or for
 
 **Note:** Steps 1 → 2 → 3 remain strictly sequential gates. Git push, PR creation, and greploop are never parallelized.
 
-## Step 2 — Check AI maps
+## Step 2 — Check AI maps and the config
 
-Run `/doc-check` for the app and module in scope.
+Run `/doc-check` for the app and module in scope. If any file under `.claude/` changed on
+this branch, also run `bash .claude/scripts/config-check.sh` and fix every finding.
 
 If any AI map entries are stale or missing, run `/update-ai-map` before continuing.
 
@@ -44,7 +45,7 @@ Compose the PR description following the format in `.claude/STANDARDS.md > Agent
 - list of modules, packages, or files touched
 
 ## Screenshots
-- (if UI changed: run /visual-review on the touched routes and reference the capture paths + findings here)
+- (if UI changed and the user asked for /visual-review: reference the capture paths + findings; otherwise state "rendered result not reviewed")
 
 ## Docs updated
 - list of docs/AI.md files updated
@@ -67,7 +68,7 @@ Compose the PR description following the format in `.claude/STANDARDS.md > Agent
 Push the branch:
 
 ```bash
-git push -u origin <branch-name>
+git push -u "$(git remote | head -1)" <branch-name>
 ```
 
 Create the PR using gh CLI:

@@ -1,101 +1,36 @@
 You are bootstrapping the documentation structure for an app.
 
-Arguments: $ARGUMENTS (app name, e.g. "mintway" or "mintflow")
+Arguments: $ARGUMENTS (app name, e.g. "mojito-app"). If empty, ask which app. Do not guess.
 
-## Step 1 — Confirm target
+## Step 1 — Create only what the apps actually use
 
-If $ARGUMENTS is empty, ask which app to bootstrap. Do not guess.
-
-The target app lives at `apps/$ARGUMENTS/`.
-
-## Step 2 — Create the docs/ tree
-
-Create these folders and files under `apps/$ARGUMENTS/docs/`:
+Under `apps/$ARGUMENTS/docs/` (skip anything that already exists):
 
 ```
 docs/
+├── AI.md                    # the app map — author per .claude/AI-AUTHORING.md
 ├── design/
-│   ├── design-system.md
+│   ├── design-system.md     # tokens: written by /sync-design, never by hand
 │   ├── motion-system.md
-│   └── DESIGN.md
-├── components/
-├── modules/
-├── utils/
-├── patterns/
-├── decisions/
-└── api-contracts/
+│   └── DESIGN.md            # app personality on top of .claude/DESIGN.md
+├── api-contracts/           # one <domain>.md per backend domain, written by /sync-api
+└── decisions/               # decisions that must not be re-decided (one .md each)
 ```
 
-For `design-system.md`, create with this structure:
+Placeholder content for the three design files: a title, one line saying
+"Populated by `/sync-design <app>` — do not invent tokens", and the section headings
+from `.claude/skills/mint-design-sync/SKILL.md` §3. Empty directories get a `.gitkeep`.
 
-```md
-# Design System — <App Name>
+Do **not** create `components/`, `modules/`, `utils/`, or `patterns/` doc folders —
+`docs/AI.md` and each module's `docs/AI.md` are the map (`.claude/AI-AUTHORING.md`).
 
-> Fill this in as design decisions are made. Do not invent tokens — document what is actually used.
+## Step 2 — `AI.md`
 
-## Color tokens
+If `docs/AI.md` is missing, write it from the app's real routes and modules using the
+shape of `apps/mojito-app/docs/AI.md` (purpose, the one thing to know first, read-by-task
+table, routes, layouts, modules, state, do-not-do). Never leave it as a stub.
 
-## Typography
+## Step 3 — Report
 
-## Spacing scale
-
-## Border radius
-
-## Shadows
-
-## Z-index scale
-
-## Layout and breakpoints
-
-## Component rules
-
-## Usage constraints
-```
-
-For `motion-system.md`:
-
-```md
-# Motion System — <App Name>
-
-> Fill this in as motion decisions are made.
-
-## Philosophy
-
-## Durations
-
-## Easings
-
-## Reusable motion helpers
-
-## Reduced-motion behavior
-
-## Anti-patterns
-```
-
-For `DESIGN.md`:
-
-```md
-# Design Direction — <App Name>
-
-> Fill this in before starting visual work on the app.
-
-## Visual personality
-
-## Component mood
-
-## Interaction principles
-
-## Layout guidance
-
-## References and examples
-```
-
-All other folders (`components/`, `modules/`, `utils/`, `patterns/`, `decisions/`, `api-contracts/`) are created empty. Add a `.gitkeep` file to each so they are tracked by git.
-
-## Step 3 — Update the app AI map
-
-Open `apps/$ARGUMENTS/docs/AI.md` and update the design docs location entry to point to `docs/design/` (removing any "pending" note).
-
-## Step 4 — Report
-
-Respond with the files created and a reminder that the design docs are scaffolded with placeholders — fill them in before starting visual work on the app.
+List the files created, and remind the user that `design/` holds placeholders until
+`/sync-design <app>` runs.

@@ -46,7 +46,7 @@ Do not rewrite the full AI map. Update only the stale sections:
 
 If `apps/<app>/modules/<group>/<module>/docs/AI.md` does not exist yet, create it.
 
-Follow the module AI map template from `## Tactical Programming for AI Agents` in `.claude/CLAUDE.md`.
+Follow the module AI map template in `.claude/AI-AUTHORING.md`; copy the shape of `apps/mojito-app/modules/core/watches/docs/AI.md`.
 
 ## Step 6 — Report
 

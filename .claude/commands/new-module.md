@@ -1,81 +1,66 @@
-You are scaffolding a new module for the Peppermint monorepo.
+You are building one or more new Peppermint modules. This is the **single entry point**
+for Tier 2 module work — it runs the whole pipeline and stops to ask you exactly twice
+before code is written.
 
-Arguments: $ARGUMENTS (path to a requirements doc, a module name, or empty)
+Arguments: $ARGUMENTS — a raw description, a path to a rough requirements doc, or a path
+to an already-tuned `docs/requirements/<feature>.md` (then skip to Step 4).
 
-Follow this sequence exactly; within Step 3b, independent modules build concurrently.
+Never work on `main`. Never dispatch a single builder. Never launch a review unprompted.
 
-## Step 1 — Read context first
+## Step 1 — Size and set up
 
-Before writing any code, read:
+State `Tier 2 — build`. Create `dev/<feature>` from the current branch and
+`.todo/<feature>-todo.md` with the phases below as checkboxes. Read
+`apps/<app>/docs/AI.md`; if `apps/<app>/docs/api-contracts/<domain>.md` exists read it;
+if `docs/backend/<domain>/` exists without a digest, run `/sync-api <app> <domain>` first.
 
-- `.claude/CLAUDE.md` (architecture rules)
-- `usage-doc/module-patterns/README.md` (module pattern decision matrix)
-- `apps/<app>/docs/AI.md` for the target app
+## Step 2 — Round 1: vision, types, surface (ONE question set)
 
-## Step 2 — Structure requirements
+Run, **without asking anything yet**:
 
-If $ARGUMENTS points to an unstructured requirements doc, or if no structured requirements exist yet:
+1. `design-decisions` Phase 1 (frame: job, audience, entity inventory, tone, hierarchy,
+   constraints). Tone comes from `apps/<app>/docs/design/`; run `/ui-ux-pro-max` only
+   when those docs do not answer it **and** the user asked for a direction.
+2. `mint-requirements-tuner` Phase 1–2 (parse; propose a module-type tag per module).
+3. `design-decisions` Phase 2.1 (page inventory, independent-vs-nested, modal-vs-page
+   score).
 
-- Invoke the `/mint-requirements-tuner` skill to turn raw requirements into a structured document
-- Do not proceed to Step 3 until the requirements document is complete and confirmed
+Then ask **one** `AskUserQuestion` set (2–4 questions, each a fork with a
+`(Recommended)` first option and a `preview` where spatial), covering: the module-type
+table, surface/route shape, form depth and placement, density/fidelity, the one primary
+action. Never ask what the repo already answers. Wait for the answers; if one redirects
+the frame, revise and re-ask only the affected question.
 
-## Step 3 — Scaffold the module(s)
+## Step 3 — Round 2: the gap interview, then the document
 
-**Both paths:** before writing any code, create the `dev/<feature-name>` branch
-(never work on main) and a phase-organized `.todo/<task>-todo.md` per CLAUDE.md.
+Run `design-decisions` Phase 2.2–2.5 and Phase 3 with the confirmed direction, then the
+tuner's Phase 3 gap analysis (Checklist A–M, section L from a real scan of the app).
+Ask **one** batched interview for every flagged gap (tuner Phase 4 rules: zero
+assumptions, one module at a time if many). When every gap is resolved, write
+`docs/requirements/<feature>.md` in the tuner's Output Format — with the design
+decisions folded into the Form / Columns / UI States sections — and run `/verify` Step
+2c on it. Commit: `[<app>/<feature>] docs: tuned requirements`.
 
-### Step 3a — Single module
+## Step 4 — Build
 
-Invoke the `/mint-module-builder` skill using the structured requirements document.
+- Exactly one module → build **inline** per `mint-module-builder` (router → one
+  reference file → `usage-doc/admin/<Shell>.md`).
+- 2+ independent `[CONTAINED]` / `[MULTI_PAGE]` rows → pre-create any `_shared/` asset,
+  then dispatch one `module-builder` per row **in a single message** using the
+  `.claude/PARALLEL.md` §4 template. `[NOT_CONTAINED]` / `[CUSTOM]` and dependent rows
+  build inline afterwards.
+- Wiring pass (you, not the builders): group barrels, `app/` re-exports, parent and
+  app `docs/AI.md` rows.
 
-Follow every step in the build guide for the assigned module type (ContainedModule, MultiPageModule, ModalModule, or RouteModule).
+## Step 5 — Verify, commit, ask about review
 
-### Step 3b — 2+ independent modules (parallel dispatch)
+`pnpm format` (agents idle), then `/verify` (inline for a normal-sized change). Fix
+failures yourself. Check the `.todo` boxes, commit in the repo format, then put the
+`.claude/PARALLEL.md` §7 question: review this phase at all, and dual or Claude-only?
+Apply any fixes, commit.
 
-When the Module Breakdown table lists 2+ independent modules, follow `.claude/PARALLEL.md`:
+## Step 6 — Report
 
-1. Pre-create any shared assets (`_shared/`) that 2+ modules need.
-2. Dispatch one `module-builder` agent per `[CONTAINED]`/`[MULTI_PAGE]` row, concurrently in a single message, using the mandatory dispatch prompt template.
-3. `[NOT_CONTAINED]`/`[CUSTOM]` rows and dependent modules are built inline/sequentially by the main session.
-
-### Step 3c — Wiring pass (after agents return)
-
-From the agent reports, the main session updates group/parent barrels and creates `app/` route re-exports. Agents never write these files. `.todo` boxes are checked only after verification passes (Step 6), per `.claude/PARALLEL.md` Section 5.
-
-## Step 4 — Create the module AI map
-
-After scaffolding, create `apps/<app>/modules/<group>/<module>/docs/AI.md` for the new module.
-
-(In Step 3b dispatch, each module's own AI map arrives from its `module-builder` agent — the main session only writes parent-domain and app-level maps.)
-
-The AI map must include:
-
-- Module purpose
-- Module type
-- Route (if any)
-- Entry files
-- Common edit targets table
-- State ownership
-- Do-not-do list
-
-## Step 5 — Update the app AI map
-
-Open `apps/<app>/docs/AI.md` and add the new module to the Major Modules table.
-
-## Step 6 — Verify
-
-Run `/verify` to confirm no type errors or lint failures were introduced. `/verify` parallelizes internally per `.claude/PARALLEL.md`.
-
-## Step 6b — Commit + dual adversarial review
-
-Commit the phase (`git add` + `git commit`, repo commit format), then run the dual adversarial review per `.claude/PARALLEL.md` Section 7 (Codex + `adversarial-reviewer` in parallel). Apply combined fixes, commit them.
-
-## Step 7 — Report
-
-Respond with:
-
-- What was scaffolded (module type, files created)
-- Docs created or updated
-- Verification results
-- Any assumptions made
-- Any follow-up tasks
+What was built (modules, types, files), the requirements doc path, docs updated,
+verification results, assumptions, follow-ups, and whether `/visual-review` ran (it
+runs only when the user asks by name — say so if it did not).

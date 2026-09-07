@@ -31,12 +31,10 @@ If any of these is missing from your prompt, stop and report the gap instead of 
    `reference/contained-single-page.md` for `[CONTAINED]`,
    `reference/contained-multi-page.md` for `[MULTI_PAGE]`. That reference file holds your
    step-by-step build order — do not build from the router alone.
-2. `.claude/CLAUDE.md` — stack rules, naming conventions, component structure. It is
-   already in your context; do **not** additionally read `.claude/rules.md`, which is
-   only a compact mirror of it (CLAUDE.md wins on any disagreement) — reading both
-   double-loads the same rules for no gain.
-3. The parent domain's `docs/AI.md`.
-4. The reference sibling sub-module.
+2. `.claude/CLAUDE.md` — stack rules, naming, component structure. Already in your
+   context; do not re-read it.
+3. `usage-doc/admin/<Shell>.md` for the shell you mount (prop table + example).
+4. The parent group's `docs/AI.md` and the reference module named in your dispatch.
 5. `apps/<app>/docs/api-contracts/<domain>.md` if it exists — the authority on DTO
    shapes, endpoints, and envelopes. Never guess an API shape it answers; if your
    domain has `docs/backend/<domain>/` but no digest, report it as a blocker so the
@@ -45,8 +43,8 @@ If any of these is missing from your prompt, stop and report the gap instead of 
 ## Build order (within your unit)
 
 Follow the skill's step guide for your module type:
-types → query keys → API functions → columns → form → pages → your module's
-`index.ts` barrel → your module's `docs/AI.md` (the skill's final step; author it
+types → hooks (keys, params, fetch) → API functions → columns → form fields → pages →
+your module's `index.ts` barrel → your module's `docs/AI.md` (the skill's final step; author it
 per `.claude/AI-AUTHORING.md`).
 
 **Skip the app-page and outer-barrel steps** in the skill — those files are
@@ -73,11 +71,11 @@ orchestrator-owned. Report their content instead (see report format).
 ### Wiring for orchestrator
 - Parent barrel (<path>): add line → export * from "./<sub-module>";
 - App routes needed (one line PER route — MultiPage modules have several,
-  e.g. list, new, [id], [id]/edit). Use the skill's app-page idiom — named
-  import + default export, never `export { default }`:
+  e.g. list, new, [id], [id]/edit). Named import + default export, never
+  `export { default }`:
   - <app/ path> → content:
     import { Module<Name> } from "@/modules/<group>/<name>";
-    export default Module<Name>;        // or Module<Name>.main / .new / .edit / .view
+    export default Module<Name>;        // or Module<Name>New / Module<Name>Edit / Module<Name>View
 - Parent AI.md row: | <module> | <type> | <route> | <entry file> |
 
 ### Assumptions
