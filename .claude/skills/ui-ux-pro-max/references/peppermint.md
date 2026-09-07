@@ -20,7 +20,7 @@ searchable: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --
 | Skeleton                   | `Skeleton` shaped like the rows or tiles, `role="status" aria-busy`                                                           | `.claude/STANDARDS.md`                     |
 | Empty / no-results / error | The shell's `DataTableShellEmptyState` (three variants); a page-level `*States` component elsewhere                           | `usage-doc/admin/DataTableShell.md`        |
 | Tabs                       | `DataTableShell tabs=[{ label, icon, filter \| forceFilter }]`                                                                | `usage-doc/admin/DataTableShell.md`        |
-| Filters / search           | URL search params; `headerRight` for the primary action; `searchScopeLabel` names the scope                                   | `.claude/rules.md`                         |
+| Filters / search           | URL search params; `headerRight` for the primary action; `searchScopeLabel` names the scope                                   | `.claude/CLAUDE.md`                        |
 | Row / bulk actions         | `rowActionsColumn` / `RowActionsMenu`: destructive last below a divider; hidden beats disabled + `disabledReason`             | `usage-doc/admin/actions.md`               |
 | Nav / breadcrumbs          | `AdminShell` navigation + `breadcrumbs`; `ModuleHeader`, `AccessMenu`, `BookmarkButton` from `@peppermint/ui`                 | `usage-doc/admin/AdminShell.md`            |
 | Hero / CTA                 | N/A — `DESIGN.md` Part 5 patterns; one page-level anchor (§1.1)                                                               | `.claude/DESIGN.md`                        |

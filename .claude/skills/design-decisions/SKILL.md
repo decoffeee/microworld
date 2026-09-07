@@ -90,8 +90,8 @@ put the load-bearing ones to the user in Phase 1.5, never default silently.
    clarity and one obvious next step. These pull opposite ways — pick.
 3. **Content inventory — the real entity.** Name the primary entity and list its _actual_ fields,
    statuses, longest realistic label, and worst-case counts (pull from the contract digest when it
-   exists). You cannot lay out what you have not inventoried. Note that the builder requires the entity
-   to extend `Record<string, unknown>`, and that its status set drives tabs, badges, and columns.
+   exists). You cannot lay out what you have not inventoried. The entity is a plain interface (never
+   `extends Record<string, unknown>`), and its status set drives tabs, badges, and columns.
 4. **Tone.** Two or three adjectives for how it should feel (e.g. "calm, precise, trustworthy"). This
    constrains density, color use, and motion — always within `design-system.md` tokens. If the tone is
    undecided or the surface is a new signature moment, run `/ui-ux-pro-max` first — it returns a
@@ -110,7 +110,9 @@ feels arbitrary, Phase 1 wasn't answered hard enough — go back.
 ## Phase 1.5 — Confirm the vision (mandatory question gate)
 
 **This gate runs every single time. It is not optional and not skippable when the answer "seems
-obvious."** Before committing to any DECIDE output, use **`AskUserQuestion`** to put the load-bearing
+obvious."** When invoked from `/new-module`, do not ask here: hand your questions (with the
+recommendation and previews already crafted) to the orchestrator, which merges them into its
+Round 1 set together with the tuner's module-type table. Before committing to any DECIDE output, use **`AskUserQuestion`** to put the load-bearing
 design decisions to the user and confirm the direction you are forming is the one they want. A named
 assumption is _confirmed_, not silently taken.
 
@@ -167,8 +169,8 @@ Decide the surface, and justify every page:
   create/edit, ≤ ~8 fields) vs. **MultiPageModule** (list + new + edit + view routes, complex/stepped
   form) vs. a **sub-module** nested under an existing parent (never a sibling `<module>-<sub>/` folder).
 - Separate **reuse from build-new**: what is already covered by `@peppermint/admin`
-  (`ModalTableShell`, `DataTableShell`, `FormWrapper`, `FormShell`) and `@peppermint/ui` (`ModalPaper`,
-  inputs, `Badge`, `Text`) — and the _only_ net-new pieces this module genuinely adds over them. Don't
+  (`ModalTableShell`, `DataTableShell`, `FormWrapper`, `FormShell`) and `@peppermint/ui` (`Box`, inputs,
+  `Badge`, `Text`, `VisuallyHidden`) — and the _only_ net-new pieces this module genuinely adds over them. Don't
   rebuild a shell to add one column.
 
 **Step 1 — Classify the module: independent vs nested (verify against the API URL, not the UI).**

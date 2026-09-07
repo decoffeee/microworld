@@ -42,14 +42,6 @@ When the user hands over new backend docs, put them here — never in `.todo/`
 (task-scoped, gets deleted) and never inside a module folder. One folder per
 backend domain/app (`events`, `organization`, `authenticate`, …).
 
-**Per-app override.** If `apps/<app>/docs/backend/` already has entries for other
-domains (e.g. grandway's `authenticate/`, `audit/`, `lead-management/` — each a
-three-file `CONCEPT.md`/`FLOWS.md`/`INTEGRATION.md` set sourced straight from
-that project's own backend repo, not staged through `docs/backend/`), mirror
-_that app's_ established shape and intake source for the new domain instead of
-the generic path/output below. Consistency within an app that already has a
-working convention wins over the generic default.
-
 ## 2. Read order
 
 1. `INTEGRATION.md` — the frontend-facing summary; conventions and DTO shapes.
@@ -62,12 +54,7 @@ working convention wins over the generic default.
 
 ## 3. Produce the contract digest
 
-Under the per-app override (§1), write the app's established three-file set
-instead (e.g. `apps/<app>/docs/backend/<domain>/{CONCEPT,FLOWS,INTEGRATION}.md`)
-— match an existing sibling domain folder in that app file-for-file rather than
-the shape below.
-
-Otherwise, write `apps/<app>/docs/api-contracts/<domain>.md`:
+Write `apps/<app>/docs/api-contracts/<domain>.md`:
 
 ```markdown
 # API Contract — <Domain>
@@ -113,18 +100,18 @@ be shorter than the backend docs, not a copy of them.
 
 Only when a target module exists or is being built (digest-only sync is valid).
 Follow the existing module convention (reference:
-`apps/mintflow/modules/admin/organization/event-log/`):
+`apps/mojito-app/modules/core/watches/`):
 
 ```txt
 <module>/
-├── <camelName>.types.ts      # DTOs from the digest; shared domain types go in ../_shared/
-├── <camelName>.queryKeys.ts  # query keys next to their query functions
-└── <camelName>.api.ts        # fetch functions: import api from "@/lib/api", typed params + returns
+├── <name>.types.ts   # DTOs from the digest; shared domain types go in ../_shared/
+├── <name>.hooks.ts   # createQueryKeys + query hooks, next to the fetch functions they call
+└── <name>.api.ts     # fetch functions: import { api } from "@/lib/api", typed params + returns
 ```
 
 Rules:
 
-- `import api from "@/lib/api"` — never `@peppermint/api-client`, never inline Axios.
+- `import { api } from "@/lib/api"` — never `@peppermint/api-client`, never inline Axios.
 - Map envelope → UI shape at this layer (e.g. `meta.count` → `total`), so
   components never depend on the raw backend envelope.
 - Type every function's params and return. No `any`.

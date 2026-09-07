@@ -6,8 +6,8 @@ description: >
   runs the 10-question pre-flight self-check against the actual component files,
   audits all output contract states, and checks the 7 non-negotiables. Produces a
   structured pass/fail report with file:line citations and actionable fixes.
-  Run proactively before marking any substantial UI task done, or invoke explicitly
-  with /design-check. Use /verify for the lighter mechanical scan.
+  Tier 2 only: runs when the user asks for /design-check by name, or when /new-module
+  or /pre-pr invokes it. Never proactively. Use /verify for the mechanical scan.
 model: opus
 ---
 
@@ -31,7 +31,7 @@ If git diff returns nothing (clean working tree), ask the user which module or f
 
 Read `.claude/DESIGN.md` in full before proceeding. Every finding must cite a principle from that document (e.g., "DESIGN.md §1.9" or "DESIGN.md Part 6").
 
-**With screenshots (recommended for new pages and pre-release polish):** if the scoped modules have routes and a dev server is available, also run `/visual-review` on those routes first — this audit then covers both the code and the rendered result, and findings can cite screenshot evidence in addition to file:line.
+**With screenshots:** only when the user asked for `/visual-review` by name — then run it on the scoped routes first and cite screenshot evidence alongside file:line. Never start it on your own.
 
 ---
 
@@ -117,7 +117,7 @@ Look for: animation that runs for > 300ms without a `useReducedMotion()` check, 
 
 ## 3. Audit the output contract states
 
-**If the feature's `tuned_requirement.md` records `### UI States` / `### Error → UI Behavior`**
+**If the feature's `docs/requirements/<feature>.md` records `### UI States` / `### Error → UI Behavior`**
 (produced by `mint-requirements-tuner`), audit the component against those recorded cells
 (required-vs-present) — they are the feature's agreed state contract — rather than re-deriving the
 list. Fall back to the table below when the artifact is absent or omits them. This reads an existing

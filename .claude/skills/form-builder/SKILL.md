@@ -164,7 +164,7 @@ A modal is not a page — keep modal forms **compact**. In Peppermint, modal for
 
 ## 9. Validation & errors
 
-- **Validate at the right moment.** `FormWrapper` takes Zod schemas via its `validation` prop (a sparse array, one schema per step). Full-page forms validate `stepFields[current]` on Next and everything on Submit. Modal shells that don't expose `validation` should validate inside the API call and return `{ ok: false, message }` (see `usage-doc/module-patterns/ModalModule.md`). Either way — don't throw errors while the user is still typing their first character.
+- **Validate at the right moment.** `FormWrapper` takes Zod schemas via its `validation` prop (a sparse array, one schema per step). Full-page forms validate `stepFields[current]` on Next and everything on Submit. Modal shells that don't expose `validation` should validate inside the API call and return `{ ok: false, message }` (see `usage-doc/admin/ModalTableShell.md`). Either way — don't throw errors while the user is still typing their first character.
 - **Error messages are specific and actionable** — say what's wrong _and_ how to fix it. "Enter a date in the future," not "Invalid date." Put the message in the Zod schema so it surfaces through `form.getInputProps`.
 - **Never wipe the form on error.** `FormWrapper` preserves values on a failed submit — don't reset it yourself.
 - **Focus the first error** on failed submit; for long/multi-step forms, the stepper already badges errored steps.
@@ -220,10 +220,10 @@ Controls come from `@peppermint/ui`. **State, validation, dirty-tracking, and su
 | Custom layout, no chrome     | `FormWrapper` only                                                                                                              | `useFormInstance()`                                 | `useFormControls()`                                     |
 
 - **Never call `useForm` yourself for a module form**, and never build a parallel `useState` state system. Field components read `const { form } = useFormInstance<T>()` and spread `{...form.getInputProps("field")}`.
-- Full API + copy-paste examples: `usage-doc/admin/FormWrapper.md`, `usage-doc/admin/FormShell.md`, `usage-doc/module-patterns/ModalModule.md`.
+- Full API + copy-paste examples: `usage-doc/admin/FormWrapper.md`, `usage-doc/admin/FormShell.md`, `usage-doc/admin/ModalTableShell.md`.
 - Before hand-rolling anything around the form (a paginated resource API, query keys, a mutation-with-notification, status/date columns, a row-action menu, a reason-confirm modal, a whole list module), check the **Framework Primitives** in `.claude/CLAUDE.md` — a primitive very likely already owns it.
 
-**Modal field-component shape** (verified against `usage-doc/module-patterns/ModalModule.md`):
+**Modal field-component shape** (verified against `usage-doc/admin/ModalTableShell.md`):
 
 ```tsx
 "use client";
@@ -321,7 +321,7 @@ Before considering a form done, confirm:
 > - Role → known finite set → `Select` (`searchable`), not free text.
 > - Permissions → a few options → `Checkbox.Group`, not a `MultiSelect`.
 > - "Send invite now?" → single `Switch`, defaulted on.
-> - Fields read via `useFormInstance()` + `form.getInputProps`; validation as a Zod schema (in the shell's `create` API, per `ModalModule.md`) with a specific email message.
+> - Fields read via `useFormInstance()` + `form.getInputProps`; validation as a Zod schema (in the shell's `create` API, per `ModalTableShell.md`) with a specific email message.
 > - Optional "Job title" deferred below a `Divider` so it doesn't slow the core flow.
 >
 > Result: five well-chosen controls, one row saved by pairing names, zero free-text where a pick would do — wired through the modal shell's `FormWrapper`, no hand-rolled `useForm`.

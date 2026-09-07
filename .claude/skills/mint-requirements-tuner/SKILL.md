@@ -7,7 +7,7 @@ description: >
   dependency / parallel-safety plan that drives build sequencing and parallel
   dispatch. Asks clarifying questions for every gap — makes zero assumptions.
   Writes the final document to a user-specified path, defaulting to
-  docs/tuned_requirement.md.
+  docs/requirements/<feature>.md.
 model: opus
 ---
 
@@ -129,6 +129,9 @@ Show a table like this:
 
 Ask: _"Does this breakdown look correct? Correct any types before I continue."_
 
+When invoked from `/new-module`, do not ask here — return the table to the orchestrator,
+which confirms it in its Round 1 question set alongside the design-decisions forks.
+
 Do not move to Phase 3 until the module type for every module is confirmed.
 
 ### Phase 3 — Gap Analysis
@@ -156,13 +159,15 @@ Rules:
   roles + denied behavior, and post-success landing — plus confirm any surviving RED item's
   fallback.
 - Do not proceed to Phase 5 until every gap is resolved.
+- When invoked from `/new-module`, this is its Round 2: one batched interview, not a
+  series.
 
 ### Phase 5 — Write
 
 Once all gaps are filled, write the tuned requirements document using the
 **Output Format** defined below. Then:
 
-1. Determine the output path — user-specified, or default to `docs/tuned_requirement.md`.
+1. Determine the output path — user-specified, or default to `docs/requirements/<feature>.md`.
 2. Create any missing parent directories with `mkdir -p`.
 3. Write the file.
 4. Report the path to the user.

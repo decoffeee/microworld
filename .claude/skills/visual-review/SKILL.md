@@ -4,8 +4,9 @@ description: >
   Captures screenshots of a running route at multiple breakpoints in light and
   dark mode (Playwright), then reads the images and audits them against the
   design doctrine. This is how the agent SEES what it built instead of shipping
-  UI blind. Use after building or changing any visual module, before /pre-pr on
-  UI work, or on request via /visual-review <route>.
+  UI blind. Runs ONLY when the user asks for it by name (/visual-review <route>)
+  — never proactively after visual work, and never offer to install its tooling
+  unprompted (CLAUDE.md).
 ---
 
 # Visual Review
