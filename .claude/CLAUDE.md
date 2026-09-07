@@ -156,7 +156,7 @@ Never use the `sx` prop (deprecated). Never apply global CSS classes to Mantine 
 
 **Folders:** `kebab-case`  
 **Component files:** `PascalCase` (e.g., `UserProfileCard.tsx`)  
-**Module entry and page files:** `kebab-case` matching the folder (`watches.tsx`, `pages/new/watch-new.tsx`); sub-components under `components/` are `PascalCase`  
+**Module entry and page files:** `kebab-case` matching the folder (`watches.tsx`, `pages/new/watch-new.tsx`); sub-components under `components/` are `PascalCase` for new work (some existing modules are kebab-case — do not rename them as a side effect)  
 **Non-component files:** `camelCase` (e.g., `queryKeys.ts`)  
 **Layouts:** folder `kebab-case`, export `PascalCase` matching the folder (e.g., `root-layout` → `LayoutRoot`)  
 **Modules:** folder `kebab-case`, export prefixed with `Module` (e.g., `dashboard` → `ModuleDashboard`)

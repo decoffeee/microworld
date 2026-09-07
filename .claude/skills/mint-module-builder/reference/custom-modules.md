@@ -42,7 +42,8 @@ default, wired in `app/`.
 
 **Reference:** `apps/mojito-app/modules/core/auth/` (`/sign-in`, `/forgot-password`,
 outside the `(admin)` group, no `AdminShell`, no auth gate) and
-`apps/gunaso/modules/core/auth/`.
+`apps/gunaso/modules/core/auth/`. Both predate the naming rule and use kebab-case
+component files; new components follow `CLAUDE.md → Naming`.
 
 **How it is wired**
 

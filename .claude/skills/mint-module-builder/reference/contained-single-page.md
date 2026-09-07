@@ -35,8 +35,10 @@ modules/<group>/<name>/
 └── docs/AI.md
 ```
 
-Module entry and page files are `kebab-case` (`watches.tsx`); files under `components/`
-are `PascalCase` (`WatchFormFields.tsx`). Reference modules: `apps/gunaso/modules/core/
+Module entry and page files are `kebab-case` (`watches.tsx`). Files under `components/`
+are `PascalCase` for **new** work (`CLAUDE.md → Naming`); several existing modules
+(`registry`, `auth`, `complaints/*`) are kebab-case — follow `CLAUDE.md`, not the
+sibling, and never rename a sibling's files as a side effect. Reference modules: `apps/gunaso/modules/core/
 registry/` (list page) and `apps/mojito-app/modules/core/watches/` (list + hooks + columns).
 
 ## Step 1 — `<name>.types.ts`

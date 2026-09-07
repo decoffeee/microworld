@@ -117,9 +117,10 @@ $HIT"
 fi
 
 # 7 — Direct @phosphor-icons/react import. The curated barrel is @peppermint/ui/icons;
-# packages/ui IS the barrel, so it is exempt. (hook_false_negative, FAILURE-LOG 2026-09-07)
+# packages/ui IS the barrel, so it is exempt. Comment-only lines are skipped, as in #5.
+# (hook_false_negative, FAILURE-LOG 2026-09-07)
 if ! printf '%s' "$REL" | grep -q '^packages/ui/'; then
-  HIT=$(printf '%s\n' "$CONTENT" | grep -nE "(from[[:space:]]+[\"']|require\([\"']|import\([\"'])@phosphor-icons/react" | head -3)
+  HIT=$(printf '%s\n' "$CONTENT" | grep -nE "(from[[:space:]]+[\"']|require\([\"']|import\([\"'])@phosphor-icons/react" | awk -F: '{ rest=$0; sub(/^[0-9]+:/, "", rest); trimmed=rest; sub(/^[[:space:]]*/, "", trimmed); if (trimmed !~ /^(\*|\/\/|\/\*)/) print }' | head -3)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
 [B] Direct @phosphor-icons/react import — import the icon from @peppermint/ui/icons (add it to the curated barrel first if it is missing):
@@ -129,8 +130,9 @@ fi
 
 # 8 — The deprecated `sx` prop. Styling order is Mantine props → `style` → a CSS Module
 # (CLAUDE.md → Styling). Matches a JSX attribute only: whitespace, `sx=`, then `{` or a quote.
+# Comment-only lines are skipped, as in #5.
 if printf '%s' "$REL" | grep -qE '\.tsx$'; then
-  HIT=$(printf '%s\n' "$CONTENT" | grep -nE "[[:space:]]sx=[{\"']" | head -3)
+  HIT=$(printf '%s\n' "$CONTENT" | grep -nE "[[:space:]]sx=[{\"']" | awk -F: '{ rest=$0; sub(/^[0-9]+:/, "", rest); trimmed=rest; sub(/^[[:space:]]*/, "", trimmed); if (trimmed !~ /^(\*|\/\/|\/\*)/) print }' | head -3)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
 [B] \`sx\` prop — deprecated. Use Mantine props, then the \`style\` prop, then a CSS Module:

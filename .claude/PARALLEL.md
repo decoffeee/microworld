@@ -120,7 +120,8 @@ tasks exempt). After each phase:
    `git commit` with a clear message in the repo commit format. Applies to single-task
    work too. The phase's own "commit" checkbox is self-referential — check it right
    after committing; it rides with the next commit (e.g. the review-fix commit).
-7. **Dual adversarial review** (Section 7) — unless the phase doesn't warrant it.
+7. **The review ask** (Section 7) — put the question to the user; dispatch only what
+   they choose (dual, Claude-only, or skip). Never launch one unprompted.
 8. **Apply combined review fixes** (orchestrator), commit the fixes.
 
 ## 6. Verification concurrency matrix

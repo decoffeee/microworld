@@ -14,11 +14,15 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
 # 1 — Session write list (gitignored; one dir per session, keyed by session_id).
 SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty')
-if [ -n "$SID" ]; then
-  mkdir -p ".claude/.session/$SID"
-  REL=${FILE#"$PWD/"}
-  printf '%s\n' "$REL" >> ".claude/.session/$SID/writes"
-fi
+case "$FILE" in
+  "$PWD"/*)
+    if [ -n "$SID" ]; then
+      mkdir -p ".claude/.session/$SID"
+      printf '%s\n' "${FILE#"$PWD"/}" >> ".claude/.session/$SID/writes"
+    fi
+    ;;
+  *) ;; # outside the repo — not part of the change, so not recorded
+esac
 
 # 2 — Format.
 case "$FILE" in

@@ -11,6 +11,10 @@ by the table below. **Most causes do not justify a new rule.** Adding a rule, ho
 command step without a logged entry behind it is itself a governance failure
 (`unrelated_change`).
 
+**Scope.** The table bounds what an agent may add _on its own initiative_. Tooling or a
+rule the user asks for explicitly is ordinary work: it needs no row and is not bounded by
+the table (log only a failure it reveals).
+
 ## When to log
 
 Append one row to `FAILURE-LOG.md` the moment you observe a **real, in-session**
