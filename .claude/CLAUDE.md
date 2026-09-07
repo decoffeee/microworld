@@ -8,15 +8,22 @@ State the tier in the first line of your response (e.g. `Tier 0 — quick edit`)
 may override with "treat this as tier N". When genuinely between two tiers, pick the
 lower one and say why.
 
+**Tier Q — question / investigation.** "Where is X", "why does Y", "review Z", any ask
+that changes no file. Read-only: navigate via `apps/<app>/docs/AI.md` and the module
+`docs/AI.md`; use an Explore agent for fan-out searches. No verification, no `.todo`, no
+commit, no skill runs. Answer with `file:line` references. If the answer turns into a
+change, re-size it as Tier 0/1/2 before editing.
+
 **Tier 0 — quick edit.** Touches ≤2 existing files AND creates no new surface: no new
 file, no new export from a package, no new query/mutation, no new route, no change to a
 package public API.
 _Typical:_ copy/label changes, styling tweaks, bug fixes, adding a prop to an existing
-component, reordering columns, changing a validation message.
+component, reordering columns, changing a validation message, deleting a file with no
+consumers. (Deleting a module or anything with consumers is `/remove-module`, Tier 2.)
 
 - **Read:** only the files you are editing. Nothing else.
 - **Do NOT read:** `STANDARDS.md`, `.claude/DESIGN.md`, `.claude/LIFECYCLE.md`,
-  `rules.md`, any `docs/AI.md`, any `docs/design/*`.
+  any `docs/AI.md`, any `docs/design/*`.
 - **Do NOT run:** `/design-decisions`, `/form-builder`, `/design-check`, `/simplify`,
   `/update-ai-map`, `/visual-review`. No `.todo` file. No phase commits. No review ask.
 - **Verify:** `pnpm format`; plus `pnpm check-types` if any `.ts`/`.tsx` changed.
@@ -35,8 +42,11 @@ new module, no new route, and no package public-API change.
 **Tier 2 — build.** New module/sub-module/page, new package component, a change to a
 package public API, API-boundary or auth work, or anything explicitly framed as a build.
 
-- The full pipeline: `/design-decisions` → `/plan-module` → build → `.todo` file →
-  phase commits → post-phase review ask (`PARALLEL.md` §7) → `/verify`.
+- The full pipeline runs through **`/new-module`** (the single entry): Round 1 vision +
+  module types + surface → Round 2 gap interview → `docs/requirements/<feature>.md` →
+  build → `.todo` file → `/verify` → phase commit → the review ask (`PARALLEL.md` §7).
+  `/plan-module` is the same pipeline stopped after the document; `/remove-module`
+  is the delete path.
 - All read-before-write protocols in `STANDARDS.md` apply in full.
 - `.claude/LIFECYCLE.md` is the create/edit/delete reference for this tier.
 
@@ -95,14 +105,13 @@ single copy. When adding one of these to a library package, use `peerDependencie
 | Turborepo             | 2.10.8              |                           |
 
 Everything is at its latest release except **TypeScript** (latest 7.0.2) and **ESLint**
-(latest 10.8.0), both held back because the lint stack breaks on them. Full reasoning:
-`docs/architecture/decisions.md`.
+(latest 10.8.0), both held back because the lint stack breaks on them.
 
 Check these before assuming an API signature. Use `next/navigation` not `next/router`. Check Mantine 9 docs for prop names — they differ from v7.
 
 **`@peppermint/ui`** — always import Mantine components from here, never from `@mantine/*` directly.
 
-**Forms** — build module forms on **`FormWrapper`** from `@peppermint/admin` (the state / Zod-validation / dirty / submit engine, which wraps `@mantine/form`) — read fields via `useFormInstance()`, submit via `useFormControls()`. Do **not** hand-roll `useForm` for a module form. Add **`FormShell`** (which must sit inside `FormWrapper`) for full-page / multi-step form routes; a modal form (inside `ModalTableShell`) uses `FormWrapper` only, with `finalSubmitFn` handing values to the shell's mutation. Never use React Hook Form or other form libraries. Full API: `usage-doc/admin/FormWrapper.md` + `FormShell.md`. Run **`/form-builder`** for Tier 1+ form work — a new form surface, or adding/removing fields — since it owns the fillability/control-choice/ordering/disclosure reasoning that decides _what_ the form should be. A Tier 0 edit to an existing field's label, placeholder, validation text, or default does not need it.
+**Forms** — module forms are built on **`FormWrapper`** from `@peppermint/admin` (state, Zod validation, dirty tracking, submit; wraps `@mantine/form`): fields read `useFormInstance()`, submit via `useFormControls()`. Never hand-roll `useForm`, never another form library. `FormShell` (inside `FormWrapper`) adds full-page / multi-step chrome; a modal form uses `FormWrapper` only. API: `usage-doc/admin/FormWrapper.md`, `FormShell.md`. Tier 1+ form work (a new form, adding/removing fields) runs `/form-builder` first.
 
 **`@peppermint/api-client`** — the app calls `configureApiClient({ baseURL, refreshEndpoint })` once in `lib/api.ts` and exports the returned Axios instance (auth-header injection, `{ success, data, meta }` envelope unwrap, and single-flight 401 refresh are built in). Always import that instance from the app's `lib/api.ts` — never call `configureApiClient` or instantiate Axios inline in a component.
 
@@ -127,12 +136,7 @@ Check these before assuming an API signature. Use `next/navigation` not `next/ro
 
 Never use the `sx` prop (deprecated). Never apply global CSS classes to Mantine components.
 
-**Modals** — the app theme sets the `Modal` body padding to `0` globally, so modal content renders edge-to-edge by default. **Always confirm this first** by checking the app's Mantine component overrides at `apps/<app>/config/theme/theme.mantine.components.tsx` (the `Modal.extend` → `styles.body.padding` value) before deciding how to add padding back. Whenever you open a modal you must restore the padding yourself:
-
-- `Modal` / `Modals` (component or `modals.open`) — **do not reach for `styles`.** Contain the body content in structural elements — `Box`, `Stack`, `Modal.Section` — and set padding via the `p` prop on those containers. Padding lives on the content wrapper, never on the modal's own `styles`.
-- `useConfirmModal` / `modals.openConfirmModal` — here you **do** use `styles`: add padding through `inner` (the inner content wrapper), so the confirm body and actions aren't flush against the edges.
-
-Never ship a modal whose content sits flush against the modal edges.
+**Modals** — the shared theme (`packages/ui/src/theme/theme.components.ts`, `Modal.extend` → `styles.body.padding: 0`) renders modal content edge-to-edge, so every modal restores its own padding: `Modal` / `modals.open` → `p` on a content wrapper (`Box`, `Stack`, `Modal.Section`), never the modal's own `styles`; `openConfirmModal` → `styles.inner`. Never ship a modal whose content sits flush against the edges.
 
 **Images** — use Next.js `<Image>` (from `next/image`) for all images in `assets/img/`. Use a plain `<img>` only for externally-hosted images where the source domain can't be added to `next.config`.
 
@@ -152,6 +156,7 @@ Never ship a modal whose content sits flush against the modal edges.
 
 **Folders:** `kebab-case`  
 **Component files:** `PascalCase` (e.g., `UserProfileCard.tsx`)  
+**Module entry and page files:** `kebab-case` matching the folder (`watches.tsx`, `pages/new/watch-new.tsx`); sub-components under `components/` are `PascalCase`  
 **Non-component files:** `camelCase` (e.g., `queryKeys.ts`)  
 **Layouts:** folder `kebab-case`, export `PascalCase` matching the folder (e.g., `root-layout` → `LayoutRoot`)  
 **Modules:** folder `kebab-case`, export prefixed with `Module` (e.g., `dashboard` → `ModuleDashboard`)
@@ -186,7 +191,7 @@ This is the base structure for **any component anywhere** in the monorepo — pa
 - Export everything relevant in `index.ts`: `import { UserCard, type UserCardProps } from '@peppermint/ui'`
 
 Extract thresholds for `.hooks.ts` / `.store.ts` / `.context.ts` / `.utils.ts` /
-`components/`: `.claude/rules.md` (also in `.claude/LIFECYCLE.md`).
+`components/`: `.claude/LIFECYCLE.md → Extract thresholds`.
 
 ## Lifecycle Rules
 
@@ -200,7 +205,7 @@ Extract thresholds for `.hooks.ts` / `.store.ts` / `.context.ts` / `.utils.ts` /
 
 1. Size the task with the [Task Sizing Gate](#task-sizing-gate--evaluate-this-first-before-reading-anything-else) and state the tier.
 2. Check `@peppermint/ui` exports AND the `@peppermint/admin` [Framework Primitives](#framework-primitives) — don't hand-roll a resource API, query keys, a mutation-with-notification, a status/date column, a row-action menu, a reason-confirm modal, or a list module when a primitive already exists.
-3. **(Tier 2)** For a module/sub-module build, run `/design-decisions` (pre-build design reasoning — pages, form/column/icon order, feasibility) before `/plan-module`, and identify the module type (`.claude/LIFECYCLE.md → Module Types`) before touching files.
+3. **(Tier 2)** For a module/sub-module build, run `/new-module` — it runs `design-decisions` and the requirements tuner with two merged question rounds, fixes the module type (`.claude/LIFECYCLE.md → Module Types`), and only then builds.
 4. **(Tier 1+)** If the task adds or removes form fields, or builds a new form surface, run `/form-builder` before writing fields.
 5. **(Tier 2)** If the task spans more than five files, write a plan first.
 6. If the task doesn't fit a pattern described in this file — stop and ask. Don't invent a new pattern.
@@ -215,15 +220,10 @@ Extract thresholds for `.hooks.ts` / `.store.ts` / `.context.ts` / `.utils.ts` /
 
 **Parallel Agent Dispatch & Phase Workflow** (full protocol: `.claude/PARALLEL.md`):
 
-- When a task contains 2+ **independent** units — modules/sub-modules to build, or verification scopes to run — dispatch subagents concurrently in a single message (`module-builder` per module, `verifier` per scope; definitions in `.claude/agents/`). Sequential execution is reserved for genuinely dependent work.
-- File ownership: dispatched agents write only inside their assigned folder. The orchestrator (main session) owns all shared wiring (group/parent barrels, `app/` routes, parent `docs/AI.md`), the `.todo` file, all fixes, and all git operations.
-- After each phase (applies to single-task work too): `git add` + `git commit` the phase's changes with a clear message in the repo commit format.
-- After each phase, **ask before running** a post-phase adversarial code review — never launch one unprompted. Ask two things in one go: whether to review this phase at all, and if so **dual** (`mcp__codex__codex` + one `adversarial-reviewer`) or **Claude-only** (one `adversarial-reviewer`). Recommend based on risk — dual for package-API / cross-cutting / security-sensitive phases, Claude-only otherwise — but the answer is the user's. Then apply the fixes as the orchestrator, and commit. Full triggers: `.claude/PARALLEL.md` §7.
-- Refactor when it genuinely improves clarity or reduces duplication — not as a side effect of unrelated tasks.
-- Split long files and components when they're doing too much, not just when they're long.
-- No new dependencies that overlap the existing stack without flagging it first.
-- Be concise in responses. Don't explain what you're about to do — just do it.
-- Do not create extra documents beyond what is specified in the Lifecycle Rules.
+- 2+ **independent** units (modules to build, verification scopes) → dispatch subagents concurrently in one message (`module-builder`, `verifier`; definitions in `.claude/agents/`). One unit → build inline; never spawn a lone agent.
+- Agents write only inside their assigned folder. The orchestrator owns shared wiring (barrels, `app/`, parent `docs/AI.md`), the `.todo` file, all fixes, and all git operations.
+- After each phase: commit in the repo format, then **ask** whether to review and how (dual `mcp__codex__codex` + `adversarial-reviewer`, or Claude-only) — never launch a review unprompted (`PARALLEL.md` §7).
+- No new dependencies that overlap the stack without flagging it. No extra documents beyond the Lifecycle Rules. Be concise — do, don't narrate.
 
 ## Code Quality
 
@@ -274,21 +274,7 @@ boundary: a `"use client"` providers component imports it, and the Server
 Component layout imports only type-safe constants. See
 `apps/gunaso/docs/AI.md` → "The client boundary".
 
-**Naming rule:** layout folders use `kebab-case` and export a `PascalCase` named export matching the folder name (e.g. `root-layout` → `LayoutRoot`). Module folders follow the same pattern (e.g. `dashboard` → `ModuleDashboard`, prefixed with `Module`). Pages and layouts in `app/` only re-export from `layouts/` or `modules/` — no logic lives there.
-
-`app/layout.tsx`
-
-```tsx
-import { LayoutRoot } from "../layouts/root-layout";
-export default LayoutRoot;
-```
-
-`app/page.tsx`
-
-```tsx
-import { ModuleDashboard } from "../modules/dashboard";
-export default ModuleDashboard;
-```
+**Naming rule:** layout folders export `Layout<Name>` (`root-layout` → `LayoutRoot`); module folders export `Module<Name>` (`watches` → `ModuleWatches`, pages `ModuleWatchNew`…). An `app/` file is one named import and one `export default` — nothing else.
 
 ## Framework Primitives
 
@@ -301,17 +287,14 @@ examples: `usage-doc/admin/primitives.md`.
 - **Row actions** — `RowActionsMenu`, `rowActionsColumn`, `openReasonConfirmModal`.
 - **Forms** — `FormWrapper` (engine: state, Zod validation, dirty tracking, multi-step, submit — read fields with `useFormInstance()`, submit with `useFormControls()`), `FormShell` (full-page header/stepper/footer/dirty-banner chrome; must sit inside `FormWrapper`). Modal forms use `FormWrapper` only.
 - **Feedback** — `ModuleErrorBoundary`, the mandated module-level error boundary (wrap module content, pass `resetKeys`).
-- **List modules** — `createListModule(config)` from `@/components/createListModule` collapses `RequireStaff → ModuleHeader → ModalPaper → ModalTableShell` into a config. Use it for staff CRUD list pages.
 
-**Shell type contract** — `ModalTableShell<TRow, TCreate = TRow, TEdit = TCreate>` and `ModalFormComponentProps<TRecord, TFormValues = TRecord>`: a form's value shape is a **separate generic** from the table row, so `onSubmit`/`onCreateApi`/`onEditApi` are typed to the form values — **no `as unknown as` casts**. Specify the generics at the call site (e.g. `<ModalTableShell<Grant, GrantFormValues>>`).
-
-**Domain row types** — the shells constrain `T extends object`, so a table/form row type is a **plain interface**. Do **not** add `extends Record<string, unknown>` to a domain entity to satisfy a shell (only React-Flow node data legitimately needs it).
+**Shell type contract** — `ModalTableShell<TRow, TCreate = TRow, TEdit = TCreate>` / `ModalFormComponentProps<TRecord, TFormValues>`: form values are a separate generic from the row, so specify them at the call site — never `as unknown as`. Row types are plain interfaces (`T extends object`); only a `FormWrapper` values type is `interface XFormValues extends Record<string, unknown>`.
 
 ## Module Types
 
 > The four types (`ContainedModule` / `MultiPageModule` / `ModalModule` / `RouteModule`),
-> the decision flow, and where each lives: `.claude/rules.md` (quick table) and
-> `.claude/LIFECYCLE.md → Module Types` (full). Pick one before writing any Tier 2 code.
+> the decision flow, and where each lives: `.claude/LIFECYCLE.md → Module Types`. Pick
+> one before writing any Tier 2 code.
 
 ## Anti-Patterns
 
@@ -320,6 +303,8 @@ Things that look right but are wrong in this codebase. These apply at **every ti
 **Hard-blocked by `anti-pattern-gate.sh` — the write will be rejected:**
 
 - Importing from `@mantine/*` directly — add the re-export to `@peppermint/ui` first
+- Importing from `@phosphor-icons/react` directly — use `@peppermint/ui/icons`
+- The deprecated `sx` prop — Mantine props, then `style`, then a CSS Module
 - Fetching in `useEffect` — always `useQuery`
 - Calling Axios inline — use `useMutation` with the app's `lib/api.ts` instance
 - `"use client"` or any logic in an `app/` page or layout file (re-export only)
@@ -337,8 +322,6 @@ Things that look right but are wrong in this codebase. These apply at **every ti
 - Unnecessary `"use client"` in an app module — default to Server Components
 - A `components/` subfolder for tidiness rather than the documented threshold
 - Inventing a new pattern when uncertain — stop and ask
-
-> Full annotated list with rationale: `.claude/rules.md → Anti-patterns`.
 
 ## Git Commit Format
 

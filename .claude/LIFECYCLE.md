@@ -40,7 +40,7 @@ Every module belongs to one of four types. Pick before writing any code.
 4. Does it need a unique layout shell different from the app default? → Yes → `RouteModule`
 5. Otherwise → `ContainedModule`
 
-See `/usage-doc/module-patterns/` for full pattern docs.
+Build guides per type: `.claude/skills/mint-module-builder/reference/`.
 
 ---
 
@@ -130,7 +130,7 @@ apps/<app-name>/
 4. Add to the package root `src/index.ts` if it is part of the public API.
 5. Create `packages/<pkg>/docs/<Name>.md` — implementation reference (internals, key decisions).
 6. Create `usage-doc/<pkg>/<Name>.md` — consumer reference (props, usage examples).
-7. _Once `apps/storybook` exists_ (it does not yet — see `STANDARDS.md` cat 19, DORMANT): if the component is public-facing, add a story at `apps/storybook/stories/<pkg>/<Name>.stories.tsx` covering default, loading, empty, error, and disabled states. Skip until the app is scaffolded — do not create the app to satisfy this step.
+7. Stories are parked until a Storybook app exists (`STANDARDS-PARKED.md` cat 19). Do not create the app to satisfy this step.
 
 #### Editing a package component
 
@@ -150,7 +150,7 @@ apps/<app-name>/
 2. Remove from all barrel levels: component `index.ts` → group `index.ts` → `src/index.ts`.
 3. Delete `packages/<pkg>/docs/<Name>.md`.
 4. Delete `usage-doc/<pkg>/<Name>.md`.
-5. If `apps/storybook` exists (not yet — see cat 19 DORMANT), check `apps/storybook/stories/` for a story file and delete it with the component.
+5. If a Storybook app exists (parked — `STANDARDS-PARKED.md` cat 19), delete the component's story with it.
 6. If the component owned a context or Zustand store, grep for consumers of those exports too before removing.
 
 ---
@@ -185,6 +185,8 @@ apps/<app-name>/
 | Internal refactor                  | No structural changes needed                            |
 
 #### Deleting an app module or layout
+
+Run `/remove-module <path>` — it executes this sequence and verifies.
 
 1. Check `app/` for any page or layout file re-exporting it — delete or replace those files first.
 2. Remove from the group barrel (`modules/<group>/index.ts` or `layouts/index.ts`).

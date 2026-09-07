@@ -86,15 +86,16 @@ ALL of the following — a dispatch missing any field is a protocol violation:
 
 ```
 1. Assigned folder (absolute path), e.g.:
-   /Users/<user>/Projects/ppm/apps/<app>/modules/<group>/<domain>/<sub-module>/
-2. Requirements doc (absolute path) + which Module Breakdown row is yours
+   /Users/decoffee/MintyLeaf/mojito/apps/<app>/modules/<group>/<name>/
+2. Requirements doc (absolute path, `docs/requirements/<feature>.md`) + which Module
+   Breakdown row is yours + the heading of your module's section in it
 3. Module type tag: [CONTAINED] or [MULTI_PAGE]
 4. Read first:
-   - .claude/skills/mint-module-builder/SKILL.md
-   - .claude/CLAUDE.md (stack, naming, component structure)
-   - Parent domain docs/AI.md
-   - One existing sibling sub-module as reference
-     (e.g. apps/mintflow/modules/admin/organization/members/)
+   - .claude/skills/mint-module-builder/SKILL.md, then the one reference/*.md for your tag
+   - usage-doc/admin/<Shell>.md for the shell you mount
+   - Parent group docs/AI.md
+   - One existing module as reference
+     (e.g. apps/mojito-app/modules/core/watches/)
 5. Do-not-touch list: anything outside the assigned folder; .todo/; app/;
    parent barrels; parent docs/AI.md
 6. Required report format (see .claude/agents/module-builder.md)
@@ -136,8 +137,6 @@ tasks exempt). After each phase:
   (Section 5, step 3) — never include it in a wave that runs before formatting.
 - Concurrent turbo shells on **different** tasks are acceptable; never run two builds
   at once, and never run write-mode format while any agent is active.
-- Known gap: `apps/mintflow` has no `check-types` script — the verifier reports it
-  SKIPPED with reason. Do not invent the script.
 
 ## 7. Post-phase adversarial review
 
@@ -168,8 +167,7 @@ Codex availability.
 
 ## 8. Never parallelize
 
-- Requirements tuning (`/mint-requirements-tuner`) — interactive.
-- Requirements structuring (`/mint-requirements-tuner`) — one coherent, interactive doc.
+- Requirements tuning (`mint-requirements-tuner`) — one coherent, interactive doc.
 - Git operations — single `dev/<name>` branch; orchestrator commits serially.
 - `/greploop` — stateful iteration loop.
 - Two writers of the same file, ever.

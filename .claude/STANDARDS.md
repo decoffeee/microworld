@@ -1,67 +1,25 @@
 # Frontend Agentic Standards
 
-These rules apply to all frontend work across apps and packages. Read this file when doing any frontend feature work. Skip it for config changes, package.json edits, or backend-only tasks.
+The standards that go beyond `CLAUDE.md`. Read per the Task Sizing Gate: not at all for
+Tier 0, the one relevant section for Tier 1, in full for Tier 2. What `CLAUDE.md` already
+states (stack, forms engine, state ownership, data fetching, anti-patterns, commit format)
+is **not** repeated here — it wins on any disagreement. Standards whose runner does not
+exist yet live in `STANDARDS-PARKED.md` and are not read during any tier.
 
 ---
 
-### Read-before-write protocol
+### Read-before-write protocol (Tier 1+)
 
-Before creating or editing frontend code, always inspect the relevant existing context first.
+1. `apps/<app>/docs/AI.md`, then the module's `docs/AI.md`.
+2. For visual work: `apps/<app>/docs/design/{design-system,motion-system,DESIGN}.md`.
+3. Existing components, hooks, stores, and query patterns in the same module; the
+   `@peppermint/ui` and `@peppermint/admin` exports before creating new UI.
+4. A similar existing module (the reference modules named in
+   `.claude/skills/mint-module-builder/reference/`).
 
-Required reading order:
-
-1. App-level design docs:
-   - `apps/<app>/docs/design/design-system.md`
-   - `apps/<app>/docs/design/motion-system.md`
-   - `apps/<app>/docs/design/DESIGN.md`
-
-2. Relevant module docs under:
-   - `apps/<app>/docs/modules/`
-   - `apps/<app>/modules/<group>/<module>/docs/` if present
-
-3. Existing components, hooks, stores, utils, and query patterns in the same module.
-4. Shared package exports, especially `@peppermint/ui`, before creating new UI.
-5. Similar existing implementations elsewhere in the repo.
-
-Do not create a new component, hook, store, util, pattern, or visual style until existing reusable options have been checked.
-
-If required context is missing, ask before inventing a pattern. If the assumption is minor and reversible, document it in the relevant docs file.
-
----
-
-### App documentation bootstrap
-
-When creating a new app, always create:
-
-```txt
-apps/<app-name>/docs/
-├── design/
-│   ├── design-system.md
-│   ├── motion-system.md
-│   └── DESIGN.md
-├── components/
-├── modules/
-├── utils/
-├── patterns/
-├── decisions/
-└── api-contracts/
-```
-
-Required docs:
-
-- `design-system.md` — design tokens, typography, spacing, color, radius, shadow, layout, breakpoints, component rules, and usage constraints.
-- `motion-system.md` — animation philosophy, reusable motion functions, durations, easings, reduced-motion behavior, and motion anti-patterns.
-- `DESIGN.md` — full product design direction, visual personality, component mood, interaction principles, layout guidance, and examples of how the app should feel.
-- `components/` — one doc per meaningful reusable component.
-- `modules/` — one doc per major module.
-- `utils/` — utility behavior, examples, and edge cases.
-- `patterns/` — repeated app patterns such as filters, tables, drawers, forms, command menus, empty states, and page shells.
-- `decisions/` — architecture and product decisions that should not be repeatedly re-decided.
-- `api-contracts/` — frontend assumptions about backend DTOs, mock data, pending APIs, and response shapes.
-
-Creating and updating docs is mandatory. Code is not complete until the related docs are updated.
-
-Use `/bootstrap-docs <app-name>` to scaffold this structure automatically.
+Do not create a component, hook, store, util, or visual style until the existing options
+have been checked. Missing context → ask; a minor, reversible assumption → note it in the
+module's `docs/AI.md`.
 
 ---
 
@@ -250,31 +208,6 @@ For canvas, organization-tree, kanban, analytics, and dashboard modules, explici
 
 ---
 
-### State ownership refinement
-
-Use the smallest correct state owner.
-
-State ownership rules:
-
-- Server data, cache, async status, mutations → React Query
-- Shareable route state such as filters, tabs, pagination, selected entity IDs → URL search params
-- Global interactive client state → Zustand
-- Scoped subtree dependencies → React Context
-- Temporary UI state → local `useState`
-- Derived values → compute from source state, do not duplicate in state
-
-Before creating a Zustand store, check whether the state should instead live in:
-
-- local component state
-- parent props
-- React Query cache
-- URL search params
-- React Context
-
-React Context should not be used for frequently changing high-volume state unless the subtree is small and intentional.
-
----
-
 ### URL and navigation standards
 
 Use URL state when the state should be shareable, restorable, bookmarkable, or browser-navigation friendly.
@@ -291,31 +224,6 @@ Common URL-owned state:
 - date range
 
 Do not hide important navigation state only in local state when users would expect refresh/back/share to preserve it.
-
----
-
-### Forms standards
-
-Forms must use `@mantine/form` through `@peppermint/ui`.
-
-Every form must define:
-
-- initial values
-- validation rules
-- submit behavior
-- pending state
-- disabled state
-- field-level error display
-- server-error handling
-- reset/cancel behavior when applicable
-
-Submit buttons must prevent duplicate submissions.
-
-Server validation errors must be mapped back to fields when possible.
-
-Complex forms must have a short doc explaining structure, validation, and API assumptions.
-
-Do not use React Hook Form, Formik, or other form libraries.
 
 ---
 
@@ -341,111 +249,43 @@ Components should not directly depend on unstable backend response shapes when a
 
 ---
 
-### Data fetching standards
+### Forms (delta only)
 
-All server state must use React Query.
-
-Required rules:
-
-- No data fetching in `useEffect`.
-- No Axios calls inside event handlers.
-- Query keys live next to query functions.
-- Mutations use `useMutation`.
-- Invalidation must be explicit and scoped.
-- Optimistic updates must include rollback behavior.
-- Query loading, empty, and error states must be represented in the UI.
-
-Use React Query cache intentionally. Do not duplicate server data into Zustand unless there is a documented reason.
+Engine and wiring: `CLAUDE.md → Forms` and `usage-doc/admin/FormWrapper.md`. Every form
+also defines: pending and disabled state, field-level errors, server-error mapping back
+to fields where possible, reset/cancel when applicable, duplicate-submit prevention, and
+an unsaved-changes guard (`hasDirtCheck`). A complex form gets a short note in the
+module's `docs/AI.md` (structure, validation, API assumptions).
 
 ---
 
-### Documentation standards for components, modules, and utilities
+### Documentation
 
-When creating or significantly updating a reusable component, add or update:
-
-```txt
-apps/<app>/docs/components/<component-name>.md
-```
-
-Component docs should include:
-
-- purpose
-- when to use
-- when not to use
-- props summary
-- states
-- accessibility notes
-- responsive behavior
-- design-system notes
-- examples if useful
-
-When creating or significantly updating a major module, add or update:
-
-```txt
-apps/<app>/docs/modules/<module-name>.md
-```
-
-Module docs should include:
-
-- purpose
-- module type
-- routes, if any
-- major components
-- state ownership
-- data dependencies
-- user flows
-- loading/error/empty states
-- permissions, if any
-- design and motion notes
-- known assumptions
-
-When creating or significantly updating a utility, add or update:
-
-```txt
-apps/<app>/docs/utils/<utility-name>.md
-```
-
-Utility docs should include:
-
-- purpose
-- input/output
-- examples
-- edge cases
-- where it is used
+`docs/AI.md` at the app and module level is the documentation (`.claude/AI-AUTHORING.md`).
+Package components additionally carry `packages/<pkg>/docs/<Name>.md` and
+`usage-doc/<pkg>/<Name>.md` (`.claude/LIFECYCLE.md`). No per-component, per-utility, or
+per-pattern doc files in apps. Code is not complete until the maps are current.
 
 ---
 
 ### Verification & Testing Standards
 
-> **Scope rule:** Items 1–2 apply to every task; item 22 to every task that touches visual `.tsx` files (its own scope rule). All other categories apply when the task touches that area. Do not run all 22 categories for a one-line CSS fix.
->
-> **ACTIVE vs DORMANT:** Categories marked **DORMANT** describe standards whose runner is not configured in this repo yet (no test framework, no analyzer, no Storybook app). They remain the target for when that infra lands. For a DORMANT category: **do not invent or run its scripts** (`rules.md`: only run commands that exist) — verify the checklist items manually where feasible and note what could not be verified. The only runnable scripts today are the root `package.json` scripts (`build`, `dev`, `lint`, `format`, `format:check`, `check-types`) plus native pnpm commands (`install`, `audit`).
+> **What blocks vs what advises.** `anti-pattern-gate.sh` (`PreToolUse`) is a hard gate
+> for the patterns it detects (`@mantine/*` and `@phosphor-icons/react` imports, `sx=`,
+> `useEffect` fetch, inline Axios, logic or `"use client"` in `app/` files,
+> `extends Record<string, unknown>` on a row type). It scans only the **incoming snippet**,
+> so passing it is not proof the whole change complies. `format-on-write.sh`,
+> `design-context.sh`, and `stop-reminder.sh` are advisory. Verification below is still
+> required, sized to the change.
 
-> **Automated hooks — what blocks vs what only advises (be accurate about this):**
->
-> - `anti-pattern-gate.sh` (`PreToolUse`) is a **real hard gate**: it exits non-zero and
->   **blocks the write** for the patterns it can detect (direct `@mantine/*` import,
->   `useEffect` fetch, inline Axios, `"use client"` in an `app/` page). It scans only the
->   **incoming snippet**, so it is a scoped guard — passing it is **not** proof the whole
->   change complies (e.g. a fetch inserted into an existing `useEffect` body slips past).
-> - `format-on-write.sh`, `design-context.sh`, `stop-reminder.sh` are **advisory** — they
->   format, inject context, or remind; they never block. Their reminders are not a
->   substitute for running the verification below.
->
-> Because the gate is scoped, verification is still required — sized to the change's risk.
+> **Risk tiers.** Trivial (docs, copy, a styling-only tweak): `pnpm format` + `pnpm
+check-types` if TS changed. Normal (component/module logic, UI states, hooks):
+> `pnpm format && pnpm check-types && pnpm lint`. High-risk (shared/package types, API
+> boundaries, forms, tables, routing, mutations, auth): Normal plus `pnpm build`, and
+> exercise the affected states by hand.
 
-> **Risk-tier verification (which checks to run):**
->
-> - **Trivial** (docs, comments, copy, a styling-only tweak): a focused check of the
->   touched file — `pnpm format` and, if any `.ts`/`.tsx` changed, `pnpm check-types`.
-> - **Normal** (component/module logic, UI states, hooks): `pnpm format && pnpm check-types && pnpm lint`.
-> - **High-risk** (shared/package types, API boundaries, forms, tables, routing, data
->   mutations, auth): the Normal checks **plus** `pnpm build`, and exercise the affected
->   states/paths manually before calling it done.
-
-A task is not complete until code, docs, exports, and checks are all handled.
-
----
+The only runnable scripts are the root `package.json` scripts (`build`, `dev`, `lint`,
+`format`, `format:check`, `check-types`) plus native pnpm commands. Do not invent others.
 
 #### 1. Install, build, and environment sanity
 
@@ -479,9 +319,6 @@ pnpm check-types
 pnpm format:check
 ```
 
-`pnpm check-types` (turbo) now type-checks the `mintflow` app too (it has a
-`check-types` script). App-level type errors surface here, not only in `pnpm build`.
-
 Also run:
 
 ```bash
@@ -500,134 +337,9 @@ Checks:
 
 ---
 
-#### 3. Unit tests — DORMANT (no runner configured; do not invent scripts)
+#### 8. Accessibility (manual — no `test:a11y` script exists)
 
-Run (once a runner exists — not today):
-
-```bash
-pnpm test
-pnpm test:coverage
-```
-
-Test:
-
-- Utility functions.
-- Date, currency, number, and status formatting.
-- Permission/role helpers.
-- Data mappers and transformers.
-- Form validation rules.
-- Table filtering/sorting helpers.
-- State reducers/stores.
-- Edge cases: empty array, null, undefined, invalid input, very long text.
-
-Minimum pass rule:
-
-- Core business logic must be covered.
-- No snapshot-only fake coverage.
-- Critical helpers should have positive, negative, and edge-case tests.
-
----
-
-#### 4. Component tests — DORMANT (no runner configured; do not invent scripts)
-
-Use Vitest/Jest + Testing Library.
-
-Run (once a runner exists — not today):
-
-```bash
-pnpm test:components
-```
-
-Test:
-
-- Component renders correctly with normal data.
-- Component renders correctly with empty data.
-- Loading state appears.
-- Error state appears.
-- Disabled state works.
-- Required fields show validation.
-- Buttons, menus, drawers, dialogs, modals, tabs, tables, filters, and pagination behave correctly.
-- Keyboard interaction works for menus, dialogs, dropdowns, and forms.
-
-Prefer queries in this order: `getByRole()` → `getByLabelText()` → `getByText()` → `getByPlaceholderText()`.
-
-Avoid fragile tests based on implementation details like internal class names.
-
----
-
-#### 5. Integration tests — DORMANT (no runner configured; do not invent scripts)
-
-Test full feature behavior, not isolated UI pieces.
-
-Examples:
-
-- Create item flow.
-- Edit item flow.
-- Delete item flow.
-- Search/filter/sort flow.
-- Form submit with API success.
-- Form submit with API validation error.
-- Drawer/modal opens, saves, closes, and refreshes list.
-- Route params load correct data.
-- User permissions hide or disable forbidden actions.
-- Optimistic updates roll back on failure.
-- Cache invalidation works after mutation.
-- Empty, loading, error, and success states are all reachable.
-
-**Data persistence round-trip:** For every create/edit flow, verify the data survives a hard refresh — not just that the API returned a success response.
-
----
-
-#### 6. End-to-end browser tests — DORMANT (no runner configured; do not invent scripts)
-
-Use Playwright or Cypress.
-
-Run (once a runner exists — not today):
-
-```bash
-pnpm test:e2e
-```
-
-Test on: Chromium · Firefox · WebKit/Safari where possible.
-
-E2E flows:
-
-- User can open the page.
-- User can complete the main happy path.
-- User can recover from validation errors.
-- User can navigate away and back.
-- User can refresh without losing required state.
-- Protected routes redirect correctly.
-- Forbidden users cannot access restricted UI.
-- Deep links work.
-- Back/forward browser navigation works.
-- Toasts/notifications appear correctly.
-- Destructive actions require confirmation.
-- Cancel buttons actually cancel.
-
----
-
-#### 7. Visual regression tests — DORMANT (no tooling configured; `/visual-review` covers the manual variant)
-
-Test:
-
-- Dashboard · list/table · detail page · create/edit form.
-- Empty state · loading state · error state.
-- Dark mode · mobile · tablet · desktop.
-
-Checks:
-
-- No layout shift, clipped text, overlapping buttons, or broken spacing.
-- No unreadable contrast, hidden actions, or modal/drawer overflow.
-- No broken icons, images, or scrollbars.
-
----
-
-#### 8. Accessibility tests — DORMANT script, ACTIVE manual checks
-
-There is no `test:a11y` script yet — run the checklist below manually (axe DevTools or Playwright accessibility snapshot when available).
-
-Use axe, Playwright accessibility checks, or equivalent.
+Run the checklist below by hand (axe DevTools or a Playwright accessibility snapshot when available).
 
 Also test manually with `prefers-reduced-motion` enabled (Chrome DevTools → Rendering → Emulate CSS media → prefers-reduced-motion: reduce). Verify no jarring or fully-disabled animations, as required by the `useReducedMotion()` rule in CLAUDE.md.
 
@@ -655,44 +367,6 @@ Checks:
 - Navigation, forms, tables, drawers/modals all work at each breakpoint.
 - Buttons are tappable. Text does not overflow cards. Sticky elements do not cover content.
 - Empty/error/loading states work on all sizes.
-
----
-
-#### 10. Performance and optimization tests — DORMANT tooling (`analyze`/`lighthouse` not configured)
-
-Run:
-
-```bash
-pnpm build
-```
-
-Core Web Vitals targets: LCP ≤ 2.5s · INP ≤ 200ms · CLS ≤ 0.1.
-
-Checks:
-
-- Initial JS bundle is not too large. Heavy components are lazy-loaded.
-- Images are compressed and correctly sized. Fonts are optimized.
-- No unnecessary re-renders or expensive render-path calculations.
-- No huge dependencies for tiny features. No duplicate libraries.
-- Route-level code splitting works. Loading skeletons appear for slow data.
-- Large lists use pagination or virtualization. Animations do not cause jank.
-
----
-
-#### 11. Bundle and dependency tests — DORMANT analyzer (`pnpm analyze` not configured)
-
-Run:
-
-```bash
-pnpm build && pnpm audit
-```
-
-Checks:
-
-- No unexpected large package added. No duplicate versions of major libraries.
-- No unused or vulnerable dependency. Lockfile is committed.
-- Tree-shaking works. Icons imported individually (not as full icon pack).
-- Chart, editor, drag/drop, or date libraries are justified.
 
 ---
 
@@ -728,114 +402,30 @@ javascript:alert(1)
 
 ---
 
-#### 13. Form tests
+#### 13–20. Behaviour checks by area (manual — run the ones the change touches)
 
-Test every form with: valid input · empty required fields · invalid email/phone · long text · special characters · duplicate submit · slow network · failed request · server validation error · success · cancel · reset · unsaved-changes warning.
-
-Checks:
-
-- Submit button disables while submitting. User cannot double-submit.
-- Error messages are clear. Focus moves to first invalid field.
-- Form does not lose user input after a recoverable error. Success state is obvious.
-
----
-
-#### 14. API and network tests
-
-Checks:
-
-- Correct endpoint, HTTP method, and payload shape.
-- Loading/error states appear. Retry behavior works if designed.
-- 401 → login redirect. 403 → forbidden state. 404 → not found. 500 → graceful error.
-- Offline/timeout behavior is acceptable.
-- API calls are cancelled when component unmounts. No infinite loops or duplicate fetches.
-
----
-
-#### 15. State management tests
-
-Checks:
-
-- State initializes correctly and resets on page exit if required.
-- Filters persist only when intended. Selected items clear after delete.
-- Modal/drawer state does not leak between routes.
-- Optimistic state matches server after refetch. Cache invalidates after create/edit/delete.
-- No stale Zustand or React Query state in UI. No memory leaks from subscriptions.
-- **React Query cache reconciliation:** After every mutation, optimistic UI converges with the server response on refetch. No stale cache survives after explicit invalidation.
-
----
-
-#### 16. Routing and navigation tests
-
-Checks:
-
-- All routes load. Invalid route shows 404. Back button and refresh work on nested pages.
-- Direct URL access works. Breadcrumbs and active nav item are correct.
-- Query params preserved when needed, removed on reset.
-- Protected and role-based routes enforce access.
-- **URL shareability:** A URL with filter/tab/sort/pagination params must reproduce the same view when opened in a new tab. Required — STANDARDS.md mandates URL state for shareable UI.
-
----
-
-#### 17. Error boundary tests
-
-Checks:
-
-- Component crash does not blank the entire app.
-- Error boundary shows a useful fallback. User can retry or navigate away.
-- Errors are logged to monitoring if configured.
-- Failed dynamic imports are handled. Suspense fallback appears correctly.
-
----
-
-#### 18. UX polish tests
-
-Checks:
-
-- Loading states are not blank. Empty states tell user what to do next. Error states are human-readable.
-- Buttons have clear labels. Destructive actions are visually distinct. Success actions show feedback.
-- Long names truncate. Tooltips appear where needed. Skeletons match final layout.
-- Page title is correct. Cursor and disabled states are correct. Animations are smooth and not excessive.
-
----
-
-#### 19. Storybook component story tests — DORMANT (no `apps/storybook` app exists yet)
-
-Every public-facing UI component in `@peppermint/*` packages must have a story in `apps/storybook` once that app exists.
-
-Stories must cover at minimum: default · loading · empty · error · disabled · dark mode · responsive/constrained-width.
-
-Checks:
-
-- All stories render without console errors.
-- Interactive stories verify expected user interactions.
-- Story data is realistic, not lorem ipsum placeholder.
-
----
-
-#### 20. Session and authentication lifecycle tests
-
-Distinct from API-level 401 handling in #14 — test the full user session lifecycle.
-
-Checks:
-
-- **Token expiry mid-session:** Expires while user is active → graceful redirect or refresh prompt, not a blank error page.
-- **Token refresh:** Succeeds → user continues without interruption; current view state preserved.
-- **Multi-tab logout sync:** Logout in Tab A → Tab B detects expired session on next interaction.
-- **Session timeout warning:** If designed, warning appears before expiry with option to extend.
-- **Hard refresh after expiry:** Any protected route → redirect to login, not a 401 rendered in UI.
-- **Post-login redirect:** After login, user lands on the originally requested page, not always the dashboard.
-
----
-
-#### 21. Browser compatibility tests
-
-Test on: Chrome · Firefox · Safari/WebKit · Mobile Safari · Android Chrome (where possible).
-
-Checks:
-
-- CSS, sticky/fixed elements, scroll containers, and date inputs work across browsers.
-- Drag/drop, file upload, copy/paste, and keyboard shortcuts behave correctly.
+- **Forms**: valid · empty required · invalid formats · long text · duplicate submit (button
+  disables) · slow network · failed request · server validation mapped to fields · focus
+  moves to the first error · input survives a recoverable error · cancel/reset · unsaved
+  changes warning.
+- **API and network**: endpoint, method, payload shape · loading and error states · 401 →
+  login, 403 → denied state, 404 → not found, 500 → graceful error · timeout/offline
+  acceptable · no duplicate fetches or loops · requests cancelled on unmount.
+- **State**: initialises and resets correctly · filters persist only when intended ·
+  selection clears after delete · modal/drawer state does not leak between routes ·
+  optimistic UI converges with the server on refetch · cache invalidates after every
+  create/edit/delete · no stale Zustand/React Query state · no subscription leaks.
+- **Routing**: every route loads · invalid route → 404 · back/refresh on nested pages ·
+  direct URL access · breadcrumbs and active nav · a URL with filter/tab/sort/pagination
+  params reproduces the same view in a new tab · protected and role-based routes enforce.
+- **Error boundaries**: a component crash never blanks the app · fallback offers retry or
+  navigate away · failed dynamic imports handled · Suspense fallback appears.
+- **UX polish**: no blank loading · empty states say what to do next · human-readable
+  errors · destructive actions visually distinct · long names truncate · skeletons match
+  the final layout · page title correct.
+- **Session**: token expiry mid-session → graceful redirect or refresh prompt · refresh
+  keeps view state · logout in one tab is detected in another · hard refresh after
+  expiry → login, not a rendered 401 · post-login lands on the requested page.
 
 ---
 
@@ -896,25 +486,6 @@ Checks:
 - Production build succeeds. No generated files missing.
 - No broken deployment output. No source maps exposing secrets.
 - No debug UI, test routes, or hardcoded environment values in production.
-
----
-
-### Storybook and preview standards
-
-When Storybook exists, reusable visual components should include stories.
-
-Stories should cover:
-
-- default
-- loading
-- empty
-- error
-- disabled
-- selected/active
-- responsive or constrained-width examples
-- dark mode, if supported
-
-If Storybook does not exist, do not add it unless explicitly asked. For complex visual work, create an app-local preview only if the existing app has a preview pattern.
 
 ---
 

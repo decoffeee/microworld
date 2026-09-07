@@ -202,8 +202,6 @@ Update `apps/<app>/modules/<group>/<module>/docs/AI.md` when:
 - common edit targets change
 - module-specific rules change
 
-Also maintain `apps/<app>/CLAUDE.md` with a short, current summary of the app's purpose, routes, key modules, and any app-specific conventions — Claude reads this file automatically on every session, so keeping it accurate eliminates the need to re-derive app context from source each time.
-
 A change is not complete if the code changes but the AI maps become stale.
 
 ---
