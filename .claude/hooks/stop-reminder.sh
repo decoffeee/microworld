@@ -24,7 +24,7 @@ CHANGED=$(sort -u "$LIST" | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f
 [ -z "$CHANGED" ] && exit 0
 
 # Churn across those files (added + deleted, uncommitted). Binary rows report "-".
-LINES=$(echo "$CHANGED" | xargs git diff HEAD --numstat -- 2> /dev/null \
+LINES=$(printf '%s\n' "$CHANGED" | tr '\n' '\0' | xargs -0 git diff HEAD --numstat -- 2> /dev/null \
   | awk '$1 != "-" && $2 != "-" { n += $1 + $2 } END { print n + 0 }')
 COUNT=$(echo "$CHANGED" | wc -l | tr -d ' ')
 FILES=$(echo "$CHANGED" | head -6)

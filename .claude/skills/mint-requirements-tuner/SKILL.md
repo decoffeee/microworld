@@ -6,8 +6,9 @@ description: >
   Assigns a module type tag to every module, and builds a reuse map + inter-module
   dependency / parallel-safety plan that drives build sequencing and parallel
   dispatch. Asks clarifying questions for every gap — makes zero assumptions.
-  Writes the final document to a user-specified path, defaulting to
-  docs/requirements/<feature>.md.
+  Normally invoked by /new-module, which owns the two user question rounds and
+  runs design-decisions first; standalone it asks its own questions. Writes the
+  final document to docs/requirements/<feature>.md unless told otherwise.
 model: opus
 ---
 

@@ -21,9 +21,10 @@ Run, **without asking anything yet**:
 1. `design-decisions` Phase 1 (frame: job, audience, entity inventory, tone, hierarchy,
    constraints). Tone comes from `apps/<app>/docs/design/`; run `/ui-ux-pro-max` only
    when those docs do not answer it **and** the user asked for a direction.
-2. `mint-requirements-tuner` Phase 1–2 (parse; propose a module-type tag per module).
-3. `design-decisions` Phase 2.1 (page inventory, independent-vs-nested, modal-vs-page
-   score).
+2. `design-decisions` Phase 2.1 (page inventory, independent-vs-nested, modal-vs-page
+   score) — this fixes each module's shape.
+3. `mint-requirements-tuner` Phase 1–2 (parse the ask; **record** the module-type tag
+   each shape from step 2 implies — the tuner does not re-decide it).
 
 Then ask **one** `AskUserQuestion` set (2–4 questions, each a fork with a
 `(Recommended)` first option and a `preview` where spatial), covering: the module-type

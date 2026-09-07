@@ -11,8 +11,15 @@ INPUT=$(cat)
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty')
 [ -z "$FILE" ] && exit 0
 
-# Scope: TypeScript sources inside apps/ or packages/ only.
-printf '%s' "$FILE" | grep -qE '/(apps|packages)/.*\.(ts|tsx)$' || exit 0
+# Scope: TypeScript sources inside THIS repo's apps/ or packages/ only. Paths are made
+# project-relative first, so a relative tool path is checked and a path outside the project is not.
+ROOT=${CLAUDE_PROJECT_DIR:-$PWD}
+case "$FILE" in
+  "$ROOT"/*) REL=${FILE#"$ROOT"/} ;;
+  /*) exit 0 ;;   # absolute path outside the project
+  *) REL=$FILE ;; # already relative
+esac
+printf '%s' "$REL" | grep -qE '^(apps|packages)/.*\.(ts|tsx)$' || exit 0
 
 # Incoming content: Write → .content, Edit → .new_string (or .edits[].new_string).
 CONTENT=$(printf '%s' "$INPUT" | jq -r '
@@ -25,7 +32,7 @@ CONTENT=$(printf '%s' "$INPUT" | jq -r '
 REASONS=""
 
 # 1 — Direct @mantine/* import. packages/ui IS the wrapper, so it is exempt.
-if ! printf '%s' "$FILE" | grep -q '/packages/ui/'; then
+if ! printf '%s' "$REL" | grep -q '^packages/ui/'; then
   MANTINE_PAT="(from[[:space:]]+[\"']|require\([\"']|import\([\"'])@mantine/"
   HIT=$(printf '%s\n' "$CONTENT" | grep -nE "$MANTINE_PAT" | head -3)
   if [ -n "$HIT" ]; then
@@ -58,7 +65,7 @@ fi
 # anchor it also matched `new AxiosError(...)` and `new AxiosHeaders()`, which construct plain
 # error/header objects and issue no request — the shape a fixtures file needs to reproduce a
 # 429 or a dropped connection behind the API seam.
-if ! printf '%s' "$FILE" | grep -qE '(/packages/api-client/|/apps/[^/]+/(src/)?lib/api\.ts$)'; then
+if ! printf '%s' "$REL" | grep -qE '^(packages/api-client/|apps/[^/]+/(src/)?lib/api\.ts$)'; then
   HIT=$(printf '%s\n' "$CONTENT" | grep -nE 'axios\.(get|post|put|patch|delete|create|request)[[:space:]]*\(|new Axios[[:space:]]*\(' | head -3)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
@@ -68,7 +75,7 @@ $HIT"
 fi
 
 # 4 — "use client" in an app/ page or layout file (those are re-export-only files).
-if printf '%s' "$FILE" | grep -qE '/app/.*(page|layout)\.tsx$'; then
+if printf '%s' "$REL" | grep -qE '^apps/[^/]+/app/(.*/)?(page|layout)\.tsx$'; then
   HIT=$(printf '%s\n' "$CONTENT" | grep -nE '^[[:space:]]*["'"'"']use client["'"'"']' | head -1)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
@@ -100,7 +107,7 @@ fi
 
 # 6 — Logic in an app/ page or layout file. Those are re-export-only; a React hook or an inline
 # handler means logic leaked out of the module/layout it belongs in. ("use client" is caught by #4.)
-if printf '%s' "$FILE" | grep -qE '/app/.*(page|layout)\.tsx$'; then
+if printf '%s' "$REL" | grep -qE '^apps/[^/]+/app/(.*/)?(page|layout)\.tsx$'; then
   HIT=$(printf '%s\n' "$CONTENT" | grep -nE '(^|[^[:alnum:]_])(useState|useEffect|useRef|useMemo|useCallback|useQuery|useMutation)[[:space:]]*\(|onClick=' | head -3)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
@@ -111,7 +118,7 @@ fi
 
 # 7 — Direct @phosphor-icons/react import. The curated barrel is @peppermint/ui/icons;
 # packages/ui IS the barrel, so it is exempt. (hook_false_negative, FAILURE-LOG 2026-09-07)
-if ! printf '%s' "$FILE" | grep -q '/packages/ui/'; then
+if ! printf '%s' "$REL" | grep -q '^packages/ui/'; then
   HIT=$(printf '%s\n' "$CONTENT" | grep -nE "(from[[:space:]]+[\"']|require\([\"']|import\([\"'])@phosphor-icons/react" | head -3)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
@@ -122,7 +129,7 @@ fi
 
 # 8 — The deprecated `sx` prop. Styling order is Mantine props → `style` → a CSS Module
 # (CLAUDE.md → Styling). Matches a JSX attribute only: whitespace, `sx=`, then `{` or a quote.
-if printf '%s' "$FILE" | grep -qE '\.tsx$'; then
+if printf '%s' "$REL" | grep -qE '\.tsx$'; then
   HIT=$(printf '%s\n' "$CONTENT" | grep -nE "[[:space:]]sx=[{\"']" | head -3)
   if [ -n "$HIT" ]; then
     REASONS="$REASONS

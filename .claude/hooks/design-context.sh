@@ -36,8 +36,13 @@ fi
 if printf '%s' "$FILE" | grep -qE '/(layouts|modules|components)/.*\.tsx$'; then
   TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // empty')
   SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty')
-  MARK="${CLAUDE_PROJECT_DIR:-.}/.claude/.session/${SID:-nosession}"
-  mkdir -p "$MARK"
+  # No session id → no markers; the primer simply repeats (never shared across sessions).
+  if [ -n "$SID" ]; then
+    MARK="${CLAUDE_PROJECT_DIR:-.}/.claude/.session/$SID"
+    mkdir -p "$MARK"
+  else
+    MARK=$(mktemp -d)
+  fi
 
   if [ ! -f "$MARK/primer" ] && grep -qiE '\b(status|action|badge|confirm|danger|delete|suspend|approve|reject|loading|error|empty|disabled|permission|unsaved)\b' "$FILE" 2> /dev/null; then
     touch "$MARK/primer"

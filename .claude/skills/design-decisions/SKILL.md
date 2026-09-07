@@ -7,7 +7,8 @@ description: >-
   the direction is feasible against the @peppermint/admin shells — then confirms the
   design vision with the user before any of it is committed. Run it for TIER 2 work
   only (per the CLAUDE.md Task Sizing Gate): building a NEW module, sub-module, or
-  page, or a redesign the user has explicitly asked for. Run it BEFORE
+  page, or a redesign the user has explicitly asked for. Normally invoked by
+  /new-module, which merges its question gate into Round 1. Run it BEFORE
   mint-requirements-tuner: this skill produces the design decisions, the tuner turns
   them into a tagged requirements doc, the builder implements, design-check audits.
   Do NOT run for: changing copy, labels, or a column header; a styling or spacing

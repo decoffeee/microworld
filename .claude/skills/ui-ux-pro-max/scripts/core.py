@@ -104,73 +104,23 @@ _STACK_COLS = {
 WEB_STACK_CURRENT_MAJORS = {
     "react": 19,
     "nextjs": 16,
-    "vue": 3,
-    "svelte": 5,
-    "astro": 7,
-    "angular": 22,
-    "html-tailwind": 4,
-    "nuxtjs": 4,
-    "nuxt-ui": 4,
 }
-WEB_STACKS = frozenset(WEB_STACK_CURRENT_MAJORS) | {"shadcn"}
+WEB_STACKS = frozenset(WEB_STACK_CURRENT_MAJORS)
 
 STACK_CURRENT_VERSIONS = {
     **{stack: (major,) for stack, major in WEB_STACK_CURRENT_MAJORS.items()},
-    "react-native": (0, 86),
-    "flutter": (3, 44),
-    "swiftui": (16,),
-    "jetpack-compose": (1, 11),
-    "avalonia": (12,),
-    "winui": (3,),
-    "javafx": (26,),
-    "threejs": (0, 185),
-    "laravel": (13,),
 }
-LEGACY_ONLY_STACKS = frozenset({"uwp"})
+LEGACY_ONLY_STACKS = frozenset()
 STACK_CURRENT_APPLICABILITY = {
     "react": "react 19.2.x",
     "nextjs": "nextjs 16.2",
-    "vue": "vue 3.5.x",
-    "svelte": "svelte 5",
-    "astro": "astro 7.1.6",
-    "angular": "angular 22.x",
-    "html-tailwind": "html-tailwind 4.3",
-    "shadcn": "shadcn cli 4",
-    "nuxtjs": "nuxtjs 4.5",
-    "nuxt-ui": "nuxt-ui 4.10",
-    "react-native": "react-native 0.86.x",
-    "flutter": "flutter 3.44.x",
-    "swiftui": "swiftui current",
-    "jetpack-compose": "jetpack-compose 1.11.4",
-    "avalonia": "avalonia 12",
-    "uwp": "uwp legacy",
-    "winui": "winui current",
-    "wpf": "wpf current",
-    "uno": "uno current",
-    "javafx": "javafx 26",
-    "threejs": "threejs 0.185.1",
-    "laravel": "laravel 13.x",
+    "peppermint": "peppermint (this repo)",
 }
 
 _STACK_QUERY_NAMES = {
     "react": r"react",
     "nextjs": r"next(?:\.js|js)?",
-    "vue": r"vue",
-    "svelte": r"svelte",
-    "astro": r"astro",
-    "angular": r"angular",
-    "html-tailwind": r"tailwind(?:\s*css)?",
-    "nuxtjs": r"nuxt(?:\.js|js)?",
-    "nuxt-ui": r"nuxt\s*ui",
-    "react-native": r"react[\s-]*native",
-    "flutter": r"flutter",
-    "swiftui": r"(?:ios|swiftui\s+ios)",
-    "jetpack-compose": r"(?:jetpack\s*)?compose",
-    "avalonia": r"avalonia",
-    "winui": r"winui",
-    "javafx": r"javafx",
-    "threejs": r"three(?:\.js|js)?",
-    "laravel": r"laravel",
+    "peppermint": r"peppermint",
 }
 
 AVAILABLE_STACKS = list(STACK_CONFIG.keys())
