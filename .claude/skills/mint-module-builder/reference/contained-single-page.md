@@ -1,484 +1,136 @@
 # ContainedModule — Build Guide (Contained · single route)
 
 > Read this after the router (`SKILL.md`) has landed you on **Contained · one route**.
-> A ContainedModule owns a single URL and mounts `ModalTableShell`; create & edit open
-> in modals/drawers. For 2–4 routes (dedicated new/edit/view pages, multi-step forms,
-> file uploads) use `reference/contained-multi-page.md` instead.
-
-> **Staff CRUD list pages:** prefer the app-level `createListModule(config)` (from
-> `@/components/createListModule`) — it collapses the
-> `RequireStaff → ModuleHeader → ModalPaper → ModalTableShell` skeleton into a single
-> config (`createListModule<Row, FormValues>({ ... })`). The manual `ModalPaper` +
-> `ModalTableShell` wiring shown below is the underlying shape it wraps — use it directly
-> when a page needs something `createListModule` does not cover.
+> One URL owns the whole lifecycle: the list is the page, and create / edit open in the
+> shell's modals. For dedicated new / edit / view routes use `contained-multi-page.md`.
+>
+> **Props are not restated here.** The shell's full prop table, generics, and a complete
+> working example live in `usage-doc/admin/ModalTableShell.md`; the list surface it wraps
+> is `usage-doc/admin/DataTableShell.md`. Read the one you mount.
 
 ## When to use
 
-- One URL owns the entire lifecycle (e.g. `/admin/channels`)
-- Form is self-contained (no multi-step, no file uploads, no detail view)
+- One URL (e.g. `/settings/roles`); create and edit are **short forms** (≤ ~8 fields, no
+  uploads, no steps). Deeper forms belong on a route (`DESIGN.md` Part 5F).
+- A list with no create/edit at all is still Contained — mount `DataTableShell` instead of
+  `ModalTableShell` and skip the form steps.
 
-## File structure
+## File structure (the repo convention — copy it, do not invent)
 
 ```
-modules/admin/
-└── <name>/
-    ├── index.ts                       # exports Module<Name> (single named export)
-    ├── <name>.types.ts                # entity type + response shape
-    ├── <name>.api.ts                  # fetch / create / update / delete functions
-    ├── <name>.queryKeys.ts            # React Query key helpers
-    ├── form/
-    │   ├── <Name>Form.tsx             # form component — owns its submit button
-    │   ├── <Name>Form.types.ts        # FormProps type
-    │   └── index.ts
-    └── pages/
-        └── list/
-            ├── <Name>List.tsx         # mounts ModalTableShell (wrapped in Paper)
-            └── <name>.columns.tsx     # DataTableShellColumn<T> array
+modules/<group>/<name>/
+├── index.ts                 # export { Module<Name> } from "./<name>"; + shared vocabulary types
+├── <name>.tsx               # Module<Name> — the page; mounts the shell
+├── <name>.types.ts          # row, list params/result, form values
+├── <name>.constants.ts      # labels, tab statuses, EMPTY_<NAME>_FORM, endpoint path
+├── <name>.schema.ts         # Zod schema(s) for the form
+├── <name>.api.ts            # fetch/create/update/remove — the integration seam
+├── <name>.hooks.ts          # createQueryKeys, to<Name>ListParams, fetch<Name>Page, mutations
+├── <name>.columns.tsx       # DataTableShellColumn<Row>[]
+├── <name>.fixtures.ts       # stand-in data until the endpoint exists (delete when live)
+├── <name>.utils.ts          # optional
+├── components/
+│   ├── index.ts
+│   └── <name>-form-fields/  # <Name>FormFields.tsx + .types.ts + index.ts
+└── docs/AI.md
 ```
+
+Module entry and page files are `kebab-case` (`watches.tsx`); files under `components/`
+are `PascalCase` (`WatchFormFields.tsx`). Reference modules: `apps/gunaso/modules/core/
+registry/` (list page) and `apps/mojito-app/modules/core/watches/` (list + hooks + columns).
 
 ## Step 1 — `<name>.types.ts`
 
-The entity is a **plain interface**. The shells constrain `T extends object`, which a
-plain interface already satisfies — do **not** add `extends Record<string, unknown>`
-(only React-Flow node data legitimately needs that index signature). Declare the read
-entity and the write payloads as **distinct** types: the create/update request shapes
-usually differ from the read entity (server-set fields like `id`/`enrolledAt` are not
-sent on create).
+Row type is a **plain interface**. Form values type is
+`interface <Name>FormValues extends Record<string, unknown>` — `FormWrapper` constrains
+`T extends Record<string, unknown>` and the gate exempts names ending in `Values`. Keep
+create/update payloads distinct from the read row.
+
+## Step 2 — `<name>.hooks.ts`
 
 ```ts
-export type StudentStatus = "active" | "on-leave" | "graduated" | "dropped";
-
-export interface Student {
-  id: string;
-  fullName: string;
-  email: string;
-  status: StudentStatus;
-  enrolledAt: string;
-}
-
-/** Request payloads — separate from the read entity. */
-export interface StudentCreatePayload {
-  fullName: string;
-  email: string;
-  status: StudentStatus;
-}
-export type StudentUpdatePayload = Partial<StudentCreatePayload>;
-
-export interface StudentsFetchResponse {
-  data: Student[];
-  meta: { total: number; page: number; pageSize: number };
-}
+export const <name>Keys = createQueryKeys("<name>");           // array-form keys
+export function to<Name>ListParams(params?: QueryParams) {…}   // shell params → endpoint params
+export async function fetch<Name>Page(params?: QueryParams) {…} // queryGetFn for the shell
 ```
 
-## Step 2 — `<name>.queryKeys.ts`
-
-Use `createQueryKeys` from `@peppermint/admin` — it produces stable **array-form** keys
-(`.all` / `.lists()` / `.list(params)` / `.detail(id)`). Never hand-write stringly keys
-like `"students.list"` or `.split(".")` them.
-
-```ts
-import { createQueryKeys } from "@peppermint/admin";
-
-export const studentQueryKeys = createQueryKeys("students");
-// studentQueryKeys.list()            → ["students", "list"]
-// studentQueryKeys.list({ page: 2 }) → ["students", "list", { page: 2 }]
-// studentQueryKeys.detail(id)        → ["students", "detail", id]
-```
+Mutations that are not the shell's own (pause, archive, …) use `useAppMutation` and
+invalidate `<name>Keys.all`. See `usage-doc/admin/primitives.md`.
 
 ## Step 3 — `<name>.api.ts`
 
-Use `QueryParams` from `@peppermint/admin` — matches what the shell passes automatically.
+When the resource is REST, `createResourceApi<Row, Create, Update>({ client: api,
+basePath })` from `@peppermint/admin` replaces the hand-written functions. `api` comes from
+`@/lib/api` — never `@peppermint/api-client`, never inline Axios. Until the endpoint exists,
+the bodies return fixtures and the docblock carries the go-live snippet.
 
-```ts
-import type { QueryParams } from "@peppermint/admin";
-import type {
-  Student,
-  StudentCreatePayload,
-  StudentUpdatePayload,
-  StudentsFetchResponse,
-} from "./students.types";
+## Step 4 — `<name>.columns.tsx`
 
-export async function fetchStudents(
-  params?: QueryParams,
-): Promise<StudentsFetchResponse> {
-  // params.filters.status — set by the active tab
-  // params.search, params.page, params.pageSize, params.sort — standard pagination
-}
+`DataTableShellColumn<Row>[]`, ordered by scan priority (identity → load-bearing status →
+the few facts that drive the decision → levers). Status via `statusColumn` / `StatusBadge`
+(`usage-doc/admin/columns.md`); row levers via `rowActionsColumn` (`actions.md`). Icons from
+`@peppermint/ui/icons` only. No `render` for plain text.
 
-export async function createStudent(
-  values: StudentCreatePayload,
-): Promise<Student> {
-  /* ... */
-}
-export async function updateStudent(
-  id: string,
-  values: StudentUpdatePayload,
-): Promise<Student> {
-  /* ... */
-}
-export async function deleteStudent(id: string): Promise<void> {
-  /* ... */
-}
-```
+## Step 5 — `components/<name>-form-fields/<Name>FormFields.tsx`
 
-## Step 4 — `pages/list/<name>.columns.tsx`
+The form design (controls, order, grouping) is already fixed in the requirements doc's
+Form section — render it, do not re-decide it. Fields read the engine via
+`useFormInstance<<Name>FormValues>()` and spread `form.getInputProps(...)`. Never
+`useForm`. The modal supplies the chrome: **no `FormShell`** here.
 
-Use `DataTableShellColumn<T>`. The default is **no `render`** — the shell renders plain values correctly on its own. Only add a `render` function when the output genuinely cannot be expressed as plain text: a colored badge, an icon, a stacked multi-line cell. Never wrap plain text in `<Text>` just to have a `render`. When you do use `render`, prefer a compact `size="xs"` for dense table cells; go larger only when the cell's content genuinely needs the emphasis.
-
-**Prefer a header `icon` on each column** (Phosphor icon component from `@phosphor-icons/react/dist/csr/*`) — `DataTableShell` renders it beside the column title, and a consistent icon set reads better. Add one when it aids scanning; it is a strong default, not an absolute requirement for every column.
-
-```tsx
-import type { DataTableShellColumn } from "@peppermint/admin";
-import { EnvelopeIcon } from "@phosphor-icons/react/dist/csr/Envelope";
-import { PulseIcon } from "@phosphor-icons/react/dist/csr/Pulse";
-import { UserIcon } from "@phosphor-icons/react/dist/csr/User";
-import type { Student } from "../../students.types";
-
-export const studentsColumns: DataTableShellColumn<Student>[] = [
-  { accessor: "fullName", title: "Full Name", icon: UserIcon, sortable: true },
-  { accessor: "email", title: "Email", icon: EnvelopeIcon, sortable: true },
-  {
-    accessor: "status",
-    title: "Status",
-    icon: PulseIcon,
-    render: (record) => (
-      <Badge size="xs" color={colorMap[record.status]}>
-        {record.status}
-      </Badge>
-    ),
-  },
-];
-```
-
-## Step 5 — `form/<Name>Form.tsx`
-
-> **Before writing any field, run `/form-builder`** (CLAUDE.md Development-Workflow
-> checklist). It decides the controls, ordering, grouping, and disclosure — _what_ the
-> form should be. `FormWrapper` below is only the plumbing that renders that decision.
-
-**Build module forms on `FormWrapper` — it owns form state, Zod validation, dirty
-tracking, and the submit flow. Do NOT hand-roll `useForm` for a module form.** For a
-modal form (ContainedModule + `ModalTableShell`), the shell injects `initialValues`
-(edit prefill), `onSubmit`, and `isLoading`; `FormWrapper`'s `finalSubmitFn` hands the
-validated values back to the shell's mutation. There is **no `FormShell`** here — the
-modal is the chrome. Fields live in a **child component** so they subscribe to the form
-context (not navigation).
+## Step 6 — `<name>.tsx`
 
 ```tsx
 "use client";
-import { Stack, TextInput, Select, Button } from "@peppermint/ui";
-import {
-  FormWrapper,
-  useFormInstance,
-  useFormControls,
-} from "@peppermint/admin";
-import { z } from "zod";
-import type { StudentFormProps, StudentFormValues } from "./StudentForm.types";
+import { ModalTableShell, ModuleErrorBoundary } from "@peppermint/admin";
+import { VisuallyHidden } from "@peppermint/ui";
+import "@peppermint/ui/styles/datatable.css"; // required — the table sheet is opt-in
 
-const schema = z.object({
-  fullName: z.string().min(1, "Required"),
-  email: z.string().email("Invalid email"),
-  status: z.enum(["active", "on-leave", "graduated", "dropped"]),
-});
-
-const INITIAL: StudentFormValues = {
-  fullName: "",
-  email: "",
-  status: "active",
-};
-
-export function StudentForm({
-  initialValues,
-  onSubmit,
-  isLoading,
-}: StudentFormProps) {
+export function Module<Name>() {
   return (
-    <FormWrapper<StudentFormValues>
-      initial={{ ...INITIAL, ...initialValues }} // for records that differ from the form shape, map explicitly
-      validation={[schema]} // one schema per step; single-step passes [schema]
-      finalSubmitFn={async (values) => {
-        onSubmit(values); // hand validated values to ModalTableShell's create/edit mutation
-        return { ok: true };
-      }}
-    >
-      <StudentFields isLoading={isLoading} />
-    </FormWrapper>
-  );
-}
-
-// Fields in a child component — reads the form via useFormInstance, submits via useFormControls.
-function StudentFields({ isLoading }: { isLoading?: boolean }) {
-  const { form } = useFormInstance<StudentFormValues>();
-  const { handleSubmit } = useFormControls();
-  return (
-    <Stack gap="md" p="md">
-      <TextInput
-        label="Full Name"
-        required
-        disabled={isLoading}
-        {...form.getInputProps("fullName")}
+    <ModuleErrorBoundary moduleName="<name>">
+      <VisuallyHidden component="h1"><Label></VisuallyHidden> {/* shells emit no heading */}
+      <ModalTableShell<Row, <Name>FormValues>
+        columns={<name>Columns}
+        queryKey={<name>Keys.lists()}
+        queryGetFn={fetch<Name>Page}
+        createFormComponent={<Name>Form}
+        editFormComponent={<Name>Form}
+        onCreateApi={(values) => <name>Api.create(values)}
+        onEditApi={(values, record) => <name>Api.update(record.id, values)}
+        onDeleteApi={(id) => <name>Api.remove(id)}
+        moduleInfo={{ name: "<name>", label: "<Label>", description: "…" }}
+        tabs={tabs}          // DataTableShellTab<Row>[] — use `filter`, never `forceFilter`
+        enableServerQuery
       />
-      <TextInput
-        label="Email"
-        type="email"
-        required
-        disabled={isLoading}
-        {...form.getInputProps("email")}
-      />
-      <Select
-        label="Status"
-        data={[
-          { value: "active", label: "Active" },
-          { value: "on-leave", label: "On Leave" },
-          { value: "graduated", label: "Graduated" },
-          { value: "dropped", label: "Dropped" },
-        ]}
-        disabled={isLoading}
-        {...form.getInputProps("status")}
-      />
-      {/* spinner = shell's isLoading (the real mutation); handleSubmit validates then submits */}
-      <Button loading={isLoading} onClick={handleSubmit} fullWidth>
-        Save
-      </Button>
-    </Stack>
+    </ModuleErrorBoundary>
   );
 }
 ```
 
-**Full-page / multi-step forms (MultiPageModule new/edit routes):** keep the same
-`FormWrapper`, but wrap the fields in `<FormShell title=… onBack=… steps={[…]}>` for the
-header / progress bar / stepper / footer / dirty-banner chrome (multi-step also uses
-`stepApiConfigs` + `stepFields`). Full API + examples: `usage-doc/admin/FormWrapper.md`
-and `usage-doc/admin/FormShell.md`.
+No wrapper `Paper` around the shell — `AdminShell.Main` is the container. Specify the
+shell generics; never `values as unknown as Row`.
 
-`form/<Name>Form.types.ts`:
+## Step 7 — `index.ts`, then the route
 
 ```ts
-import type { ModalFormComponentProps } from "@peppermint/admin";
-import type { Student } from "../students.types";
-
-/** The form's own value shape — what onSubmit emits (distinct from the read entity). */
-export interface StudentFormValues {
-  fullName: string;
-  email: string;
-  status: Student["status"];
-}
-
-export type StudentFormProps = ModalFormComponentProps<
-  Student,
-  StudentFormValues
->;
+export { Module<Name> } from "./<name>";
 ```
 
-## Step 6 — `pages/list/<Name>List.tsx`
+Add `export * from "./<name>";` to `modules/<group>/index.ts` and create
+`app/(admin)/<route>/page.tsx` as one named import + `export default` (orchestrator-owned
+when you are a dispatched builder — report the lines instead).
 
-Always wrap the shell in `<ModalPaper>` (from `@peppermint/ui`) — never a hand-rolled `Paper` with manual `radius`/`h`. `ModalPaper` already fills the remaining height below `ModuleHeader` and rounds only the top-left corner using the theme's default radius; adding your own `radius`/`h` props fights those defaults.
-Tabs must be typed as `DataTableShellTab[]`. Use `filter` (not `forceFilter`) — `filter` sends values to the server via `params.filters`.
+## Step 8 — `docs/AI.md`
 
-```tsx
-"use client";
+Mandatory. Author per `.claude/AI-AUTHORING.md`; the shape to copy is
+`apps/mojito-app/modules/core/watches/docs/AI.md` (module type, routes, exports, "the one
+thing to know first", read-by-task table, files table, acts table, output contract).
 
-import { ModalTableShell } from "@peppermint/admin";
-import { ModalPaper } from "@peppermint/ui";
-import type { DataTableShellTab } from "@peppermint/admin";
-import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import {
-  fetchStudents,
-  createStudent,
-  updateStudent,
-  deleteStudent,
-} from "../../students.api";
-import { studentsColumns } from "./students.columns";
-import { studentQueryKeys } from "../../students.queryKeys";
-import { StudentForm } from "../../form/StudentForm";
-import type { Student } from "../../students.types";
-import type { StudentFormValues } from "../../form/StudentForm.types";
+## Common mistakes
 
-const tabs: DataTableShellTab[] = [
-  { label: "All Students", icon: UsersIcon },
-  { label: "Active", icon: CheckCircleIcon, filter: { status: "active" } },
-];
-
-export function StudentsList() {
-  return (
-    <ModalPaper withBorder>
-      <ModalTableShell<Student, StudentFormValues>
-        queryKey={studentQueryKeys.list()}
-        queryGetFn={fetchStudents}
-        dataKey="data"
-        paginationKey="meta"
-        columns={studentsColumns}
-        moduleInfo={{
-          name: "students",
-          label: "Students",
-          description: "Manage students",
-        }}
-        idAccessor="id"
-        createFormComponent={StudentForm}
-        editFormComponent={StudentForm}
-        onCreateApi={(values) => createStudent(values)}
-        // edit id comes from the row `record` (second arg), never from form values
-        onEditApi={(values, record) => updateStudent(record.id, values)}
-        onDeleteApi={(id) => deleteStudent(String(id))}
-        pageSizes={[10, 20, 30, 50]}
-        defaultPageSize={20}
-        tabs={tabs}
-        basePath="/admin/students"
-      />
-    </ModalPaper>
-  );
-}
-```
-
-## Step 7 — `index.ts`
-
-Single named export. No internals exposed.
-
-```ts
-export { StudentsList as ModuleStudents } from "./pages/list/StudentsList";
-```
-
-## Step 8 — `app/admin/<name>/page.tsx`
-
-(Orchestrator-owned when running as a dispatched parallel agent — report the re-export line instead of writing this file.)
-
-One line. No logic. No imports from inside the module.
-
-```tsx
-import { ModuleStudents } from "@/modules/students";
-export default ModuleStudents;
-```
-
-## Step 9 — `modules/admin/<name>/docs/AI.md`
-
-Create the module AI navigation map. This is mandatory — a module without an AI map is incomplete.
-
-Minimum required content:
-
-```md
-# <Name> Module — AI Navigation Map
-
-## Purpose
-
-<one sentence>
-
-## Module type
-
-ContainedModule
-
-## Route
-
-/admin/<name>
-
-## Entry files
-
-- Module<Name>.tsx
-- index.ts
-
-## Common edit targets
-
-| Task    | Files                              |
-| ------- | ---------------------------------- |
-| List UI | pages/list/<Name>List.tsx          |
-| Form UI | <Name>Form.tsx                     |
-| Queries | <name>.queryKeys.ts, module.api.ts |
-| Types   | <name>.types.ts                    |
-
-## State ownership
-
-- Server data: React Query
-- Local UI state: useState
-
-## Do not do
-
-- Do not fetch data in useEffect.
-- Do not import Mantine directly.
-```
-
-After creating, run `/update-ai-map` to add the module to the app's `docs/AI.md` Major Modules table. (Orchestrator-owned when running as a dispatched parallel agent — report your parent AI.md row instead; the app-level map is outside your folder.)
-
----
-
-## Common Mistakes — Do Not Make These (Contained)
-
-### `forceFilter` vs `filter` in tabs
-
-```tsx
-// ❌ fetches all rows from the server, then discards non-matching ones client-side
-{ label: "Active", forceFilter: (rows) => rows.filter(r => r.status === "active") }
-
-// ✅ sends { status: "active" } as params.filters to the server
-{ label: "Active", filter: { status: "active" } }
-```
-
-### Not wrapping shells in `ModalPaper`
-
-```tsx
-// ❌ shell floats with no visual container
-export function StudentsList() {
-  return <ModalTableShell<Student> ... />;
-}
-
-// ❌ hand-rolled Paper — fights ModalPaper's height/radius defaults and drifts out of sync
-export function StudentsList() {
-  return (
-    <Paper p={0} withBorder radius="var(--mantine-radius-default)" h="calc(100vh - 16px)">
-      <ModalTableShell<Student> ... />
-    </Paper>
-  );
-}
-
-// ✅ always wrap with ModalPaper — no manual radius/h
-export function StudentsList() {
-  return (
-    <ModalPaper withBorder>
-      <ModalTableShell<Student> ... />
-    </ModalPaper>
-  );
-}
-```
-
-### Unnecessary or oversized renders in columns
-
-The default is **no `render`**. The shell handles plain values. Only add `render` when the cell genuinely requires a badge, icon, or multi-line layout. Inside a `render`, prefer a compact `size="xs"` for dense table cells; go larger only when the content needs the emphasis.
-
-```tsx
-// ❌ render used for plain text — never do this
-{ accessor: "email", render: (r) => <Text>{r.email}</Text> }
-
-// ✅ plain text needs no render
-{ accessor: "email", title: "Email", sortable: true }
-
-// ✅ render justified — prefer a compact size for dense cells
-{ accessor: "status", render: (r) => <Badge size="xs">{r.status}</Badge> }
-{ accessor: "price",  render: (r) => <Text size="xs">${r.price.toFixed(2)}</Text> }
-
-// go larger only when the content genuinely needs the emphasis
-{ accessor: "name", render: (r) => <Text size="xs">{r.name}</Text> }
-```
-
-### Inconsistent column header icons
-
-`DataTableShell` renders a column's `icon` in the table header beside the title. A
-consistent icon set reads better, so a header icon is a strong default — add one where
-it aids scanning. It is not an absolute requirement: skip it when no icon meaningfully
-represents the column, but avoid a table where only some columns carry icons at random.
-
-```tsx
-// prefer a Phosphor icon component where it aids scanning
-import { EnvelopeIcon } from "@phosphor-icons/react/dist/csr/Envelope";
-{ accessor: "email", title: "Email", icon: EnvelopeIcon, sortable: true }
-```
-
-### Untyped tabs array
-
-```tsx
-// ❌ TypeScript won't catch prop name mistakes
-const tabs = [{ label: "Active", filter: { status: "active" } }];
-
-// ✅
-const tabs: DataTableShellTab[] = [
-  { label: "Active", icon: CheckCircleIcon, filter: { status: "active" } },
-];
-```
+- Forgetting `import "@peppermint/ui/styles/datatable.css"` — the table renders unstyled.
+- `forceFilter` on a tab — filters client-side after paging; `filter` sends it to the server.
+- An untyped `tabs` array — type it `DataTableShellTab<Row>[]`.
+- `render` wrapping plain text; a column with only colour for status.
+- Leaving the shell generics at their defaults and casting at the form boundary.
