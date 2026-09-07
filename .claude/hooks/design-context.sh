@@ -1,7 +1,7 @@
 #!/bin/bash
 # PostToolUse for Edit|Write — post-write scans of the file ON DISK, injected back
 # to Claude via additionalContext. Two jobs:
-#   1. useEffect-fetch warning for any apps/packages TS file (catches edits that
+#   1. useEffect-fetch warning for any apps/ or packages/ TS file (catches edits that
 #      insert a fetch into an EXISTING useEffect body, which the PreToolUse gate
 #      cannot see — its snippet-only scan is a documented limitation).
 #   2. Design primer + output-contract checklist for visual .tsx files.
@@ -17,7 +17,7 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty')
 
 CTX=""
 
-# 1 — Post-write useEffect-fetch scan (warn, not block) on any apps/packages TS source.
+# 1 — Post-write useEffect-fetch scan (warn, not block) on any apps/ or packages/ TS source.
 if printf '%s' "$FILE" | grep -qE '/(apps|packages)/.*\.(ts|tsx)$'; then
   HIT=$(awk '
     /useEffect[[:space:]]*\(/ { w = NR + 12 }
@@ -30,11 +30,17 @@ Server state must go through React Query (useQuery/useMutation). Fix it, or if t
   fi
 fi
 
-# 2 — Visual components: primer + output contract.
+# 2 — Visual components: primer + output contract — ONCE per session (per pattern for
+# the contract). A 30-file build used to pay ~250 tokens of identical text per write;
+# markers under .claude/.session/<session_id>/ make later writes a one-liner.
 if printf '%s' "$FILE" | grep -qE '/(layouts|modules|components)/.*\.tsx$'; then
   TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // empty')
+  SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty')
+  MARK="${CLAUDE_PROJECT_DIR:-.}/.claude/.session/${SID:-nosession}"
+  mkdir -p "$MARK"
 
-  if grep -qiE '\b(status|action|badge|confirm|danger|delete|suspend|approve|reject|loading|error|empty|disabled|permission|unsaved)\b' "$FILE" 2> /dev/null; then
+  if [ ! -f "$MARK/primer" ] && grep -qiE '\b(status|action|badge|confirm|danger|delete|suspend|approve|reject|loading|error|empty|disabled|permission|unsaved)\b' "$FILE" 2> /dev/null; then
+    touch "$MARK/primer"
     CTX="$CTX
 
 ── Design primer (.claude/DESIGN.md) ──
@@ -46,6 +52,15 @@ Name the one question this component answers before laying out elements"
 
   if [ "$TOOL" = "Write" ]; then
     BASENAME=$(basename "$FILE" .tsx)
+    PATTERN=other
+    printf '%s' "$BASENAME" | grep -qiE 'List|Table|Grid' && PATTERN=list
+    printf '%s' "$BASENAME" | grep -qiE 'Form|Modal|Dialog|Drawer' && PATTERN=form
+    printf '%s' "$BASENAME" | grep -qiE 'Dashboard|Board|Brief' && PATTERN=dashboard
+    if [ -f "$MARK/contract-$PATTERN" ]; then
+      CTX="$CTX
+Output contract still applies to $BASENAME (DESIGN.md Part 6 — every state present or explicitly N/A; .types.ts + barrel updated)."
+    else
+    touch "$MARK/contract-$PATTERN"
     EXTRA=""
     if printf '%s' "$BASENAME" | grep -qiE 'List|Table|Grid'; then
       EXTRA="$EXTRA
@@ -69,6 +84,7 @@ Also: one page-level anchor (regional anchors subordinate) · actions labeled by
 tier with destructive ones spatially separated · recovery path for every consequential
 action (undo/audit/retry/restore). Structural: .types.ts exists · barrel index.ts
 updated · /update-ai-map if module structure changed."
+    fi
   fi
 fi
 

@@ -1,5 +1,6 @@
 #!/bin/bash
-# PostToolUse for Edit|Write — auto-formats the touched file with the repo's Prettier,
+# PostToolUse for Edit|Write — (1) records the written path in the session write list
+# that stop-reminder.sh reads, (2) auto-formats the touched file with the repo's Prettier,
 # so verification's format:check can never fail on freshly written code.
 
 set -u
@@ -9,12 +10,22 @@ INPUT=$(cat)
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty')
 { [ -z "$FILE" ] || [ ! -f "$FILE" ]; } && exit 0
 
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+
+# 1 — Session write list (gitignored; one dir per session, keyed by session_id).
+SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty')
+if [ -n "$SID" ]; then
+  mkdir -p ".claude/.session/$SID"
+  REL=${FILE#"$PWD/"}
+  printf '%s\n' "$REL" >> ".claude/.session/$SID/writes"
+fi
+
+# 2 — Format.
 case "$FILE" in
   *.ts | *.tsx | *.md | *.css) ;;
   *) exit 0 ;;
 esac
 
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 ERR=$(pnpm exec prettier --write "$FILE" 2>&1 > /dev/null)
 if [ $? -ne 0 ]; then
   # Prettier failing to parse usually means a syntax error in what was just

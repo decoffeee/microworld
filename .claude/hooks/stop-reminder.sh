@@ -1,44 +1,44 @@
 #!/bin/bash
-# Stop hook — reminds about the verification gates when TS/TSX files were modified.
+# Stop hook — one line naming the verification gate for the files THIS SESSION wrote.
 # Emits JSON systemMessage (plain stdout on Stop is only visible in transcript mode).
 #
-# Sized to the change, per CLAUDE.md → Task Sizing Gate. A one-line fix and a 900-line
-# module build are not the same event, and reminding identically for both trained the
-# reminder to be ignored. Under $SMALL_CHANGE_LINES changed lines the hook names one
-# gate; above it, the full tiered list.
-#
-# Deliberately does NOT name /visual-review: CLAUDE.md states it "runs only when the
-# user asks for it by name. Do not run it proactively." A hook that solicits it
-# contradicts that rule (logged as rule_contradictory in .claude/FAILURE-LOG.md).
+# Scope: the write list kept by format-on-write.sh under .claude/.session/<session_id>/,
+# not `git diff HEAD` — so the user's own uncommitted work never triggers it. Sized to
+# the change per CLAUDE.md → Task Sizing Gate; it names the tiered gate and nothing
+# else. It deliberately does NOT solicit /simplify, /design-check, /update-ai-map, or
+# /visual-review: which of those run is the gate's decision (Tier 0 forbids them all),
+# and a hook that suggests them on every stop trains itself to be ignored
+# (rule_contradictory, .claude/FAILURE-LOG.md 2026-09-07).
 
 set -u
 
-SMALL_CHANGE_LINES=15
+INPUT=$(cat)
+SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty')
+[ -z "$SID" ] && exit 0
 
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+LIST=".claude/.session/$SID/writes"
+[ -f "$LIST" ] || exit 0
 
-# diff against HEAD so staged-but-uncommitted work is included too
-CHANGED=$(git diff HEAD --name-only 2> /dev/null | grep -E '\.(tsx|ts)$')
+CHANGED=$(sort -u "$LIST" | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done | grep -E '\.(ts|tsx)$')
 [ -z "$CHANGED" ] && exit 0
 
-# Total churn across TS sources (added + deleted). Binary rows report "-" and are skipped.
-LINES=$(git diff HEAD --numstat -- '*.ts' '*.tsx' 2> /dev/null \
+# Churn across those files (added + deleted, uncommitted). Binary rows report "-".
+LINES=$(echo "$CHANGED" | xargs git diff HEAD --numstat -- 2> /dev/null \
   | awk '$1 != "-" && $2 != "-" { n += $1 + $2 } END { print n + 0 }')
+COUNT=$(echo "$CHANGED" | wc -l | tr -d ' ')
+FILES=$(echo "$CHANGED" | head -6)
 
-FILES=$(echo "$CHANGED" | head -8)
-
-if [ "$LINES" -lt "$SMALL_CHANGE_LINES" ]; then
-  # Tier 0 territory — one gate, no skill menu.
-  GATES="/verify"
-elif echo "$CHANGED" | grep -qE '(layouts|modules|components)/.*\.tsx$'; then
-  GATES="/verify (includes design scan) · /design-check for a full design audit · /simplify if >10 lines changed · /update-ai-map if structure changed"
+if [ "$LINES" -lt 15 ]; then
+  GATE="Tier 0 gate: pnpm format && pnpm check-types"
+elif [ "$COUNT" -le 5 ]; then
+  GATE="Tier 1 gate: pnpm format && pnpm check-types && pnpm lint"
 else
-  GATES="/verify (typecheck+lint) · /simplify if >10 lines changed · /update-ai-map if structure changed"
+  GATE="Tier 2 gate: /verify (then the PARALLEL.md §7 review ask)"
 fi
 
-jq -n --arg msg "[post-response] Modified TS/TSX files ($LINES changed lines):
+jq -n --arg msg "[post-response] This session wrote $COUNT TS/TSX file(s), $LINES changed lines:
 $FILES
 
-Before closing: $GATES" '{systemMessage: $msg}'
-
+Before closing, if not already run — $GATE" '{systemMessage: $msg}'
 exit 0

@@ -31,6 +31,7 @@ coverage/
 # local agent scratch
 .claude/settings.local.json
 .claude/worktrees/
+.claude/.session/
 
 # next
 .env.local

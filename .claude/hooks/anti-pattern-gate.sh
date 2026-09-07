@@ -84,7 +84,7 @@ fi
 # unknown> — a genuinely stricter contract than a shell's `T extends object`, so a plain
 # interface does NOT structurally satisfy it (confirmed by tsc: "Index signature for type
 # 'string' is missing"). The established codebase convention for a FormWrapper values type is
-# `interface FooValues extends Record<string, unknown>` (e.g. mintway's CreateUserValues) — so
+# `interface FooValues extends Record<string, unknown>` (e.g. mojito-app's WatchFormValues) — so
 # an interface whose name ends in "Values" is exempt from this check.
 # Comment-only mentions (explaining/citing the rule, e.g. "why this type deliberately
 # avoids extends Record<string, unknown>") are not code and must not trip this gate —
@@ -105,6 +105,28 @@ if printf '%s' "$FILE" | grep -qE '/app/.*(page|layout)\.tsx$'; then
   if [ -n "$HIT" ]; then
     REASONS="$REASONS
 [B] Logic in an app/ page or layout file — these are re-export-only (export { default } from ... or import X; export default X). Move hooks and handlers into the module/layout it imports:
+$HIT"
+  fi
+fi
+
+# 7 — Direct @phosphor-icons/react import. The curated barrel is @peppermint/ui/icons;
+# packages/ui IS the barrel, so it is exempt. (hook_false_negative, FAILURE-LOG 2026-09-07)
+if ! printf '%s' "$FILE" | grep -q '/packages/ui/'; then
+  HIT=$(printf '%s\n' "$CONTENT" | grep -nE "(from[[:space:]]+[\"']|require\([\"']|import\([\"'])@phosphor-icons/react" | head -3)
+  if [ -n "$HIT" ]; then
+    REASONS="$REASONS
+[B] Direct @phosphor-icons/react import — import the icon from @peppermint/ui/icons (add it to the curated barrel first if it is missing):
+$HIT"
+  fi
+fi
+
+# 8 — The deprecated `sx` prop. Styling order is Mantine props → `style` → a CSS Module
+# (CLAUDE.md → Styling). Matches a JSX attribute only: whitespace, `sx=`, then `{` or a quote.
+if printf '%s' "$FILE" | grep -qE '\.tsx$'; then
+  HIT=$(printf '%s\n' "$CONTENT" | grep -nE "[[:space:]]sx=[{\"']" | head -3)
+  if [ -n "$HIT" ]; then
+    REASONS="$REASONS
+[B] \`sx\` prop — deprecated. Use Mantine props, then the \`style\` prop, then a CSS Module:
 $HIT"
   fi
 fi

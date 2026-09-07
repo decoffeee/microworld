@@ -18,7 +18,9 @@
       "Bash(git diff)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git show:*)"
+      "Bash(git show:*)",
+      "Bash(bash .claude/scripts/config-check.sh)",
+      "Bash(python3 .claude/skills/ui-ux-pro-max/scripts/search.py:*)"
     ]
   },
   "hooks": {
