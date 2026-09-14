@@ -118,26 +118,26 @@ reset, so Phase 2 either rewrites it to say who to ask or deletes it.
 contract** — never `API.md`, never `DATA_CONTRACT.md`, never app source
 (`FRONTEND_README.md` §2 "Never read these").
 
-- [ ] `apps/mwi-admin/docs/backend/_project/` ← `.backend/backend/core/docs/INTEGRATION.md`, `.backend/FRONTEND_README.md`, `.backend/concepts/project_overview.txt`
-- [ ] `apps/mwi-admin/docs/backend/authenticate/` ← `INTEGRATION.md` + `concepts/authenticate.txt` + `concepts/authenticate_flows.md`
-- [ ] `apps/mwi-admin/docs/backend/inventory/` ← same triple
-- [ ] `apps/mwi-admin/docs/backend/orders/` ← same triple
-- [ ] `apps/mwi-admin/docs/backend/customers/` ← same triple
-- [ ] `apps/mwi-admin/docs/backend/company/` ← same triple
-- [ ] `apps/mwi-admin/docs/backend/audit/` ← same triple
-- [ ] `apps/mwi-admin/docs/backend/policy_engine/` ← `INTEGRATION.md` + `concepts/policy_engine_flows.md` **only** (core-infrastructure app — no concept file is correct, not a defect; `FRONTEND_README.md` §2 exception)
-- [ ] Copy `registry_export.json` + `openapi.json` to `docs/backend/_project/` — the authoritative endpoint inventory and the `requires_superadmin` source
-- [ ] Record each source file's `Change History` version in `docs/backend/_project/INTAKE.md` so drift is detectable later
+- [x] `apps/mwi-admin/docs/backend/_project/` ← `.backend/backend/core/docs/INTEGRATION.md`, `.backend/FRONTEND_README.md`, `.backend/concepts/project_overview.txt`
+- [x] `apps/mwi-admin/docs/backend/authenticate/` ← `INTEGRATION.md` + `concepts/authenticate.txt` + `concepts/authenticate_flows.md`
+- [x] `apps/mwi-admin/docs/backend/inventory/` ← same triple
+- [x] `apps/mwi-admin/docs/backend/orders/` ← same triple
+- [x] `apps/mwi-admin/docs/backend/customers/` ← same triple
+- [x] `apps/mwi-admin/docs/backend/company/` ← same triple
+- [x] `apps/mwi-admin/docs/backend/audit/` ← same triple
+- [x] `apps/mwi-admin/docs/backend/policy_engine/` ← `INTEGRATION.md` + `concepts/policy_engine_flows.md` **only** (core-infrastructure app — no concept file is correct, not a defect; `FRONTEND_README.md` §2 exception)
+- [x] Copy `registry_export.json` + `openapi.json` to `docs/backend/_project/` — the authoritative endpoint inventory and the `requires_superadmin` source
+- [x] Record each source file's `Change History` version in `docs/backend/_project/INTAKE.md` so drift is detectable later
 
 ### 1b. Run `/sync-api` per domain
 
-- [ ] `/sync-api mwi-admin authenticate`
-- [ ] `/sync-api mwi-admin inventory`
-- [ ] `/sync-api mwi-admin orders`
-- [ ] `/sync-api mwi-admin customers`
-- [ ] `/sync-api mwi-admin company`
-- [ ] `/sync-api mwi-admin audit`
-- [ ] `/sync-api mwi-admin policy_engine`
+- [x] `/sync-api mwi-admin authenticate`
+- [x] `/sync-api mwi-admin inventory`
+- [x] `/sync-api mwi-admin orders`
+- [x] `/sync-api mwi-admin customers`
+- [x] `/sync-api mwi-admin company`
+- [x] `/sync-api mwi-admin audit`
+- [x] `/sync-api mwi-admin policy_engine`
 
 Each run produces the contract digest + the typed API layer. **Type every payload from
 each app's `INTEGRATION.md` §4 — never from the OpenAPI bodies**, which are generic
@@ -145,20 +145,114 @@ each app's `INTEGRATION.md` §4 — never from the OpenAPI bodies**, which are g
 
 ### 1c. Global type + client conventions (write once, before any module)
 
-- [ ] `lib/api.ts` — `configureApiClient({ baseURL, refreshEndpoint: "/auth/refresh/", ... })`; `unwrapEnvelope` stays `true`
-- [ ] `configureAppMutations({ getErrorMessage })` — resolve `error.code` **per app**, never one global handler (`core/INTEGRATION.md` §3: "An app may replace a global code — do not write a single global handler and assume it fires")
-- [ ] `lib/types.ts` — `ApiErrorDetails = Record<string, unknown>` and narrow per code. **Never `Record<string, string[]>`** (`core/INTEGRATION.md` §3, explicit).
-- [ ] `lib/money.ts` — NPR decimal **strings**. Never `parseFloat` for anything but display; never for arithmetic that is sent back.
-- [ ] `lib/bs.ts` — render the `*_bs` Bikram Sambat twin objects (`{ year, month, day, month_name, display }`). Present on `audit` events and every user-facing `orders` date. A twin is `null` whenever its Gregorian source is null.
-- [ ] `lib/pagination.ts` — `data` is a **bare array**, page meta in `meta`. `page_size` above 100 is **clamped, not rejected** — read `meta.page_size`, never assume what you asked for. An out-of-range `?page=` returns **404, not an empty page** — `DataTableShell` must treat that 404 as "empty page", not as an error state.
-- [ ] `lib/superadmin.ts` — load `requires_superadmin` from the copied `registry_export.json`; expose `useRequiresSuperadmin(permissionKey)` so controls are hidden, not just 403'd
+- [x] `lib/api.ts` — `configureApiClient({ baseURL, refreshEndpoint: "/auth/refresh/", ... })`; `unwrapEnvelope` stays `true`
+- [x] `configureAppMutations({ getErrorMessage })` — resolve `error.code` **per app**, never one global handler (`core/INTEGRATION.md` §3: "An app may replace a global code — do not write a single global handler and assume it fires")
+- [x] `lib/types.ts` — `ApiErrorDetails = Record<string, unknown>` and narrow per code. **Never `Record<string, string[]>`** (`core/INTEGRATION.md` §3, explicit).
+- [x] `lib/money.ts` — NPR decimal **strings**. Never `parseFloat` for anything but display; never for arithmetic that is sent back.
+- [x] `lib/bs.ts` — render the `*_bs` Bikram Sambat twin objects (`{ year, month, day, month_name, display }`). Present on `audit` events and every user-facing `orders` date. A twin is `null` whenever its Gregorian source is null.
+- [x] `lib/pagination.ts` — `data` is a **bare array**, page meta in `meta`. `page_size` above 100 is **clamped, not rejected** — read `meta.page_size`, never assume what you asked for. An out-of-range `?page=` returns **404, not an empty page** — `DataTableShell` must treat that 404 as "empty page", not as an error state.
+- [x] `lib/superadmin.ts` — load `requires_superadmin` from the copied `registry_export.json`; expose `useRequiresSuperadmin(permissionKey)` so controls are hidden, not just 403'd
+
+### Phase 1a–1c notes
+
+- **`core/docs/INTEGRATION.md` is filed as `_project/core-INTEGRATION.md`**, so a
+  path ending `_project/INTEGRATION.md` cannot be mistaken for a domain contract.
+- **`registry_export.json` + `openapi.json` came from
+  `.backend/backend/core/policy_engine/docs/`**, not from a top level — that is
+  where the backend keeps them.
+- **`COVERAGE.md` was generated in Phase 1, not deferred.** 94 rows from the
+  registry export, `Screen` column empty, filled in the phase that builds each
+  screen. The registry confirms the plan's 91 + 3 split and the eight
+  superadmin-only deletes exactly.
+- **`/sync-api` was run against the _consumer_ triple, not the skill's assumed
+  file set.** `mint-api-sync` expects `API.md` + `DATA_CONTRACT.md`; this intake
+  deliberately excludes both (`FRONTEND_README.md` §2), so each digest was built
+  from `INTEGRATION.md` §4 + the flow file + the concept file. Same output, and
+  the only correct input.
+- **`lib/pagination.ts` also absorbs a primitive mismatch the plan did not
+  anticipate:** `createResourceApi` sends `pageSize`, `search` and `ordering`
+  verbatim, and this backend uses `page_size`, `?q=`/`?search=`, and no ordering
+  param at all. Page size therefore goes through `filters`. Adding the mapping to
+  `@peppermint/admin` is the better long-term answer and is a package public-API
+  change; this app is the only consumer today.
+- **`lib/superadmin.ts` reads a generated module, not the JSON.** The export is
+  112 KB for eight strings, so `scripts/generate-superadmin.mjs` derives
+  `config/superadmin.generated.ts` at build time. The list is still derived from
+  the registry, never authored; re-run it whenever the registry is re-copied.
+
+### Corrections to later phases, found in the contract read
+
+Each is recorded in the relevant digest. **Read the digest before building the
+phase** — these are the ones that would have shipped as bugs:
+
+| Phase | The plan says                                                     | The contract says                                                                                           |
+| ----- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 4     | variant `coordinates`                                             | the write field is **`attribute_value_ids`**                                                                |
+| 5     | "transition/fee/payment responses carry the full refreshed order" | **payments returns only the PaymentRecord** — it must invalidate the detail query                           |
+| 6     | moderate with `moderation_note`                                   | send **`approve: boolean` + `note`**                                                                        |
+| 2     | `statusColumn(Session.is_active)` + 9 `revoked_reason` badges     | both lists return **active sessions only** — both columns would hold one constant value                     |
+| 7     | the policy screen surfaces `requires_superadmin`                  | **the policy API does not expose it** — only the committed registry does                                    |
+| 2     | forced password change is "blocking, no route out except success" | success **revokes every session** — it bounces to `/sign-in`, not to `/`                                    |
+| 5     | delivery fee is settable while pending/confirmed                  | also **re-derives `payment_status`**: a fee after full payment flips `paid` → `partial`                     |
+| 5     | staff placement takes `items: [{ variant, quantity }]`            | `quantity` is bounded **1–20** per line                                                                     |
+| 3     | six taxonomy resources, delete conflicts                          | plus **`INVENTORY_CATEGORY_TYPE_LOCKED`** and **`INVENTORY_ATTRIBUTE_TYPE_LOCKED`**                         |
+| 4     | product images ≤ 5 MB                                             | yes — but **brand and company logos are ≤ 2 MB**, and an image's **file is immutable** (delete + re-upload) |
+| 4     | low-stock queue                                                   | covers **only active variants of published products** — a draft's depleted variant never appears            |
+| 2     | MFA code field                                                    | **`otp_code` at login, `code` at verify/disable** — and `AUTH_MFA_INVALID` is 401 at one, 400 at the other  |
 
 ### 1d. The requirements document
 
-- [ ] Run `/design-decisions` **once, for the whole admin** — page inventory, form field order, column order + icons, feasibility against the `@peppermint/admin` shells. Input: the screen names the backend already published (§Screen inventory below).
-- [ ] Run `/form-builder` for the three non-trivial form surfaces only: **Product editor** (5 tabs), **Staff order placement**, **Company profile**. Everything else is a single-group form.
-- [ ] `/plan-module` → `docs/requirements/mwi-admin.md` with every module tagged by type + the reuse map + the parallel-safety plan
-- [ ] Commit: `[mwi-admin/docs] add: backend contract intake and requirements document`
+- [x] Run `/design-decisions` **once, for the whole admin** — page inventory, form field order, column order + icons, feasibility against the `@peppermint/admin` shells. Input: the screen names the backend already published (§Screen inventory below).
+- [x] Run `/form-builder` for the three non-trivial form surfaces only: **Product editor** (5 tabs), **Staff order placement**, **Company profile**. Everything else is a single-group form.
+- [x] `/plan-module` → `docs/requirements/mwi-admin.md` with every module tagged by type + the reuse map + the parallel-safety plan
+- [x] Commit: `[mwi-admin/docs] add: backend contract intake and requirements document` — split into two commits (1a–1c, then 1d)
+
+### Phase 1d notes
+
+**Four design forks confirmed** via the `/design-decisions` Phase 1.5 gate:
+
+1. **Taxonomy is four tabs, with product types as master-detail** — not six
+   sibling tabs. The `is_variant_axis` vs `is_filterable` call needs a type's
+   whole attribute set in view; two flat tabs behind two selectors make it one
+   row at a time.
+2. **The product editor is a short `/new` then a six-tab workbench** — matching
+   the API, which creates a draft and then takes five more calls.
+3. **The order detail is two columns with a sticky action rail** — the next
+   action is never scrolled away on a twenty-line order.
+4. **Session restore via the production refresh cookie.** The store stays in
+   memory with no `persist`; the gate attempts one `POST /auth/refresh/` on boot.
+   A reload becomes survivable without widening what JavaScript holds.
+
+**Three module-shape corrections to this plan**, recorded in `decisions.md` §2:
+
+- `catalogue/taxonomy` is a **ContainedModule**, not MultiPage — one route, four
+  tabs, every edit in a modal. No sub-route exists.
+- `catalogue/stock` gains **`/catalogue/stock/[variantId]`**. A paginated ledger
+  is ruled out of an overlay (`DESIGN.md` 5F), and a SKU's ledger is the thing
+  one operator sends another.
+- **`/forgot-password` is deleted, not rewritten.** `authenticate` §1: there is
+  no forgot-password flow. A route for one sentence is furniture; the sentence
+  goes under the sign-in button.
+
+Also: **no `/mfa-challenge` route.** One-step MFA login is valid, so the
+challenge is a second step revealed in place on `/sign-in` — a route would carry
+a password across a navigation.
+
+**`/form-builder` found the structural fact that shapes Phase 4:** the product
+editor's six tabs write to six endpoints and **no call saves a product whole**,
+so they are six independent forms, not six steps. `/[id]` carries **no
+`FormShell`** — that shell owns one submit footer.
+
+**Six icons added to `@peppermint/ui/icons`** (additive, one export line each):
+`PackageIcon`, `CubeIcon`, `BarcodeIcon`, `ReceiptIcon`, `TruckIcon`,
+`DeviceMobileIcon`. CLAUDE.md's sanctioned path — importing
+`@phosphor-icons/react` directly is hook-blocked.
+
+**The palette has two jobs here, not three.** The stance pair (orange ↔ blue)
+encodes a media-analysis polarity that does not exist in a shop, so it is left
+defined and unreferenced — **not** repurposed as status colour, because
+`design-system.md` §1 forbids a colour doing a second job. Every status set is
+word + icon + ink density with red reserved for bad news.
 
 ---
 
