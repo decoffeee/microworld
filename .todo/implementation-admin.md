@@ -1,0 +1,561 @@
+# Implementation Plan — `mwi-admin` (Microworld Ecommerce Admin)
+
+**Tier 2 — build.** Single source of truth for this task. Check every box the moment
+its step completes. Delete this file when the last box is checked.
+
+**Companion plan:** `.todo/implementation-web.md` (storefront). The two are independent
+builds — they share no code, only the backend contract. See §Cross-plan below.
+
+---
+
+## 0. Decisions taken (locked — do not relitigate)
+
+| #   | Decision                                                                          | Consequence                                                                                                                                                                                                                 |
+| --- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `mwi-admin` **clones `mojito-app` wholesale — structure _and_ look**, rename only | No design phase. The bit/dot-matrix language, `bit.css`, `ADMIN_SURFACE`, mono type voices and `theme.mantine.ts` all come across as-is. **`mojito-app` itself is never modified.** No `/ui-ux-pro-max`, no `/sync-design`. |
+| 2   | Backend is **not reachable** — build fixtures-first                               | Every module ships `<name>.api.ts` (real signatures, stubbed bodies) + `<name>.fixtures.ts`. Phase 10 is the single cutover.                                                                                                |
+| 3   | Backend docs are **copied in and `/sync-api`'d**                                  | `apps/mwi-admin/docs/backend/<domain>/` becomes the tracked canonical intake. Six `/sync-api` runs. Contract digests give later sessions drift detection.                                                                   |
+| 4   | **One requirements doc up front**, then parallel `module-builder` batches         | `docs/requirements/mwi-admin.md`. The backend flow docs already bind every screen to its endpoints, so the interview is mostly transcription.                                                                               |
+| 5   | **Full scope** — every admin surface is in                                        | Accounts + sessions, audit log, policy registry, company profile. 91 endpoints, zero deferred.                                                                                                                              |
+
+---
+
+## 1. What is being built
+
+An admin portal for a single-vendor Nepali tech store, over a Django/DRF backend that is
+**fully documented and fully built** (130 registered endpoints, CI-gated contract docs).
+
+**91 endpoints belong to this portal** (+3 shared media routes rendered as `<img src>`):
+
+| Backend app        | Admin endpoints | Owns                                                                                                                                  |
+| ------------------ | --------------: | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `authenticate`     |              21 | Staff identity: session-bound JWT, TOTP MFA, device sessions (max 3), account provisioning                                            |
+| `inventory`        |              44 | Taxonomy (departments/categories/brands/product-types/attributes/values), products, variants, specs, images, append-only stock ledger |
+| `customers`        |               7 | Customer oversight + review moderation queue                                                                                          |
+| `orders`           |               6 | Fulfilment queue, status machine, delivery fee, payment facts                                                                         |
+| `policy_engine`    |               7 | Read-only endpoint/permission registry                                                                                                |
+| `company`          |               3 | Singleton store profile + weekly business hours                                                                                       |
+| `audit`            |               3 | Cross-app append-only activity history                                                                                                |
+| **media (shared)** |               3 | `inventory/images/<id>/file/`, `inventory/brands/<id>/logo/`, `company/media/<field>/`                                                |
+
+### Authority model — build navigation around this
+
+Two tiers only. **`superadmin` is NOT a superset of `admin`** (`core/INTEGRATION.md` §10):
+
+- **`superadmin`** — the store owner. Account management (`/auth/users/*`) **and the 8
+  structural catalogue deletes**. Does not participate in day-to-day operations.
+- **`admin`** — everyone who works in the store, one login each. Full authority over
+  catalogue, stock, orders, customers, moderation, company profile. Manages no accounts,
+  deletes no structural catalogue records.
+
+The 8 superadmin-only deletes: `department`, `category`, `brand`, `product_type`,
+`attribute`, `attribute_value`, `product`, `variant`. **Read them from
+`registry_export.json` (`requires_superadmin`) — never hardcode the list**
+(`inventory/INTEGRATION.md` §3). An `admin` must not be _shown_ the control.
+
+> A third tier `staff` was removed 2026-08-18. Historical `audit` rows may still carry
+> `actor_type: "staff"` — render it, never offer it.
+
+---
+
+## Phase 0 — Scaffold `mwi-admin` from `mojito-app`
+
+- [x] Create branch `dev/mwi-admin`
+- [x] `cp -R apps/mojito-app apps/mwi-admin`, then delete `.next`, `node_modules`, `*.tsbuildinfo`
+- [x] `package.json` → `"name": "mwi-admin"`; keep every `@peppermint/*` workspace dep, `zod`, `zustand`, versions unchanged
+- [x] **Delete the three mojito domain modules** — `modules/core/brief/`, `modules/core/stories/`, `modules/core/watches/`, and `modules/core/_shared/` (media vocabulary, not ours). Delete their `app/(admin)/` routes.
+- [x] **Keep verbatim** — `components/bit-*`, `components/brand-splash`, `components/color-scheme-toggle`, `components/delta`, `components/dotted-baseline`, `components/maybe-link`, `components/pill`, `components/section-heading`, `components/stat-tile`, `components/step-chart`, `lib/bit.ts`, `lib/format.ts`, `config/theme/*` (incl. `bit.css`, `surface.ts`, `theme.mantine.ts`), `layouts/root-layout/`, `layouts/admin-layout/`, `stores/authStore.ts`, `lib/api.ts`
+- [x] Rename `components/mojito-mark/` → `components/microworld-mark/`; replace the single inline SVG path with the Microworld glyph. Keep the `currentColor` + `aria-hidden`-unless-titled contract.
+- [x] Keep `modules/core/auth/` as the starting skeleton — it is rewritten in Phase 2 against the real `authenticate` contract, but `AuthShell`, `auth-frame`, `auth-aside`, `legal-note`, `refusal-alert` come across intact
+- [x] **Delete `modules/core/auth/components/provider-buttons/` and `identity-grid/`** — there is no OAuth/social login in `authenticate`. Remove `PROVIDER_REFUSAL` with them.
+- [x] `tsconfig.json` — confirm it extends `tsconfig.base.json` and `@/*` → `./*`
+- [x] `.env.example` → `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`
+- [x] `pnpm install` at repo root; confirm `pnpm --filter mwi-admin check-types` runs
+- [x] Rewrite `docs/AI.md` header for Microworld (routes/modules tables are filled in as phases land — do not leave mojito's Brief/Stories/Watches rows)
+- [x] **Delete** `docs/api-contracts/`, `docs/decisions/`, `docs/patterns/` inherited from mojito (media-intelligence specific). **Keep `docs/design/`** — it documents the bit language we are keeping.
+- [x] `pnpm format && pnpm --filter mwi-admin check-types && pnpm --filter mwi-admin lint`
+- [x] Commit: `[mwi-admin] add: scaffold cloned from mojito-app`
+
+### Phase 0 deviations — two, both forced by the clone
+
+1. **The mark was not "a single inline SVG path".** `mojito-mark` was a wrapper
+   around Phosphor's `LeafIcon`. The Microworld mark is therefore a _new_ inline
+   SVG rather than a swapped path: a stroked ring with a filled dot, on the
+   24-unit grid, in `currentColor`. The `aria-hidden`-unless-titled contract is
+   kept exactly.
+2. **`components/bit-columns/` and `bit-split/` imported types from `_shared/`,**
+   which the same checklist item deletes. "Keep verbatim" and "delete `_shared`"
+   could not both hold, so `DayVolume` and `SentimentSplit` moved into each
+   component's own `.types.ts` — which is where the repo's Component Structure
+   puts a component's types anyway. Both are flagged in place as inherited
+   shapes: `DayVolume` is reshaped by Phase 8 (orders per day, not sentiment),
+   and `BitSplit` has no call site and is marked for deletion if Phase 8 ships
+   without reaching for it.
+
+Two more things the checklist did not name but the app could not compile or run
+without:
+
+- **`modules/overview/`** — a placeholder `ModuleOverview` for `/`. Deleting the
+  Brief left the route that `useSignIn` lands on with nothing to render, which
+  would make every correct sign-in look broken for the whole of Phases 2–7. It
+  says on the page that the dashboard is Phase 8.
+- **`layouts/admin-layout/*.navigation.ts`** — rewritten to a single Overview
+  row. Phase 9 owns the full rail; a row is added in the same phase as the route
+  it points at, because a rail where ten of eleven sections 404 teaches the
+  operator that the navigation lies.
+
+`/forgot-password` was **kept** for now and flagged in both AI maps: it is not in
+the backend's screen inventory and `authenticate` publishes no self-service
+reset, so Phase 2 either rewrites it to say who to ask or deletes it.
+
+---
+
+## Phase 1 — Contract intake + the single requirements doc
+
+### 1a. Copy the consumer-facing docs in (tracked)
+
+`.backend/` is gitignored, so the contract must be copied to survive. **Only the consumer
+contract** — never `API.md`, never `DATA_CONTRACT.md`, never app source
+(`FRONTEND_README.md` §2 "Never read these").
+
+- [ ] `apps/mwi-admin/docs/backend/_project/` ← `.backend/backend/core/docs/INTEGRATION.md`, `.backend/FRONTEND_README.md`, `.backend/concepts/project_overview.txt`
+- [ ] `apps/mwi-admin/docs/backend/authenticate/` ← `INTEGRATION.md` + `concepts/authenticate.txt` + `concepts/authenticate_flows.md`
+- [ ] `apps/mwi-admin/docs/backend/inventory/` ← same triple
+- [ ] `apps/mwi-admin/docs/backend/orders/` ← same triple
+- [ ] `apps/mwi-admin/docs/backend/customers/` ← same triple
+- [ ] `apps/mwi-admin/docs/backend/company/` ← same triple
+- [ ] `apps/mwi-admin/docs/backend/audit/` ← same triple
+- [ ] `apps/mwi-admin/docs/backend/policy_engine/` ← `INTEGRATION.md` + `concepts/policy_engine_flows.md` **only** (core-infrastructure app — no concept file is correct, not a defect; `FRONTEND_README.md` §2 exception)
+- [ ] Copy `registry_export.json` + `openapi.json` to `docs/backend/_project/` — the authoritative endpoint inventory and the `requires_superadmin` source
+- [ ] Record each source file's `Change History` version in `docs/backend/_project/INTAKE.md` so drift is detectable later
+
+### 1b. Run `/sync-api` per domain
+
+- [ ] `/sync-api mwi-admin authenticate`
+- [ ] `/sync-api mwi-admin inventory`
+- [ ] `/sync-api mwi-admin orders`
+- [ ] `/sync-api mwi-admin customers`
+- [ ] `/sync-api mwi-admin company`
+- [ ] `/sync-api mwi-admin audit`
+- [ ] `/sync-api mwi-admin policy_engine`
+
+Each run produces the contract digest + the typed API layer. **Type every payload from
+each app's `INTEGRATION.md` §4 — never from the OpenAPI bodies**, which are generic
+(`core/INTEGRATION.md` §8 Limitation).
+
+### 1c. Global type + client conventions (write once, before any module)
+
+- [ ] `lib/api.ts` — `configureApiClient({ baseURL, refreshEndpoint: "/auth/refresh/", ... })`; `unwrapEnvelope` stays `true`
+- [ ] `configureAppMutations({ getErrorMessage })` — resolve `error.code` **per app**, never one global handler (`core/INTEGRATION.md` §3: "An app may replace a global code — do not write a single global handler and assume it fires")
+- [ ] `lib/types.ts` — `ApiErrorDetails = Record<string, unknown>` and narrow per code. **Never `Record<string, string[]>`** (`core/INTEGRATION.md` §3, explicit).
+- [ ] `lib/money.ts` — NPR decimal **strings**. Never `parseFloat` for anything but display; never for arithmetic that is sent back.
+- [ ] `lib/bs.ts` — render the `*_bs` Bikram Sambat twin objects (`{ year, month, day, month_name, display }`). Present on `audit` events and every user-facing `orders` date. A twin is `null` whenever its Gregorian source is null.
+- [ ] `lib/pagination.ts` — `data` is a **bare array**, page meta in `meta`. `page_size` above 100 is **clamped, not rejected** — read `meta.page_size`, never assume what you asked for. An out-of-range `?page=` returns **404, not an empty page** — `DataTableShell` must treat that 404 as "empty page", not as an error state.
+- [ ] `lib/superadmin.ts` — load `requires_superadmin` from the copied `registry_export.json`; expose `useRequiresSuperadmin(permissionKey)` so controls are hidden, not just 403'd
+
+### 1d. The requirements document
+
+- [ ] Run `/design-decisions` **once, for the whole admin** — page inventory, form field order, column order + icons, feasibility against the `@peppermint/admin` shells. Input: the screen names the backend already published (§Screen inventory below).
+- [ ] Run `/form-builder` for the three non-trivial form surfaces only: **Product editor** (5 tabs), **Staff order placement**, **Company profile**. Everything else is a single-group form.
+- [ ] `/plan-module` → `docs/requirements/mwi-admin.md` with every module tagged by type + the reuse map + the parallel-safety plan
+- [ ] Commit: `[mwi-admin/docs] add: backend contract intake and requirements document`
+
+---
+
+## Phase 2 — Identity: the gate, the forced flows, and my own security
+
+**Nothing else can be built until this works** — a fresh staff account cannot reach any
+screen without clearing the forced gates.
+
+### Module `modules/core/auth` (MultiPageModule)
+
+- [ ] `auth.types.ts` — `User`, `SessionTokens`, `MfaEnrollment`, `Session`, `AuthEvent` from `authenticate/INTEGRATION.md` §4
+- [ ] `auth.api.ts` + `auth.fixtures.ts` (mojito pattern: real signatures, stubbed bodies, snippets in docblocks)
+- [ ] **Sign-in** `/sign-in` — username + password + **`device_id`**. `device_id` is a client-chosen stable string: generate once, persist in `localStorage`, reuse on every login from this browser. Losing it burns a device slot (max 3).
+- [ ] One refusal sentence for every cause — keep mojito's `SIGN_IN_REFUSAL`. Never surface the server's reason.
+- [ ] **Forced password change** `/force-password-change` — triggered by `must_change_password: true` on the login response _or_ on `me`. Blocking: no route out of it except success. Password rules are Django validators (min 12, common-password, numeric, similarity); **render `error.details.new_password` verbatim** — the messages are not enumerated in the contract.
+- [ ] **Forced MFA enrollment** `/mfa-enroll` — triggered by `mfa_enrollment_required: true` (mandatory for superadmin). `POST /auth/mfa/enroll/` returns `{ secret, otpauth_url }` **once, never again**. Render `otpauth_url` as a QR (SHA1/6/30s standard) **and** show `secret` for manual entry. Then `POST /auth/mfa/verify/`.
+- [ ] **MFA challenge on login** — wire per `authenticate_flows.md` "Enroll and use MFA"
+- [ ] The auth gate stays in `layouts/admin-layout/` — **one gate, nowhere else**. No token → `router.replace("/sign-in")` in an effect with `BrandSplash` rendered meanwhile. Never redirect during render.
+- [ ] Gate extension: token present **but** `must_change_password` or `mfa_enrollment_required` → redirect to the forced route, not to `/`
+- [ ] `stores/authStore.ts` — **in-memory only, no `persist`** (mojito's rule, kept). The admin is not a storefront; a reload signing you out is the accepted trade. Dev returns `refresh` in the body; production it is an HttpOnly cookie and absent — handle both.
+
+### Module `modules/core/security` (ContainedModule, `/security`)
+
+Every signed-in user's own account. Not account management.
+
+- [ ] `GET /auth/me/` — profile card. **Read-only**: `authenticate` §9 — there is no self-profile-edit endpoint. An admin can change nothing about their own profile. Say so on the screen; do not render disabled inputs that imply a future save.
+- [ ] `POST /auth/password/change/` — change my password
+- [ ] `GET /auth/sessions/` — my device sessions table: `device_name`, `ip_address`, `last_used_at`, `idle_expires_at`, `expires_at`, `revoked_reason`. Max 3 devices; a 4th login evicts the oldest (`revoked_reason: "device_limit"`).
+- [ ] `POST /auth/sessions/revoke/` — revoke a device. `openReasonConfirmModal` for revoking the **current** session (it signs you out).
+- [ ] `POST /auth/mfa/enroll/` / `verify/` / `disable/` — voluntary MFA for an admin. **No backup codes exist** (`authenticate` §9, deliberate) — the enrollment screen must say that losing the authenticator means a manager reset, and that a superadmin needs shell access.
+- [ ] `statusColumn` for `Session.is_active`; `revoked_reason` enum → 9 distinct badges
+- [ ] Wrap in `ModuleErrorBoundary`
+- [ ] `pnpm format && pnpm check-types && pnpm lint`
+- [ ] Commit: `[mwi-admin/auth] add: staff identity, forced gates, and device sessions`
+- [ ] **Review ask** (`PARALLEL.md` §7) — do not launch unprompted
+
+---
+
+## Phase 3 — Catalogue foundations: the taxonomy
+
+`inventory` is described by the backend as "the heart of the system". Everything else in
+the catalogue depends on this phase. **Six resources, all `ModalTableShell`** — none has a
+single-record GET (the list _is_ the read surface, `inventory` §9), all are **unpaginated**.
+
+### Module `modules/catalogue/taxonomy` (MultiPageModule, `/catalogue`)
+
+- [ ] `taxonomy.types.ts` — `Department`, `Category`, `Brand`, `ProductType`, `Attribute`, `AttributeValue`
+- [ ] `taxonomy.api.ts` + `.fixtures.ts` — `createResourceApi` × 6
+- [ ] `taxonomy.keys.ts` — `createQueryKeys` × 6. **Array form only**; never `"departments.list"`.
+- [ ] **Departments** tab — `ModalTableShell`. Fields: `name`, `slug`, `description`, `display_order`, `is_active`. **Slug is client-supplied, never auto-generated** (§3).
+- [ ] **Category tree** tab — the one screen that is not a flat table. `GET /categories/` returns the **full tree, flat**; rebuild from `parent`. Max depth 3. A category's `department` must match its parent's. Only leaves bound to a `product_type` can hold products.
+  - Tree affordances: expand/collapse, drag-to-reorder writing `display_order`, inactive nodes dimmed
+  - Visual distinction between **structural** parents (`product_type: null`) and **leaves** — this is the single most consequential thing on the screen, because a structural category silently cannot hold products
+  - Failure `INVENTORY_CATEGORY_TREE_INVALID` → inline error on the tree form (wrong department / depth > 3 / cycle)
+- [ ] **Brands** tab — `name`, `slug`, `logo` (upload), `description`, `is_active`. Logo renders from `/inventory/brands/<id>/logo/`, **not** from the `logo` storage path in the JSON.
+- [ ] **Product types** tab — `name`, `description`. Parent of the attribute set.
+- [ ] **Attributes** tab — filtered by `?product_type=<uuid>`. Fields: `name`, `code`, `value_type` (`text|integer|decimal|boolean`), `unit`, `is_filterable`, `is_variant_axis`, `display_order`.
+  - `is_variant_axis` vs `is_filterable` is the decision that shapes the storefront. The form must explain: **axis** → the variant picker; **filterable** → a storefront facet. Getting it wrong is only discoverable on the storefront.
+- [ ] **Attribute values** tab — filtered by `?attribute=<uuid>`. `value_text`, `display_order`. `value_number` is **server-derived and read-only** — never send it.
+  - Failure `INVENTORY_ATTRIBUTE_VALUE_INVALID` → inline: the text does not parse as the attribute's type
+- [ ] **All six deletes are superadmin-only.** Hide the control for an `admin` via `useRequiresSuperadmin`, do not merely let it 403.
+- [ ] Delete conflicts return **409** with `*_IN_USE` — render as a blocking dialog naming what still references it, not a toast
+- [ ] `ModuleErrorBoundary` with `resetKeys`
+- [ ] Verify + commit: `[mwi-admin/catalogue] add: taxonomy tree, brands, product types and attributes`
+
+---
+
+## Phase 4 — Products and stock
+
+The largest surface in the build. Dispatch **two `module-builder` agents in parallel** —
+`products` and `stock` touch disjoint folders.
+
+### Module `modules/catalogue/products` (MultiPageModule)
+
+Routes: `/catalogue/products`, `/catalogue/products/new`, `/catalogue/products/[id]`
+
+- [ ] `products.types.ts` — `ProductAdminRow`, `ProductAdminDetail`, `VariantAdmin`, `Image`, `SpecificationRow`, `RelatedLink`
+- [ ] **Product list** — `DataTableShell`, paginated. Columns: name, brand, category, `statusColumn(status)` (`draft|published|archived`), `booleanColumn(is_featured)`, `variant_count`, `dateColumn(updated_at)`.
+  - Filters: `?status=`, `?category=<uuid>` (**includes descendants**), `?brand=<uuid>`, `?q=` (name **or variant SKU** substring), `?featured=`
+  - Row actions: Edit · Publish · Archive · Delete (**superadmin only**)
+- [ ] **Product editor** — `FormShell` inside `FormWrapper`, **five tabs** exactly as the backend flow doc names them:
+
+  - [ ] **Basics** — `POST /products/` then `PATCH /products/<id>/`. `name`, `slug`, `brand`, `category`, `short_description`, `description`, `tags`, `warranty_months`, `warranty_note`, `release_year`, `meta_title`, `meta_description`.
+    - `product_type` is **auto-copied from the category** — display it, never let it be set
+    - Category picker must offer **leaves only**. Failure `INVENTORY_PRODUCT_CATEGORY_INVALID` → blocking dialog: the category is structural.
+  - [ ] **Variants** — `POST /products/<id>/variants/`, `PATCH /variants/<id>/`, `DELETE /variants/<id>/` (superadmin). An editable grid.
+    - Fields: `sku`, `name_suffix`, `price`, `compare_at_price`, `cost_price`, `low_stock_threshold`, `is_default`, `is_active`, `barcode`, `weight_grams`, `coordinates`
+    - `coordinates` = one value per **variant-axis** attribute of the product's type
+    - `stock_cached` and `availability` are **derived and read-only** — never in the form
+    - **Axis coverage is not enforced server-side** (`inventory` §9) — a variant may silently omit an axis. **The client must validate completeness**, or the storefront picker breaks. This is the plan's most important client-side guard.
+    - First variant becomes default automatically
+    - Failures: `INVENTORY_VARIANT_COORDINATES_TAKEN` → inline on the grid row; duplicate SKU → plain `VALIDATION_ERROR` on `sku` (**not** a domain code, §9 "Some declared error codes never fire")
+  - [ ] **Specifications** — `PUT /products/<id>/specifications/`. **Replaces wholesale.** Rows of `{ group, label, value, display_order }`; group as a repeatable section, drag-reorder within.
+  - [ ] **Attributes** — `PUT /products/<id>/attributes/`. **Replaces wholesale.** Product-level facet values only.
+    - Failure `INVENTORY_VARIANT_COORDINATES_INVALID` → inline: a **variant-axis** value was sent here; set it on a variant instead. Deep-link to the Variants tab.
+  - [ ] **Images** — `POST /products/<id>/images/` (multipart), `PATCH /images/<id>/` (reorder / `is_primary`), `DELETE /images/<id>/` (**admin may — not superadmin-gated**). `@peppermint/ui/dropzone`.
+    - JPEG/PNG/WEBP ≤ 5 MB. First upload becomes primary.
+    - **An `is_staff` token may fetch draft/archived image bytes** — that is what makes editor preview work. Send the bearer token on image requests in the editor.
+    - **No derivatives, no thumbnails** (§9) — the stream serves the original. The grid must lazy-load and constrain by CSS.
+  - [ ] **Related products** — `POST /products/<id>/related/`, `DELETE /related/<id>/`. `relation`: `accessory | similar`. Unlink is admin-available.
+
+- [ ] **Publish** — `POST /products/<id>/publish/`. Requires **≥1 active variant AND ≥1 image**.
+  - Failure `INVENTORY_PRODUCT_PUBLISH_BLOCKED` → blocking dialog **listing the missing pieces and deep-linking to the offending tab**. The flow doc asks for this explicitly.
+  - Publishing makes the product appear on **every** storefront surface at once — say so in the confirm
+- [ ] **Archive** — `POST /products/<id>/archive/`, `openReasonConfirmModal`
+- [ ] **Delete** — superadmin only, `openTypedConfirmModal`
+
+### Module `modules/catalogue/stock` (MultiPageModule, `/catalogue/stock`)
+
+- [ ] **Low-stock queue** — `GET /variants/low-stock/`, paginated. The operational landing: which variants are at or under threshold. Columns: product, variant suffix, SKU, `stock_cached`, `low_stock_threshold`, `statusColumn(availability)`.
+- [ ] **Per-variant ledger** — `GET /variants/<id>/stock-movements/`, paginated, append-only. Columns: `dateColumn(created_at)`, signed `quantity` (use `Delta` — red for negative), `statusColumn(reason)`, `reference`, `note`, `created_by_username`.
+  - `created_by_username` is **null on order-driven (system) rows** — render "System", never blank
+  - **No filters exist** on this list (§9): no `?reason=`, no date range. Do not build filter UI that cannot be wired.
+- [ ] **Record movement** — `POST /variants/<id>/stock-movements/`. Modal via `FormWrapper`.
+  - `reason` offered: `initial`, `goods_received`, `correction`, `damage` **only**
+  - `sale` and `cancellation_return` are **order-driven and rejected on the HTTP API** — never offer them
+  - `quantity` is **signed**; `correction` and `damage` take negatives. Make the sign explicit in the control, not a typing accident.
+  - `INVENTORY_STOCK_INSUFFICIENT` returns **409**
+- [ ] Verify (parallel `verifier` agents: `check-types`, `lint`, `format`) + commit: `[mwi-admin/catalogue] add: product editor, variants, images and the stock ledger`
+- [ ] **Review ask**
+
+---
+
+## Phase 5 — Orders
+
+### Module `modules/orders` (MultiPageModule)
+
+Routes: `/orders`, `/orders/new`, `/orders/[id]`
+
+- [ ] `orders.types.ts` — `OrderAdminRow`, `OrderAdminDetail`, `OrderItem`, `TimelineEntry`, `PaymentRecord`
+- [ ] **Order queue** — `DataTableShell`, paginated, newest first (fixed — no sort params).
+  - **Status tabs** are the queue: `?status=` over all 8 values. `?payment_status=` over 4. `?q=` (order number / customer email / customer name, typo-tolerant on name).
+  - Columns: `order_number`, customer, `statusColumn(status)` ×8, `statusColumn(payment_status)` ×4, `grand_total`, `item_count`, `dateColumn(placed_at)` **with the BS twin**, `channel` (`online|phone|walk_in`)
+  - **`order_number` is a search term, not an address** (§9) — no endpoint fetches by it. Row click routes by UUID.
+- [ ] **Order detail** — `GET /orders/admin/<id>/`
+  - Header: number, status, payment status, channel, `placed_by_username` (**null for online orders** → render "Customer")
+  - Frozen line items (price snapshots — catalogue edits never touch them)
+  - Money block: `subtotal`, `vat_amount`, `delivery_fee`, `grand_total`, `amount_paid`. **Prices are VAT-inclusive**; `vat_amount` is the extracted 13/113 share — an informational invoice line, **not tax accounting**. `grand_total = subtotal + delivery_fee`.
+  - `shipping_address` snapshot. `billing_address` is **always null** today (§9) — render "Same as shipping", do not build an editor.
+  - `staff_note` — serializes but **has no API write path** (§9). Render read-only with a note that it is set outside the API. Do not build an editor that cannot save.
+- [ ] **Timeline** — `TimelineEntry[]`, oldest first. Opening row has an empty `from_status`. A **delivery-fee change appears as a row where `from_status === to_status`** — render it as a fee event, not a bogus transition. `actor_type`: `customer|staff|system`.
+- [ ] **Transition** — `POST /orders/admin/<id>/transition/` `{ to_status, note? }`. **Offer only the edges the machine allows from the current status:**
+
+  | From               | Staff may drive                                                                          | Also reachable                               |
+  | ------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
+  | `pending`          | `confirmed`                                                                              | `cancelled` (customer edge, staff may drive) |
+  | `confirmed`        | `processing`                                                                             | `cancelled` (customer edge)                  |
+  | `processing`       | `shipped`, `cancelled`                                                                   | —                                            |
+  | `shipped`          | `delivered` (stamps `delivered_at`)                                                      | —                                            |
+  | `delivered`        | —                                                                                        | `return_requested` (customer edge)           |
+  | `return_requested` | `returned`, `delivered` (**reject the return** — order stands, `delivered_at` unchanged) | —                                            |
+  - `cancelled` / `returned` **restore every line's stock** through `inventory` and re-derive `payment_status`. Say so in the confirm dialog — it is a cross-app side effect the operator cannot see.
+  - `note` is **customer-visible** (it lands on the timeline). Label the field so nobody writes an internal remark into it.
+
+- [ ] **Delivery fee** — `PATCH /orders/admin/<id>/` `{ delivery_fee, note? }`. Settable while `pending`/`confirmed` only. Flat staff-entered amount — **no fee table, no zones** (§9). Online shoppers see `0.00` at placement and the total rises afterwards.
+- [ ] **Payment facts** — `POST /orders/admin/<id>/payments/` `{ amount, method, reference? }`. `method`: `cash|bank_transfer|cod|other`.
+  - **Append-only.** A **negative `amount` is a refund**. **Corrections are compensating records, never edits** — there is no edit and no delete. The form must make that irreversibility plain before submit.
+  - `payment_status` is **derived server-side, never sent**: net ≤ 0 with prior payments on a cancelled/returned order → `refunded`; net ≤ 0 otherwise → `unpaid`; net < `grand_total` → `partial`; else `paid`.
+- [ ] Transition/fee/payment responses carry the **full refreshed order** — re-render from the response, **no follow-up GET** (§3)
+- [ ] **Staff order placement** `/orders/new` — `POST /orders/admin/` for phone and walk-in
+  - `channel` must be `phone` or `walk_in` (**`online` is checkout-only**)
+  - `items: [{ variant, quantity }]` — a variant picker over the catalogue
+  - `shipping_address` is an **inline snapshot typed by staff** — `{ recipient_name, phone, street, city, district, label?, landmark? }`. **The customer's saved address book is deliberately not consulted.**
+  - An out-of-stock line **blocks the whole placement** — no partial, no backorder (§9)
+- [ ] Verify + commit: `[mwi-admin/orders] add: fulfilment queue, status machine, fees and payment facts`
+- [ ] **Review ask**
+
+---
+
+## Phase 6 — Customers and review moderation
+
+Two `module-builder` agents in parallel — disjoint folders.
+
+### Module `modules/customers` (MultiPageModule, `/customers`, `/customers/[id]`)
+
+- [ ] **Customer list** — `DataTableShell`, paginated. `?q=` (name/email/phone, typo-tolerant on name), `?status=active|blocked`.
+  - **`?status=` is not validated** (§9) — any other value silently means "all". Send only the two valid values.
+  - Columns: name, email, phone, `booleanColumn(is_active)`, `dateColumn(last_login_at)`, `dateColumn(created_at)`
+- [ ] **Customer profile** — `CustomerAdminDetail`: gender, DOB, `newsletter_opt_in`, `marketing_opt_in`, `preferred_channel`, `blocked_reason`, embedded `addresses[]`
+- [ ] **Activity timeline** — `GET /customers/admin/<id>/activity/`, paginated, newest first. `event_type` ×8 → distinct badges. `metadata` renders consent changes as `{ "<field>": { from, to } }`.
+- [ ] **Block / restore** — `POST .../block/`, `POST .../restore/`. `openReasonConfirmModal` — the reason lands in `blocked_reason` and emits an audit event.
+- [ ] **Read-only oversight.** There is no admin edit of a customer profile, and **no admin view of a customer's wishlist or reviews** (§9). Do not build either.
+
+### Module `modules/reviews` (ContainedModule, `/reviews`)
+
+- [ ] **Moderation queue** — `GET /customers/admin/reviews/`, paginated, **oldest first (queue order)**. `?status=pending` (default) | `published` | `rejected`; anything else is a `VALIDATION_ERROR`.
+- [ ] Columns: product, customer, rating, title, body excerpt, `statusColumn(status)`, `booleanColumn(is_edited)`, `dateColumn(created_at)`
+- [ ] **Moderate** — `POST /customers/admin/reviews/<id>/moderate/`. Approve / reject + `moderation_note`.
+  - **The note only ever reaches the customer on rejection** (§9) — approval notes are stored and surfaced nowhere. Label the field "Reason (shown to the customer when rejecting)".
+- [ ] Verify + commit: `[mwi-admin/customers] add: customer oversight and review moderation`
+
+---
+
+## Phase 7 — Company, accounts, audit, policy
+
+Four small modules. Dispatch **four `module-builder` agents in parallel**.
+
+### Module `modules/company` (ContainedModule, `/company`)
+
+- [ ] **Profile form** — `GET`/`PATCH /company/admin/profile/`. Enforced singleton — there is no create and no list.
+  - Fields: `name`, `tagline`, `description`, `pan_number` (**never public**), `contact_email`, `support_email`, `phone_primary`, `phone_secondary`, `address`, `latitude`, `longitude`, the three social URLs, `traffic_note`
+  - The three image fields are **write-only** — uploads never echo back. Read them from the `media` map (`/company/media/<field>/`). After a successful upload, bust the media URL cache-key yourself; the path does not change.
+  - **Images can be replaced, never cleared** (§9). Do not render a "remove image" control.
+- [ ] **Business hours** — `PUT /company/admin/hours/`. Sends a **bare JSON array of exactly 7 rows**, not an object. `weekday` **0 = Monday … 6 = Sunday** (Python convention, _not_ ISO 1–7 — getting this wrong shifts the whole week). `is_closed` rows may omit times; open rows need both, close after open.
+- [ ] **No holiday calendar exists** (§9) — `is_open_now` is weekly-schedule-vs-NPT only, so a festival closure reads "open". Note it on the screen.
+
+### Module `modules/accounts` (MultiPageModule, `/accounts`, `/accounts/[id]`) — **superadmin only**
+
+- [ ] Route guard: an `admin` reaching `/accounts` gets a refusal screen, and **the nav row is not rendered for them at all**
+- [ ] **User list** — `GET /auth/users/`. Columns: username, `display_name`, `authority_type`, email, `booleanColumn(is_active)`, `booleanColumn(mfa_enabled)`, `booleanColumn(must_change_password)`, `dateColumn(last_login)`
+- [ ] **Create account** — `POST /auth/users/`. Returns `{ user, temporary_password? }`.
+  - **`temporary_password` is shown exactly once** and only when the server generated it. A one-time reveal panel with copy-to-clipboard and an explicit "you will not see this again" — never a toast that can be missed.
+- [ ] **Account detail** — `GET`/`PATCH /auth/users/<id>/`
+- [ ] **Block / restore** — with `openReasonConfirmModal`
+- [ ] **Reset password** — `POST .../reset-password/`, same one-time reveal
+- [ ] **Reset MFA** — `POST .../reset-mfa/`
+- [ ] **Authentication activity** — `GET .../events/`. `AuthEvent.event_type` ×17 → badges.
+- [ ] **Sessions** — `GET .../sessions/`, `POST .../sessions/revoke/`
+- [ ] **Compromise remediation is not one call** (§9): `block`/`restore` alone **do not rotate credentials**. The detail screen should offer a guided "secure this account" sequence — `reset-password` + `reset-mfa` (both revoke sessions) — rather than implying `block` is sufficient.
+- [ ] **Hierarchy is one tier deep.** Superadmin manages admins; an admin manages no one; **no one manages a superadmin**. Superadmin recovery is shell-only (`reset_superadmin_password`, `reset_superadmin_mfa`). Never render a control that implies otherwise.
+
+### Module `modules/audit` (MultiPageModule, `/audit`, `/audit/[id]`)
+
+- [ ] **Log** — `GET /audit/events/`, paginated. Filters **AND-combined**: `?app=`, `?action=`, `?actor_type=`, `?entity_type=`, `?actor_id=`, `?entity_id=`, `?success=`, `?search=` (min 2 chars), `?date_from=`/`?date_to=` (`YYYY-MM-DD`, **inclusive, NPT calendar days**), `?fiscal_year=` (`2082/83`), `?order=asc|desc`
+- [ ] **Populate every filter from `GET /audit/events/facets/`.** `apps`, `actions`, `entity_types` grow with the data. **Never hard-code them** (§5, explicit).
+- [ ] **`?search=` covers `summary` only** — and `summary` "is often empty" (§4). Label the search box "Search summaries", and **never use `summary` as the sole row text** — fall back to `action` + `entity_type`.
+- [ ] **`source` is effectively unpopulated** — only `authenticate` sets it. **Do not build a column on it** (§9, explicit).
+- [ ] `entity_type` / `source` look structured (`app.model`) but that is convention, not contract — **treat as opaque, never parse**
+- [ ] **Event detail** — `changes` as a before/after diff; `metadata` as a raw key/value bag (open schema). Both default `{}`.
+- [ ] **Record timeline** — filter by `entity_type` + `entity_id` + `?order=asc`. Reachable as a deep link from any record's screen.
+- [ ] Dates render **both** UTC and the BS twin (`created_at_bs`, never null on a stored event). **Date filters are Gregorian on input** even though responses render BS (§9) — do not offer a BS date picker; use `?fiscal_year=` for BS-aligned ranges.
+- [ ] Screen note: **emission is best-effort** (§9) — the central audit is an aggregate, **not proof** an action did or did not occur. State that on the page; an operator treating a gap as evidence is the failure mode this guards.
+
+### Module `modules/policy` (MultiPageModule, `/policy`)
+
+Governance tooling. Model it on `concepts/policy_engine_flows.md`, the backend's own worked example.
+
+- [ ] **Applications sidebar** — `GET /policy/apps/`, **detail drawer** — `GET /policy/apps/<key>/`
+- [ ] **Permission tree** — `GET /policy/permissions/tree/`
+- [ ] **Endpoint detail** — `GET /policy/endpoints/<permission_key>/` + **dependencies** / **versions** / **changelog** tabs
+- [ ] Surface `requires_superadmin` and `risk_level` — this screen is where the superadmin-only set is _discoverable_, and it is the same data `lib/superadmin.ts` consumes
+- [ ] Verify (4 parallel `verifier` agents) + commit: `[mwi-admin] add: company profile, account management, audit log and policy registry`
+- [ ] **Review ask**
+
+---
+
+## Phase 8 — Overview dashboard
+
+Built **last** — it composes hooks every other module already owns. No new endpoints.
+
+### Module `modules/overview` (ContainedModule, `/`)
+
+- [ ] `StatTiles` row: orders by status (from the queue counts), unpaid/partial order value, low-stock variant count, pending moderation count
+- [ ] `BitColumns` — orders per day over the window (from `placed_at`)
+- [ ] `StepChart` — order value over time
+- [ ] Low-stock strip → deep-links into `/catalogue/stock`
+- [ ] Moderation queue strip → `/reviews`
+- [ ] Recent audit events → `/audit`
+- [ ] **Every tile is derived from list `meta.count` on a filtered query.** There is no analytics endpoint — do not invent one, and do not fetch full pages to count rows (`?page_size=1` and read `meta.count`).
+- [ ] `MaybeLink` for any nav row whose route does not exist yet
+- [ ] Verify + commit: `[mwi-admin/overview] add: the signed-in landing dashboard`
+
+---
+
+## Phase 9 — Chrome, navigation and the AI map
+
+- [ ] `layouts/admin-layout/*.navigation.ts` — the rail. **Authority-aware**: `/accounts` renders for `superadmin` only.
+
+  | Group     | Rows                                                             |
+  | --------- | ---------------------------------------------------------------- |
+  | —         | Overview                                                         |
+  | Catalogue | Products · Stock · Taxonomy                                      |
+  | Sales     | Orders · Customers · Reviews                                     |
+  | Store     | Company profile                                                  |
+  | Platform  | Accounts _(superadmin)_ · Audit log · Policy registry · Security |
+
+- [ ] `AdminShell` `persistKey="mwi-admin"`, `surface={ADMIN_SURFACE}`
+- [ ] Command palette over products / orders / customers (`?q=` on each list)
+- [ ] `app/(admin)/loading.tsx` → `BrandSplash` re-export
+- [ ] Every `app/` file is **one named import + one `export default`**. Nothing else.
+- [ ] `/update-ai-map` — `apps/mwi-admin/docs/AI.md` + one `docs/AI.md` per module
+- [ ] `/design-check`
+- [ ] Verify + commit: `[mwi-admin] add: navigation, command palette and AI maps`
+
+---
+
+## Phase 10 — Live cutover
+
+Runs when the backend is reachable and a superadmin has been bootstrapped.
+
+- [ ] Obtain the base URL; set `NEXT_PUBLIC_API_URL`
+- [ ] Confirm CORS allows the admin origin (**deployment config, not contract** — `inventory` §9)
+- [ ] Backend operator runs `python backend/manage.py bootstrap_superadmin --username <name>`
+- [ ] Replace every `*.api.ts` stubbed body with its `api.*` call (snippets are in each file's docblocks)
+- [ ] **Delete every `*.fixtures.ts` in the same commit** as the body swap
+- [ ] Walk each backend flow doc end to end against the live API:
+  - [ ] `authenticate_flows.md` — 8 flows
+  - [ ] `inventory_flows.md` — Build the catalogue · Receive stock · Publish lifecycle
+  - [ ] `orders_flows.md` — Fulfil to delivery · Cancel · Return · Record payments · Place for a customer
+  - [ ] `customers_flows.md` — Admin oversight · Review moderation
+  - [ ] `company_flows.md` — Edit profile · Set hours
+  - [ ] `audit_flows.md` — 3 flows
+  - [ ] `policy_engine_flows.md` — 3 flows
+- [ ] Reconcile the coverage matrix (§Coverage below) against each flow file's own `Endpoint coverage` table — **that table is the answer key**
+- [ ] `/verify` full · `/design-check` · `/pre-pr`
+- [ ] Commit: `[mwi-admin] update: swap fixtures for the live API`
+- [ ] Push `dev/mwi-admin`, open the PR, delete this file
+
+---
+
+## Screen inventory (from the backend's own flow docs)
+
+Every screen the backend team named. **Each must exist, or be a reported gap.**
+
+| Backend screen name                                                                                                                | Module               | Route                      |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------- |
+| Login screen                                                                                                                       | `core/auth`          | `/sign-in`                 |
+| Forced password change screen                                                                                                      | `core/auth`          | `/force-password-change`   |
+| Forced MFA enrollment screen                                                                                                       | `core/auth`          | `/mfa-enroll`              |
+| Security settings screen                                                                                                           | `core/security`      | `/security`                |
+| My sessions screen                                                                                                                 | `core/security`      | `/security`                |
+| Account management screen                                                                                                          | `accounts`           | `/accounts`                |
+| Create account form                                                                                                                | `accounts`           | `/accounts` (modal)        |
+| Account detail screen                                                                                                              | `accounts`           | `/accounts/[id]`           |
+| Authentication activity                                                                                                            | `accounts`           | `/accounts/[id]` (tab)     |
+| Admin / Catalogue tree                                                                                                             | `catalogue/taxonomy` | `/catalogue`               |
+| Admin / Product list                                                                                                               | `catalogue/products` | `/catalogue/products`      |
+| Admin / Product editor (Basics · Variants · Specifications / Attributes · Images)                                                  | `catalogue/products` | `/catalogue/products/[id]` |
+| Admin / Stock                                                                                                                      | `catalogue/stock`    | `/catalogue/stock`         |
+| Admin / Order queue                                                                                                                | `orders`             | `/orders`                  |
+| Admin / Order queue (new order form)                                                                                               | `orders`             | `/orders/new`              |
+| Admin / Order detail                                                                                                               | `orders`             | `/orders/[id]`             |
+| Admin / Order detail (payment records + add form)                                                                                  | `orders`             | `/orders/[id]`             |
+| Admin / Customer list                                                                                                              | `customers`          | `/customers`               |
+| Admin / Customer profile (+ activity timeline, block/restore)                                                                      | `customers`          | `/customers/[id]`          |
+| Admin / Review moderation queue                                                                                                    | `reviews`            | `/reviews`                 |
+| Admin / Store settings                                                                                                             | `company`            | `/company`                 |
+| Audit log · Event detail · Record timeline                                                                                         | `audit`              | `/audit`, `/audit/[id]`    |
+| Applications sidebar · Application detail drawer · Permission Tree · Endpoint Detail · Dependencies · Version history · Change log | `policy`             | `/policy`                  |
+
+---
+
+## Coverage matrix (mandatory deliverable — `FRONTEND_README.md` §4)
+
+Maintain `apps/mwi-admin/docs/backend/_project/COVERAGE.md`. One row per admin endpoint →
+the screen that calls it, **or an explicit "unused by design because …"**. Any row that
+cannot be mapped is a **named gap reported back**, never silently dropped.
+
+| App                 | Endpoints | Phase                               |
+| ------------------- | --------: | ----------------------------------- |
+| `authenticate`      |        21 | 2 (10 self) · 7 (11 accounts)       |
+| `inventory`         |        44 | 3 (taxonomy) · 4 (products + stock) |
+| `customers` (admin) |         7 | 6                                   |
+| `orders` (admin)    |         6 | 5                                   |
+| `policy_engine`     |         7 | 7                                   |
+| `company` (admin)   |         3 | 7                                   |
+| `audit`             |         3 | 7                                   |
+| media (shared)      |         3 | 4 · 7                               |
+| **Total**           |    **94** |                                     |
+
+---
+
+## Open questions for the backend team (`FRONTEND_README.md` §5)
+
+Seeded from each app's §9 and each flow file's `Open questions`. Echo, never resolve by
+guessing. Keep in `docs/backend/_project/OPEN-QUESTIONS.md`.
+
+1. **Permission keys are descriptive, not enforced.** All 130 endpoints carry a key; no view consults one. The real gate is `is_authenticated + is_staff`. Every admin can do everything except the 8 superadmin deletes and account management — including taxonomy writes the concept drafts as Admin-only. When does enforcement land, and what is the per-tier split?
+2. **`staff` tier is locked out everywhere.** The tier was removed 2026-08-18; the concept drafts read-only customer lookup and catalogue access for it. Is it returning?
+3. **`staff_note` has no API write path** (`orders` §9) — set only via Django admin. Is a write endpoint planned, or should we drop the field from the UI?
+4. **Variant-axis coverage is not enforced on create** (`inventory` §9). We are validating client-side. Should the server enforce it?
+5. **No single-record GET for the six taxonomy resources** — every edit form reads from the list. Intentional permanently?
+6. **Numeric attribute range filters unimplemented** (`inventory` §9) — `value_number` exists, `?attr.<code>_min=` does not. Timeline?
+7. **No date-range filter on either order list, and no `?fiscal_year=`** (`orders` §9) — a fulfilment queue with no date filter is hard to operate. Planned?
+8. **Stock-movement list has no filters** — no `?reason=`, no date range. Planned?
+9. **No delivery-fee table or zones** — flat per-order staff entry. Is a fee table coming?
+10. **Order numbers are not addressable** — no `GET` by `order_number`. A staff member reading a number off the phone must search. Planned?
+11. **No invoice/receipt render** — `vat_amount` is informational. Will the backend produce one, or should the admin render client-side?
+12. **No per-item returns or partial cancellation.** Confirmed permanent for V1?
+13. **Company images cannot be cleared, only replaced**, and replaced bytes are never cleaned up. Is a delete endpoint coming?
+14. **No holiday/exception calendar** — `is_open_now` reads "open" on a festival closure.
+15. **No admin view of a customer's wishlist or reviews** (`customers` §9). Deliberate?
+16. **Approval moderation notes are stored but surface nowhere.** Should they?
+17. **Audit emission is best-effort** — a successful action may have no event. Is a guaranteed-emission path planned for high-risk actions?
+18. **`audit.source` is unpopulated** except by `authenticate`. Will other apps start setting it?
+19. **`audit` search covers `summary` only**, and `summary` is often blank. Will `action`/`reason`/actor become searchable?
+20. **Some declared `INVENTORY_*` error codes never fire** (§9) — constants exist, generic codes return instead. Which are contractual?
+21. **No self-profile-edit for staff** (`authenticate` §9) — an admin cannot change their own email, phone or display name. Planned?
+22. **No MFA backup codes.** Confirmed deliberate?
+23. **Production refresh transport** — HttpOnly cookie in prod, body in dev. Confirm the exact production contract before cutover.
+24. **Base URL and CORS origins** are not in the contract. Needed for Phase 10.
+
+---
+
+## Cross-plan notes
+
+- **No shared code with `mwi-web`.** By decision #1 of the web plan, `mwi-web` stays outside Peppermint conventions. The two apps share only the backend contract — types are duplicated, deliberately.
+- **The docs intake in Phase 1a is the shared artifact.** If `mwi-web` needs a contract digest, it reads `apps/mwi-admin/docs/backend/` — it does not get its own copy.
+- **The two token issuers are not interchangeable.** This app uses `/api/v1/auth/*` (staff). A staff token on a customer endpoint returns `AUTHENTICATION_FAILED` and vice versa.
+- **Sequencing:** `mwi-admin` Phases 3–4 (catalogue) should land before `mwi-web`'s storefront cutover — the storefront has nothing to render until products are published.

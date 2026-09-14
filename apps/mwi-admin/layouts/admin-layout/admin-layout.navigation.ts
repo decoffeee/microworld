@@ -1,0 +1,56 @@
+import { createElement } from "react";
+import type { AdminShellNavSection } from "@peppermint/admin";
+import { GaugeIcon } from "@peppermint/ui/icons";
+
+/** One size for every nav icon, so no row's glyph reads heavier than another's. */
+const ICON_SIZE = 16;
+
+/**
+ * The admin navigation.
+ *
+ * **It grows with the build.** A row is added in the same phase as the route it
+ * points at — never before it. A rail listing eleven sections where ten of them
+ * 404 is worse than a short rail: it teaches the operator that the navigation
+ * lies, and that is not a lesson they unlearn once the routes land.
+ *
+ * The shape it is growing towards (`.todo/implementation-admin.md`, Phase 9):
+ *
+ * ```
+ * —           Overview
+ * Catalogue   Products · Stock · Taxonomy
+ * Sales       Orders · Customers · Reviews
+ * Store       Company profile
+ * Platform    Accounts (superadmin) · Audit log · Policy registry · Security
+ * ```
+ *
+ * That grouping is the *stages of the work*, not a list of database tables:
+ * what we sell, who bought it, how the shop presents itself, and who is allowed
+ * to touch any of it. `Platform` is last and deliberately quiet — it is where
+ * somebody goes to answer a question about the console, not to run the store.
+ *
+ * The `Accounts` row is the one that is not the same for everybody: account
+ * management is `superadmin`-only, and Phase 9 makes the rail authority-aware
+ * so an `admin` does not see the row at all. Hiding it rather than letting it
+ * 403 is the rule everywhere in this app (`lib/superadmin.ts`) — a control you
+ * cannot use is a question you should not have been asked.
+ *
+ * `matchExact` on Overview: it owns `/`, and prefix matching would leave it lit
+ * on every route beneath it.
+ *
+ * `createElement` rather than JSX so this stays a `.ts` file: it is data, and
+ * only the icons make it look otherwise.
+ */
+export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
+  {
+    key: "overview",
+    items: [
+      {
+        key: "overview",
+        label: "Overview",
+        href: "/",
+        icon: createElement(GaugeIcon, { size: ICON_SIZE }),
+        matchExact: true,
+      },
+    ],
+  },
+];
