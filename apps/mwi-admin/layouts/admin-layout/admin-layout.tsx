@@ -10,7 +10,13 @@ import { SignOutIcon } from "@peppermint/ui/icons";
 
 import { BrandSplash, MicroworldMark } from "@/components";
 import { ADMIN_SURFACE } from "@/config/theme";
-import { useSessionUser, useSignOut } from "@/modules/core/auth";
+import {
+  landingFor,
+  SIGN_IN_PATH,
+  useSessionRestore,
+  useSessionUser,
+  useSignOut,
+} from "@/modules/core/auth";
 import { useAuthStore } from "@/stores/authStore";
 
 import { useAdminBreadcrumbs } from "./admin-layout.hooks";
@@ -44,36 +50,86 @@ const BRAND_MARK_SIZE = 18;
  * ## The gate
  *
  * Everything under `(admin)` requires a session, so the check lives here rather
- * than in each module. With no token, `replace` to `/sign-in` — `replace`, not
- * `push`, so Back does not walk into a page that will bounce again.
+ * than in each module — **one gate, nowhere else.** Redirects use `replace`,
+ * not `push`, so Back does not walk into a page that will bounce again; they run
+ * in an effect, because redirecting during render is a React error; and the tree
+ * renders `BrandSplash` until it settles, because rendering the chrome for one
+ * frame shows a signed-out person the admin surface.
  *
- * The redirect runs in an effect and the tree renders `BrandSplash` until it
- * settles. Redirecting during render is a React error, and rendering the chrome
- * for one frame before bouncing shows a signed-out person the admin surface.
+ * It answers three questions in order, and the order is the contract's.
+ *
+ * ### 1. Is there a session to recover?
+ *
+ * `useSessionRestore` makes **one** `POST /auth/refresh/` on a cold load. In
+ * production the refresh credential is a `Secure; HttpOnly` cookie the browser
+ * sends by itself, so the app can recover a session without ever having held a
+ * secret — and `authStore` still persists nothing.
+ *
+ * Until that settles the gate must not decide. `restore === "pending"` renders
+ * the splash; bouncing to the door in that window is the exact failure the
+ * restore exists to remove, and it would fire on every reload.
+ *
+ * In development the credential comes back in the response body instead, so the
+ * restore always fails and a reload signs you out. That difference belongs to
+ * the contract, not to this file.
+ *
+ * ### 2. Is there a session at all?
+ *
+ * No token, restore settled → `/sign-in`.
+ *
+ * ### 3. Is this account allowed past the forced gates?
+ *
+ * A token is not enough. `must_change_password` and `mfa_enrollment_required`
+ * each block the whole app, and `landingFor` owns the order: **password change
+ * first**, because §7 says so — it revokes every session, so it has to happen
+ * before the thing that does not.
+ *
+ * The flags are read from `user`, never from the login response's duplicate
+ * copies, so a soft navigation cannot slip past a gate on a stale value.
+ *
+ * `landingFor` is shared with `useSessionStart`, so the route the door sends
+ * somebody to and the route this gate keeps them on cannot disagree.
  */
 export function LayoutAdmin({ children }: LayoutAdminProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const accessToken = useAuthStore((state) => state.accessToken);
+  const restore = useAuthStore((state) => state.restore);
   const user = useSessionUser();
   const handleSignOut = useSignOut();
+
+  // One boot-time attempt to recover a session from the production refresh
+  // cookie. A no-op once anything has settled it.
+  useSessionRestore();
 
   // The address is part of the trail on the root page — see
   // `useAdminBreadcrumbs` for why it appends there and nowhere else.
   const breadcrumbs = useAdminBreadcrumbs(pathname, user?.email);
 
-  const needsSignIn = !accessToken;
+  const restoring = restore !== "settled";
+  const needsSignIn = !restoring && !accessToken;
+  // A signed-in account can still be blocked by a forced gate. `null` while the
+  // user is still loading, so nothing redirects on an unknown.
+  const forcedRoute =
+    !needsSignIn && user && landingFor(user) !== "/" ? landingFor(user) : null;
 
   useEffect(() => {
-    if (needsSignIn) router.replace("/sign-in");
-  }, [needsSignIn, router]);
+    if (needsSignIn) router.replace(SIGN_IN_PATH);
+    else if (forcedRoute) router.replace(forcedRoute);
+  }, [forcedRoute, needsSignIn, router]);
 
-  if (needsSignIn) {
-    // The brand rather than a spinner. This frame is on screen for as long as it
-    // takes to read a token out of memory and call `replace` — a spinner sized
-    // for a network wait, on a wait there is no network in, reads as a stall.
-    return <BrandSplash label="Checking your session" />;
+  if (restoring || needsSignIn || forcedRoute) {
+    // The brand rather than a spinner. On the common path this frame is on
+    // screen for as long as it takes to read a token out of memory and call
+    // `replace` — a spinner sized for a network wait, on a wait there is no
+    // network in, reads as a stall. The restore is the one case with a real
+    // request behind it, and it says so.
+    return (
+      <BrandSplash
+        label={restoring ? "Restoring your session" : "Checking your session"}
+      />
+    );
   }
 
   return (
@@ -114,7 +170,7 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
       // `config/theme/surface.ts` for how the two schemes share it.
       surface={ADMIN_SURFACE}
       user={{
-        name: user?.fullName ?? "—",
+        name: user?.display_name || user?.full_name || "—",
         email: user?.email ?? "",
         // The app holds one session at a time, so there is no list of accounts
         // to switch between — "switch" here means end this session and sign in

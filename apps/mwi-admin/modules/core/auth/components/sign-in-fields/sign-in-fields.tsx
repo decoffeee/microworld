@@ -1,29 +1,30 @@
 "use client";
 
-import Link from "next/link";
 import type { KeyboardEvent } from "react";
 
 import { useFormControls, useFormInstance } from "@peppermint/admin";
 import {
-  Anchor,
   Button,
   Checkbox,
+  Divider,
   Group,
   PasswordInput,
   Stack,
+  Text,
   TextInput,
 } from "@peppermint/ui";
 import { LockKeyIcon, UserIcon } from "@peppermint/ui/icons";
 
-import { FORGOT_PASSWORD_PATH } from "../../auth.constants";
+import { NO_SELF_SERVICE_RESET } from "../../auth.constants";
 import type { SignInValues } from "../../auth.types";
+import { CodeField } from "../code-field";
 import { RefusalAlert } from "../refusal-alert";
 import { useRememberedUsername } from "./sign-in-fields.hooks";
 import type { SignInFieldsProps } from "./sign-in-fields.types";
 
 /**
- * A tall target. `size="md"` sets the height and the padding — the part a
- * finger or a tired pointer has to hit.
+ * A tall target. `size="md"` sets the height and the padding — the part a finger
+ * or a tired pointer has to hit.
  */
 const FIELD_SIZE = "md";
 
@@ -31,52 +32,67 @@ const FIELD_SIZE = "md";
 const FIELD_ICON_SIZE = 18;
 
 /**
- * The sign-in surface below the heading: providers, then credentials.
+ * The sign-in surface below the heading.
  *
  * A child of `FormWrapper` because the form instance only exists below it —
  * `useFormInstance` throws in the component that renders the wrapper.
  *
  * ## The order
  *
- * Fields, the remember/reset row, submit. There is one way in — a username and
- * a password issued by whoever runs the store — so there is nothing above the
- * fields and nothing to divide them from. The clone this was taken from led
- * with Google and Apple buttons; `authenticate` has no OAuth exchange, and a
- * provider button on a door that cannot open that way is worse than no button.
+ * Fields, the remember/reset row, submit, then the answer. There is **one way
+ * in** — a username and password issued by whoever runs the store — so there is
+ * nothing above the fields and nothing to divide them from. The clone this came
+ * from led with Google and Apple buttons; `authenticate` has no OAuth exchange,
+ * and a provider button on a door that cannot open that way is worse than no
+ * button.
+ *
+ * ## The MFA step appears here, not on a route
+ *
+ * §3: *"you may send `otp_code` on the FIRST `login` and succeed in one call.
+ * The two-step form … is what happens when you omit it; **both are valid**."*
+ *
+ * So the code field is revealed **in place**, below the password, with the
+ * credentials still filled. A route would mean holding a password across a
+ * navigation to ask one question, and it would make the common case — a browser
+ * that autofills the code, which succeeds in one call — impossible to express.
+ *
+ * Once revealed, the two credential fields go **read-only rather than hidden**.
+ * They are what is being confirmed; hiding them would leave the person unable to
+ * check the username they are about to prove ownership of, and re-enabling them
+ * invites an edit that silently invalidates the code they just typed.
  *
  * ## The fields carry no visible label
  *
- * An icon in the left slot and an example in the placeholder, which is the
- * requested look. **They still have a programmatic label** — `aria-label` on
- * each input — because a placeholder is not an accessible name and vanishes the
- * moment typing starts. Without that, a screen reader announces "edit text,
- * blank" twice and the form becomes unusable.
+ * An icon in the left slot and an example in the placeholder. **They still have
+ * a programmatic label** — `aria-label` on each input — because a placeholder is
+ * not an accessible name and vanishes the moment typing starts. Without it a
+ * screen reader announces "edit text, blank" twice and the form is unusable.
  *
- * The honest cost of dropping the visible label is that a filled field is
- * identified only by its glyph. A person-outline and a key are about as
- * unambiguous as that pairing gets, and the password field additionally
- * announces itself by masking — but it is a real trade, not a free one, and it
- * would not be the right call on a form with eight fields instead of two.
+ * The honest cost is that a filled field is identified only by its glyph. A
+ * person-outline and a key are about as unambiguous as that pairing gets, and
+ * the password field additionally announces itself by masking — but it is a real
+ * trade, and it would be the wrong call on a form with eight fields.
  *
  * Neither field is marked required, because **both** are — marking every field
- * is a wall of asterisks that distinguishes nothing. The schema still enforces
- * presence, and the message says which one is missing.
+ * is a wall of asterisks that distinguishes nothing.
  *
- * ## The remember/reset row
+ * ## No reset link, and a sentence instead
  *
- * The two live on one line because they are the same kind of thing: the small
- * print of the credential form, read on the way back from a field rather than on
- * the way in. "Remember me" **does not keep you signed in** — see
- * `auth.storage.ts` for what it does and why it cannot do more.
+ * `authenticate` §1: *"There is no registration, invitation, or forgot-password
+ * flow."* The clone linked to `/forgot-password`, which promised an email that
+ * nothing sends. The route is gone and this line replaces it — it names **who**
+ * can help, which is the only actionable thing there is to say.
  *
- * ## The refusal
+ * ### Output contract
  *
- * Shown inline **under the submit button** — the control that caused it, and
- * where the eye already is. Inline at all, rather than only as a notification,
- * because a toast that has already faded leaves someone staring at a form with
- * no explanation, and this is the one screen with nothing else to read.
+ * Loading is the submit button's own pending state. Request-failed is the one
+ * inline alert below the button, and its retry is the form, still filled.
+ * Empty / no-results / permission-denied / read-only / archived /
+ * conflicting-edits are N/A: this page reads nothing and owns one record that
+ * does not exist yet.
  */
 export function SignInFields({
+  mfaRequired,
   onRememberChange,
   refusal,
   remember,
@@ -86,7 +102,7 @@ export function SignInFields({
 
   useRememberedUsername(() => onRememberChange(true));
 
-  // Enter submits from either field. A two-field form that needs the pointer to
+  // Enter submits from any field. A form this short that needs the pointer to
   // finish is slower than the credential is worth.
   const submitOnEnter = (event: KeyboardEvent) => {
     if (event.key === "Enter") handleSubmit();
@@ -99,10 +115,14 @@ export function SignInFields({
         // without it this input has no name at all.
         aria-label="Username"
         autoComplete="username"
-        autoFocus
+        autoFocus={!mfaRequired}
         leftSection={<UserIcon aria-hidden size={FIELD_ICON_SIZE} />}
         onKeyDown={submitOnEnter}
         placeholder="Username"
+        // Read-only, not disabled: a disabled input is skipped by the keyboard
+        // and dimmed past comfortable reading, and this is the value the person
+        // is being asked to confirm ownership of.
+        readOnly={mfaRequired}
         size={FIELD_SIZE}
         {...form.getInputProps("username")}
       />
@@ -113,17 +133,28 @@ export function SignInFields({
         leftSection={<LockKeyIcon aria-hidden size={FIELD_ICON_SIZE} />}
         onKeyDown={submitOnEnter}
         placeholder="Password"
+        readOnly={mfaRequired}
         size={FIELD_SIZE}
         {...form.getInputProps("password")}
       />
 
+      {mfaRequired ? (
+        <>
+          {/* Names what happened, rather than saying "or". The divider is what
+              stops the code field reading as a third credential — it is a
+              second step in the same act, and the label says so. */}
+          <Divider
+            label="One more step"
+            labelPosition="center"
+            mt={4}
+            mb={-4}
+          />
+          <CodeField autoFocus disabled={isLoading} name="otpCode" />
+        </>
+      ) : null}
+
       {/*
         The small print of the form, on one line.
-
-        The reset link is not inside the password field's label — Mantine's
-        `label` takes a node, so that would have been shorter, and would have
-        nested an anchor inside a `<label>` where a click both follows the link
-        and focuses the input behind it.
 
         `wrap="wrap"` because these two strings are long enough to collide on a
         narrow phone, and the row breaking is better than either being clipped.
@@ -132,19 +163,17 @@ export function SignInFields({
         <Checkbox
           checked={remember}
           // Says what it keeps. "Remember me" over a store that deliberately
-          // holds no session would promise something this app has decided not to
-          // do; this promises the thing it actually delivers.
+          // holds no session would promise something this app has decided not
+          // to do; this promises the thing it actually delivers.
           label="Remember my username"
           onChange={(event) => onRememberChange(event.currentTarget.checked)}
           size="xs"
         />
-
-        <Anchor component={Link} href={FORGOT_PASSWORD_PATH} size="xs">
-          Forgot your password?
-        </Anchor>
       </Group>
 
-      {/* The page's one primary action, and the only filled button on it. */}
+      {/* The page's one primary action, and the only filled button on it. Its
+          label changes with the step, because "Sign in" under a code field
+          reads as a second attempt at the first thing. */}
       <Button
         fullWidth
         loading={isLoading}
@@ -152,11 +181,18 @@ export function SignInFields({
         size={FIELD_SIZE}
         type="button"
       >
-        Sign in
+        {mfaRequired ? "Confirm and sign in" : "Sign in"}
       </Button>
 
       {/* The answer to the button, directly under the button. */}
       <RefusalAlert message={refusal} />
+
+      {/* Last, and quiet. It is the way out for the one person the uniform
+          refusal cannot help — and it is a statement, not a link, because there
+          is no self-service reset to link to. */}
+      <Text c="dimmed" size="xs" ta="center">
+        {NO_SELF_SERVICE_RESET}
+      </Text>
     </Stack>
   );
 }

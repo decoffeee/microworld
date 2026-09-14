@@ -37,14 +37,19 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 
 ### What exists today
 
-Phase 0 only: the scaffold. The auth module is the clone's skeleton — it signs
-in against a fixture credential (`admin` / `microworld`, posted in the sign-in
-footer) and knows nothing yet about `device_id`, forced password changes, or MFA.
-**Phase 2 rewrites it against the real `authenticate` contract.** `/` is a
-placeholder that says so.
+**Phases 0–2.** The scaffold, the full contract intake, and identity.
 
-The navigation rail carries one row, and **a row is added in the same phase as
-the route it points at.** A rail listing eleven sections where ten of them 404
+Identity is built against the real `authenticate` contract: `device_id`, the
+in-place MFA step, both forced gates, boot-time session restore, and
+`/security`. Four fixture accounts exercise every path — `admin`, `newbie`
+(forced password change), `owner` (superadmin with MFA), `crowded` (device
+limit); the code is `000000`.
+
+`/` is still a placeholder — the dashboard is Phase 8, because every figure on
+it is a count taken from a list that does not exist yet.
+
+The navigation rail carries two rows, and **a row is added in the same phase as
+the route it points at.** A rail listing eleven sections where nine of them 404
 teaches the operator that the navigation lies.
 
 ## Read by task type
@@ -69,11 +74,13 @@ teaches the operator that the navigation lies.
 phases land** — see `.todo/implementation-admin.md` for the routes each phase
 adds and the screen inventory the backend published.
 
-| Route              | `app/` file                    | Renders                | Layout                         |
-| ------------------ | ------------------------------ | ---------------------- | ------------------------------ |
-| `/sign-in`         | `app/sign-in/page.tsx`         | `ModuleSignIn`         | root only — no chrome, no gate |
-| `/forgot-password` | `app/forgot-password/page.tsx` | `ModuleForgotPassword` | root only — no chrome, no gate |
-| `/`                | `app/(admin)/page.tsx`         | `ModuleOverview`       | `app/(admin)/layout.tsx`       |
+| Route                    | `app/` file                                   | Renders                     | Layout                         |
+| ------------------------ | --------------------------------------------- | --------------------------- | ------------------------------ |
+| `/sign-in`               | `app/sign-in/page.tsx`                        | `ModuleSignIn`              | root only — no chrome, no gate |
+| `/force-password-change` | `app/(forced)/force-password-change/page.tsx` | `ModuleForcePasswordChange` | `app/(forced)/layout.tsx`      |
+| `/mfa-enroll`            | `app/(forced)/mfa-enroll/page.tsx`            | `ModuleMfaEnroll`           | `app/(forced)/layout.tsx`      |
+| `/`                      | `app/(admin)/page.tsx`                        | `ModuleOverview`            | `app/(admin)/layout.tsx`       |
+| `/security`              | `app/(admin)/security/page.tsx`               | `ModuleSecurity`            | `app/(admin)/layout.tsx`       |
 
 `app/(admin)/loading.tsx` re-exports `BrandSplash` as the segment's Suspense
 fallback. It is a re-export like every other file in `app/`.
@@ -83,11 +90,18 @@ fallback. It is a re-export like every other file in `app/`.
 reason the group exists. A new signed-in page goes in there; a new pre-auth page
 goes beside `sign-in/`.
 
-> `/forgot-password` is inherited from the clone and **is not in the backend's
-> screen inventory**. `authenticate` has no self-service reset: a locked-out
-> admin is reset by the superadmin (`POST /auth/users/<id>/reset-password/`),
-> and a locked-out superadmin needs shell access. Phase 2 decides whether the
-> route becomes a page that says exactly that, or is deleted.
+`(forced)` is the second route group, and it exists because `LayoutAdmin`
+redirects **to** those two routes — a route inside the gate that the gate sends
+you to is a loop. They cannot be ungated either: without a token there is no
+account to change a password on. So they get their own guard, and they render on
+the pre-auth door rather than inside the admin chrome, because a rail full of
+links the operator may not follow is a lie about where they are.
+
+> **`/forgot-password` was deleted, not rewritten.** `authenticate` §1 publishes
+> no self-service reset, so the route promised an email nothing sends. A whole
+> route for one sentence is furniture; the sentence sits under the sign-in button
+> and names who can help. There is no `/mfa-challenge` either — a one-call login
+> is valid, so the challenge is a step revealed in place.
 
 ## Layouts
 
@@ -100,24 +114,40 @@ The `"use client"` boundary is `layouts/root-layout/components/app-providers` �
 it also imports `@/lib/api` for its boot-time side effect (the API client and the
 mutation notification defaults), which is why that import looks unused.
 
-**The gate lives in `admin-layout.tsx`, nowhere else.** No token →
-`router.replace("/sign-in")` in an effect, with `BrandSplash` rendered
-meanwhile. Redirecting during render is a React error, and rendering the chrome
-for one frame shows a signed-out person the admin surface.
+**Three layouts, three questions. Do not add a fourth.**
 
-Phase 2 extends the gate — a token that is present but carries
-`must_change_password` or `mfa_enrollment_required` redirects to the forced
-route rather than to `/`. **Still one gate.**
+| Layout         | Guards       | Order                                                                               |
+| -------------- | ------------ | ----------------------------------------------------------------------------------- |
+| `LayoutRoot`   | the document | —                                                                                   |
+| `LayoutAdmin`  | `(admin)`    | restore → no token? `/sign-in` → forced flag? that gate → render                    |
+| `LayoutForced` | `(forced)`   | restore → no token? `/sign-in` → `landingFor(user) !== pathname`? go there → render |
+
+**`landingFor(user)` is the single source of the gate order**, shared by the
+door, the admin gate and the forced gate — so none of them can disagree.
+Password change comes before MFA because §7 says so: the change revokes every
+session, so it has to happen before the thing that does not.
+
+Redirects run in an **effect** with `BrandSplash` rendered meanwhile.
+Redirecting during render is a React error, and rendering the chrome for one
+frame shows a signed-out person the admin surface.
+
+**Boot-time restore.** `useSessionRestore` makes one `POST /auth/refresh/` on a
+cold load; in production the credential is an HttpOnly cookie the browser sends
+itself, so a session is recovered without the app ever holding a secret.
+`authStore.restore` is a three-state (`idle`/`pending`/`settled`) because the
+gate needs a third answer a boolean cannot give: _not yet_. Without it, every
+reload bounces a signed-in operator to the door.
 
 ## Modules
 
 **The table grows as phases land.** Every module's type is fixed in
 `.todo/implementation-admin.md` before it is built.
 
-| Module   | Path                | Type            | Route                          | Module AI map                  |
-| -------- | ------------------- | --------------- | ------------------------------ | ------------------------------ |
-| Auth     | `modules/core/auth` | MultiPageModule | `/sign-in`, `/forgot-password` | `modules/core/auth/docs/AI.md` |
-| Overview | `modules/overview`  | ContainedModule | `/`                            | —                              |
+| Module   | Path                    | Type              | Route                                               | Module AI map                      |
+| -------- | ----------------------- | ----------------- | --------------------------------------------------- | ---------------------------------- |
+| Auth     | `modules/core/auth`     | `[CUSTOM]`        | `/sign-in`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`     |
+| Security | `modules/core/security` | `[CUSTOM]`        | `/security`                                         | `modules/core/security/docs/AI.md` |
+| Overview | `modules/overview`      | `[NOT_CONTAINED]` | `/`                                                 | —                                  |
 
 `ModuleOverview` is a **placeholder**. The real dashboard is Phase 8, and it is
 last because every figure on it is a count taken from a list that does not exist
@@ -196,7 +226,8 @@ in practice.
 
 | Concern          | Where                                                                          |
 | ---------------- | ------------------------------------------------------------------------------ |
-| Session + tokens | `stores/authStore.ts` (Zustand)                                                |
+| Session + tokens | `stores/authStore.ts` (Zustand) — **in memory, no `persist`**                  |
+| Boot restore     | `authStore.restore` + `useSessionRestore` — one `POST /auth/refresh/`          |
 | Server data      | React Query — each module's `*.hooks.ts`                                       |
 | List query state | `DataTableShell`'s own store — page, search, sort, filters, column preferences |
 | Navbar collapsed | `AdminShell`, via `persistKey="mwi-admin"`                                     |
@@ -291,7 +322,18 @@ be a third surface competing with the split.
   `@/lib/api`.
 - Do not add `persist` to `authStore`. Read the reason in that file first.
 - Do not surface a server's reason for a failed sign-in. One sentence,
-  `SIGN_IN_REFUSAL`, for every cause.
+  `SIGN_IN_REFUSAL`, for every cause — except the two rejections that arrive
+  _after_ the password was accepted (the device ceiling, a bad code), which name
+  themselves because doing so reveals nothing. `signInRefusalFor` owns the table.
+- Do not convert `useSignIn` to `useAppMutation`. It notifies on every
+  rejection, and `AUTH_MFA_REQUIRED` is a protocol step, not a failure — a red
+  toast there tells the operator they got something wrong when they did not.
+- Do not render disabled inputs for a value the API cannot change. `/security`'s
+  profile is text plus a sentence naming who _can_ change it, because there is
+  no self-profile-edit endpoint at all.
+- Do not build a status or `revoked_reason` column on a session list. Both
+  endpoints return active sessions only, so each would hold one constant value
+  and imply a history that is not there.
 - Do not delete a `*.fixtures.ts` without swapping its `*.api.ts` bodies in the
   same commit — and for auth, without also deleting the credential line from the
   sign-in footer. Leave the legal note above it.

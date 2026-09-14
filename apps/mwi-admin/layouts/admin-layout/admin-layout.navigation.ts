@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import type { AdminShellNavSection } from "@peppermint/admin";
-import { GaugeIcon } from "@peppermint/ui/icons";
+import { GaugeIcon, LockKeyIcon } from "@peppermint/ui/icons";
 
 /** One size for every nav icon, so no row's glyph reads heavier than another's. */
 const ICON_SIZE = 16;
@@ -50,6 +50,18 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         href: "/",
         icon: createElement(GaugeIcon, { size: ICON_SIZE }),
         matchExact: true,
+      },
+    ],
+  },
+  {
+    key: "platform",
+    label: "Platform",
+    items: [
+      {
+        key: "security",
+        label: "Security",
+        href: "/security",
+        icon: createElement(LockKeyIcon, { size: ICON_SIZE }),
       },
     ],
   },

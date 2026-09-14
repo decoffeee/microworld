@@ -1,29 +1,66 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { createQueryKeys, useAppMutation } from "@peppermint/admin";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthStore } from "@/stores/authStore";
 
-import { fetchMe, requestPasswordReset, signIn, signOut } from "./auth.api";
-import { RESET_REQUEST_FAILURE, SIGN_IN_REFUSAL } from "./auth.constants";
+import {
+  changePassword,
+  disableMfa,
+  enrollMfa,
+  fetchMe,
+  fetchSessions,
+  refreshSession,
+  revokeSessions,
+  signIn,
+  signOut,
+  verifyMfa,
+} from "./auth.api";
+import {
+  authErrorCode,
+  DEVICE_LIMIT_REFUSAL,
+  FORCE_PASSWORD_CHANGE_PATH,
+  MFA_CODE_REFUSAL,
+  MFA_ENROLL_PATH,
+  SIGN_IN_PATH,
+  SIGN_IN_REFUSAL,
+} from "./auth.constants";
+import { describeThisDevice, readOrCreateDeviceId } from "./auth.storage";
 import type {
-  ForgotPasswordValues,
+  MfaDisableValues,
+  PasswordChangeValues,
+  RevokeRequest,
+  RevokeResult,
   SignInResult,
   SignInValues,
+  User,
 } from "./auth.types";
 
 export const authKeys = createQueryKeys("auth");
 
 /**
- * Where a session begins.
+ * Where a session begins, and the only place that decides where it lands.
  *
- * Both sign-in paths land here rather than each doing their own store write and
- * their own redirect. There is exactly one place a session starts, so there is
- * exactly one place to get it wrong.
+ * There is exactly one place a session starts, so there is exactly one place to
+ * get the forced gates wrong.
+ *
+ * ## The order is the contract's, not a preference
+ *
+ * §7: *"when a freshly provisioned superadmin has both `must_change_password`
+ * and `mfa_enrollment_required` true, **do the password change first** (it
+ * revokes sessions → re-login), then enroll MFA."*
+ *
+ * So password change is checked first. It has to be: it revokes every session,
+ * which sends the person back through the door anyway — and after the re-login
+ * the MFA flag is what remains.
+ *
+ * Both flags are read from `user`, never from the login response's top-level
+ * copies. §4 says the pair always agree, so there is one copy and no screen can
+ * branch on a stale one.
  */
 function useSessionStart() {
   const router = useRouter();
@@ -31,64 +68,181 @@ function useSessionStart() {
 
   return useCallback(
     (result: SignInResult) => {
-      setSession({
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
-        user: result.user,
-      });
-      // `replace`, not `push`: the door is not somewhere Back should return to.
-      router.replace("/");
+      setSession(result);
+      router.replace(landingFor(result.user));
     },
     [router, setSession],
   );
 }
 
-/** Sign in with a username and password, store the session, and land on Home. */
+/** The route a user belongs on, given the two forced flags. */
+export function landingFor(user: User): string {
+  if (user.must_change_password) return FORCE_PASSWORD_CHANGE_PATH;
+  if (user.mfa_enrollment_required) return MFA_ENROLL_PATH;
+  return "/";
+}
+
+/**
+ * Sign in, and land wherever the account's flags say.
+ *
+ * `device_id` is read here rather than in the form, because it is a property of
+ * the *browser* and not something anybody types. Generated once and persisted —
+ * **losing it burns one of three device slots** (`auth.storage.ts`).
+ *
+ * No success notification: the screen changes, which is the feedback. A toast
+ * saying "signed in" over a page that visibly just signed you in is noise
+ * (`.claude/DESIGN.md` §1.7).
+ *
+ * ## The one mutation in this app that is not `useAppMutation`
+ *
+ * `useAppMutation` notifies on **every** rejection — `usage-doc` is explicit
+ * that *"there is no silent-error mode"*, because swallowing an error is an
+ * anti-pattern here. That is the right default, and it is wrong for this one
+ * call, because one of this endpoint's rejections **is not a failure**:
+ *
+ * `AUTH_MFA_REQUIRED` (401) means *the password was correct and the account has
+ * MFA on* — a protocol step, not an error. §3 documents it as the expected
+ * second half of a two-step login. A red toast reading like a failure, while the
+ * screen quietly reveals a code field, tells the operator they got something
+ * wrong when they did not.
+ *
+ * There is no `errorMessage` that fixes it: the notification is red and it
+ * appears. So this hook uses `useMutation` directly and the screen owns every
+ * message inline, under the button, in one `role="alert"` slot — which is where
+ * the design puts the refusal anyway. It is still React Query and still a
+ * mutation; it simply declines a notification layer that cannot express
+ * "this is fine".
+ *
+ * `signInRefusalFor` below is the message table, so no screen invents one.
+ */
 export function useSignIn() {
   const startSession = useSessionStart();
 
-  return useAppMutation({
-    mutationFn: (values: SignInValues) => signIn(values),
-    // No success notification. The screen changes, which is the feedback; a
-    // toast saying "signed in" over a page that visibly just signed you in is
-    // noise (.claude/DESIGN.md §1.7).
-    errorMessage: SIGN_IN_REFUSAL,
+  return useMutation({
+    mutationFn: (values: SignInValues) =>
+      signIn(values, {
+        id: readOrCreateDeviceId(),
+        name: describeThisDevice(),
+      }),
     onSuccess: startSession,
   });
 }
 
 /**
- * Ask for a password-reset link.
+ * What the door says for a given rejection — the whole table, in one place.
  *
- * A rejected promise here means the request never reached the server; an
- * *unknown username* resolves successfully, because the endpoint must not say
- * which usernames exist.
+ * Three outcomes, and the reasoning for each is a security property rather than
+ * a copy preference:
  *
- * **`errorMessage` is not optional here, and omitting it is a security bug.**
- * `useAppMutation` shows a red notification on every rejection unconditionally,
- * and with no `errorMessage` it falls back to `getApiErrorMessage(error)` — the
- * server's own words. On the one screen in the app that must never say whether
- * an account exists, that would put `account_not_found` in a toast beside a
- * deliberately neutral inline message.
- *
- * It is unreachable today only because `resetRequestFixture` never throws. It
- * would have fired on the first real `api.post`.
+ * - **`AUTH_MFA_REQUIRED` → `undefined`.** Not a refusal. The screen reveals the
+ *   code field and says nothing, because nothing went wrong.
+ * - **`AUTH_DEVICE_LIMIT_REACHED` → its own sentence.** This 409 means the
+ *   password was *correct*, so naming the real problem reveals nothing about
+ *   whether the account exists — and the two ways out are not guessable.
+ * - **`AUTH_MFA_INVALID` → its own sentence.** Same reasoning: the password
+ *   already passed. And the code is replay-protected, which is the part nobody
+ *   works out on their own.
+ * - **Everything else → the one uniform refusal.** Wrong password, unknown
+ *   username, a blocked account and a lockout are indistinguishable by contract
+ *   (§7) and must stay that way here: distinguishing them enumerates real
+ *   accounts for free, with no successful sign-in required.
  */
-export function useRequestPasswordReset() {
-  return useAppMutation({
-    mutationFn: (values: ForgotPasswordValues) => requestPasswordReset(values),
-    errorMessage: RESET_REQUEST_FAILURE,
-  });
+export function signInRefusalFor(error: unknown): string | undefined {
+  switch (authErrorCode(error)) {
+    case "AUTH_MFA_REQUIRED":
+      return undefined;
+    case "AUTH_DEVICE_LIMIT_REACHED":
+      return DEVICE_LIMIT_REFUSAL;
+    case "AUTH_MFA_INVALID":
+      return MFA_CODE_REFUSAL;
+    default:
+      return SIGN_IN_REFUSAL;
+  }
+}
+
+/** True when the server is asking for a code rather than refusing the login. */
+export function isMfaRequired(error: unknown): boolean {
+  return authErrorCode(error) === "AUTH_MFA_REQUIRED";
+}
+
+/**
+ * The boot-time session restore — one attempt, then never again.
+ *
+ * ## What it is
+ *
+ * In production the refresh credential is a `Secure; HttpOnly` cookie the
+ * browser sends automatically. So on a cold load the app can ask *"is there a
+ * session?"* without ever having held a secret: one `POST /auth/refresh/`, then
+ * a `GET /auth/me/` to learn who it belongs to and which gate applies.
+ *
+ * ## Why it lives in a hook and not the store
+ *
+ * It needs the router and the query client, and it must run **once per mount of
+ * the gate** — not once per store subscription. The `restore === "idle"` guard
+ * is what makes it once: `beginRestore()` moves the state before the request
+ * goes out, so a re-render mid-flight does not fire a second one.
+ *
+ * ## This is not `useEffect` fetching
+ *
+ * The repo's rule — *"all server state goes through React Query; no fetching in
+ * `useEffect`"* — is about **data**, and this is not data: it is a one-shot
+ * side-effecting probe whose only output is a store write and possibly a
+ * redirect. There is nothing to cache, nothing to invalidate, and no component
+ * subscribes to its result. A `useQuery` here would need `enabled`, a
+ * `staleTime` of `Infinity`, and an effect anyway to act on the answer — three
+ * pieces of configuration to describe something that happens once.
+ *
+ * ## It never signs anybody out
+ *
+ * A failure only settles the state. The gate then does exactly what it did
+ * before the restore existed. In development the credential comes back in the
+ * response body rather than a cookie, so this always fails and a reload signs
+ * you out — which is the contract's difference between the environments, not
+ * ours.
+ */
+export function useSessionRestore(): void {
+  const restore = useAuthStore((state) => state.restore);
+  const hasToken = useAuthStore((state) => Boolean(state.accessToken));
+  const beginRestore = useAuthStore((state) => state.beginRestore);
+  const settleRestore = useAuthStore((state) => state.settleRestore);
+  const setSession = useAuthStore((state) => state.signIn);
+
+  useEffect(() => {
+    if (restore !== "idle") return;
+
+    // Already signed in — a soft navigation into the gate, not a cold load.
+    if (hasToken) {
+      settleRestore();
+      return;
+    }
+
+    let cancelled = false;
+    beginRestore();
+
+    void refreshSession()
+      .then((result) => {
+        if (cancelled) return;
+        if (result) setSession(result);
+      })
+      .finally(() => {
+        if (!cancelled) settleRestore();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [restore, hasToken, beginRestore, settleRestore, setSession]);
 }
 
 /**
  * The signed-in user.
  *
- * Reads the store first — the sign-in response already carried the user — and
+ * Reads the store first — the sign-in response and the restore both carried the
+ * full `User`, and §4 says `login` and `me` return the identical object — and
  * only queries when the store is empty. Enabled off the access token so a
  * signed-out app never fires it.
  */
-export function useSessionUser() {
+export function useSessionUser(): User | null {
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
 
@@ -105,19 +259,185 @@ export function useSessionUser() {
  * Sign out.
  *
  * The local session is cleared **whether or not the server call succeeds**. A
- * failed logout that leaves someone apparently signed in is the worse of the
+ * failed logout that leaves somebody apparently signed in is the worse of the
  * two failures.
+ *
+ * The query cache is cleared too — not merely invalidated. Every cached page of
+ * orders, customers and audit events belonged to that session, and leaving them
+ * in memory for the next person to sign in on this browser is a data leak with
+ * no upside.
  */
 export function useSignOut() {
   const router = useRouter();
   const clear = useAuthStore((state) => state.signOut);
+  const queryClient = useQueryClient();
 
   return useCallback(async () => {
     try {
       await signOut();
     } finally {
       clear();
-      router.replace("/sign-in");
+      queryClient.clear();
+      router.replace(SIGN_IN_PATH);
     }
-  }, [clear, router]);
+  }, [clear, queryClient, router]);
+}
+
+/**
+ * Change my own password.
+ *
+ * **Success means the session is gone** (§7), so this clears locally and sends
+ * the person to the door. It does not invalidate `me` — there is nobody left to
+ * read it.
+ *
+ * Callers handle `AUTH_PASSWORD_INCORRECT` and `AUTH_PASSWORD_WEAK` inline;
+ * `details.new_password` is rendered verbatim because the messages are Django
+ * validator strings the contract does not enumerate.
+ */
+export function useChangePassword() {
+  const router = useRouter();
+  const clear = useAuthStore((state) => state.signOut);
+  const queryClient = useQueryClient();
+
+  return useAppMutation({
+    mutationFn: (values: PasswordChangeValues) => changePassword(values),
+    // The success toast is not decoration here — it is the only explanation the
+    // operator gets. Success redirects to the door, so without it they land on
+    // a sign-in form and reasonably conclude the change failed.
+    successMessage: "Password changed. Sign in again with the new one.",
+    // A short sentence per code, so the notification and the field-level
+    // messages carry different information rather than the same thing twice:
+    // this says *what went wrong*, `details.new_password` says *which rules*.
+    errorMessage: (error) =>
+      authErrorCode(error) === "AUTH_PASSWORD_INCORRECT"
+        ? "That is not your current password."
+        : "That password was not accepted.",
+    onSuccess: () => {
+      clear();
+      queryClient.clear();
+      router.replace(SIGN_IN_PATH);
+    },
+  });
+}
+
+/**
+ * Start MFA enrollment — the call that returns the secret **once**.
+ *
+ * A mutation and not a query, deliberately. It is a `POST` with a side effect
+ * (it creates a pending TOTP device and **invalidates any previous pending
+ * one**), and a cached query would be re-fetched on a remount, silently
+ * generating a second secret while the first QR is still on screen.
+ */
+export function useMfaEnroll() {
+  return useAppMutation({
+    mutationFn: () => enrollMfa(),
+    errorMessage: (error) =>
+      authErrorCode(error) === "AUTH_MFA_ALREADY_ENROLLED"
+        ? "Two-factor sign-in is already on for this account."
+        : "Could not start two-factor setup.",
+  });
+}
+
+/**
+ * Confirm the authenticator's code and turn MFA on.
+ *
+ * **Does not revoke the current session** (§7) — so unlike a password change,
+ * this lands the person in the app. `me` is invalidated because `mfa_enabled`
+ * and `mfa_enrollment_required` both just changed, and the store's copy is now
+ * stale.
+ */
+export function useMfaVerify() {
+  const queryClient = useQueryClient();
+  const setUser = useAuthStore((state) => state.setUser);
+
+  return useAppMutation({
+    mutationFn: (code: string) => verifyMfa(code),
+    successMessage: "Two-factor sign-in is on.",
+    errorMessage: (error) =>
+      authErrorCode(error) === "AUTH_MFA_INVALID"
+        ? MFA_CODE_REFUSAL
+        : "Two-factor sign-in could not be turned on.",
+    onSuccess: async () => {
+      const user = await fetchMe();
+      setUser(user);
+      await queryClient.invalidateQueries({ queryKey: authKeys.all });
+    },
+  });
+}
+
+/**
+ * Turn MFA off — **not offered to a superadmin**, for whom it is mandatory
+ * (`AUTH_MFA_MANDATORY`, 403). The control is hidden for that tier, so the
+ * refusal should be unreachable.
+ *
+ * **Revokes every session**, like a password change, so it ends at the door.
+ */
+export function useMfaDisable() {
+  const router = useRouter();
+  const clear = useAuthStore((state) => state.signOut);
+  const queryClient = useQueryClient();
+
+  return useAppMutation({
+    mutationFn: (values: MfaDisableValues) => disableMfa(values),
+    // As with the password change: success ends the session, so this sentence is
+    // what the operator reads on the door.
+    successMessage: "Two-factor sign-in is off. Sign in again to continue.",
+    errorMessage: (error) => {
+      switch (authErrorCode(error)) {
+        case "AUTH_PASSWORD_INCORRECT":
+          return "That is not your current password.";
+        case "AUTH_MFA_INVALID":
+          return MFA_CODE_REFUSAL;
+        case "AUTH_MFA_MANDATORY":
+          // Should be unreachable: the control is hidden for a superadmin.
+          return "Two-factor sign-in is required for the owner's account.";
+        default:
+          return "Two-factor sign-in could not be turned off.";
+      }
+    },
+    onSuccess: () => {
+      clear();
+      queryClient.clear();
+      router.replace(SIGN_IN_PATH);
+    },
+  });
+}
+
+/**
+ * My active devices.
+ *
+ * **Unpaginated and active-only** — at most three rows, so there is nothing to
+ * page and no history to show.
+ */
+export function useSessions() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  return useQuery({
+    queryKey: authKeys.list({ scope: "own-sessions" }),
+    queryFn: fetchSessions,
+    enabled: Boolean(accessToken),
+  });
+}
+
+/**
+ * Revoke one device, every other device, or all of them.
+ *
+ * The caller passes the body; `RevokeRequest` documents the three modes. A
+ * revoke that **included the current session** ends it — the mutation cannot
+ * tell from the `{ revoked }` count, so the screen says which mode it asked for
+ * and handles the sign-out itself.
+ */
+export function useRevokeSessions() {
+  return useAppMutation({
+    mutationFn: (body: RevokeRequest) => revokeSessions(body),
+    successMessage: (result: RevokeResult) =>
+      result.revoked === 1
+        ? "Signed out on that device."
+        : `Signed out on ${result.revoked} devices.`,
+    errorMessage: (error) =>
+      authErrorCode(error) === "AUTH_SESSION_NOT_FOUND"
+        ? "That device is already signed out."
+        : "Could not sign that device out.",
+    invalidateKeys: [authKeys.list({ scope: "own-sessions" })],
+  });
 }

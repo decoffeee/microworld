@@ -21,6 +21,7 @@ export * from "./dotted-baseline";
 export * from "./maybe-link";
 export * from "./microworld-mark";
 export * from "./pill";
+export * from "./qr-code";
 export * from "./section-heading";
 export * from "./stat-tile";
 export * from "./step-chart";

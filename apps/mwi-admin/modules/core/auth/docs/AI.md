@@ -1,257 +1,224 @@
 # Auth Module AI Map
 
-> ## ⚠ Phase 2 rewrites this module
->
-> This is the **Phase 0 skeleton**, cloned from `apps/mojito-app` and pruned. It
-> is structurally sound and deliberately incomplete: it knows nothing yet about
-> `device_id`, the forced password change, the forced MFA enrolment, or the MFA
-> challenge on login — all four of which are in the real `authenticate`
-> contract and all four of which block a fresh account from reaching any screen.
->
-> **Read `.todo/implementation-admin.md` → Phase 2 before editing anything
-> here.** What this document describes below is true of the code today; a good
-> deal of it is about to be replaced, and the sections about _shape_ — the 40/60
-> door, the one-refusal rule, the fields' accessible names — are the parts
-> written to survive.
-
 ## Purpose
 
-The door. Two screens today: sign in with a username and password, and ask for
-a password-reset link.
+The door, and the two gates a fresh account must clear before it can reach any
+screen.
 
-There is no registration and no self-service anything else — accounts are
-created by the store owner, never by whoever reaches this page.
+| Route                    | Answers                                                         |
+| ------------------------ | --------------------------------------------------------------- |
+| `/sign-in`               | Are you who you say you are?                                    |
+| `/force-password-change` | This account still has its issued password — what should it be? |
+| `/mfa-enroll`            | How do we prove it is you next time?                            |
 
-**There is no provider sign-in, and there will not be.** The clone this module
-came from offered Google and Apple; `authenticate` has no OAuth exchange, so the
-buttons, the `AuthProvider` type, `PROVIDER_REFUSAL` and the per-provider
-pending state were all deleted in Phase 0. A provider button on a door that
-cannot open that way is worse than no button.
-
-**MFA is absent today and is not absent by design** — unlike the providers. It
-is mandatory for a superadmin on the real contract, and Phase 2 builds both the
-enrolment and the challenge.
+**There is no registration, no invitation, and no forgot-password flow.**
+`authenticate` §1 is explicit. Accounts are provisioned superadmin → admin; the
+first superadmin comes from `python manage.py bootstrap_superadmin` on the
+server.
 
 ## Module type
 
-MultiPageModule (`pages/` subfolder, two pages in it).
+`[CUSTOM]`. Pre-auth: `AuthShell`, not `AdminShell`; no entity, no list, no
+table. Two of its three routes exist only to be escaped from.
 
 ## Routes
 
-| Route              | `app/` file                    | Page                   |
-| ------------------ | ------------------------------ | ---------------------- |
-| `/sign-in`         | `app/sign-in/page.tsx`         | `ModuleSignIn`         |
-| `/forgot-password` | `app/forgot-password/page.tsx` | `ModuleForgotPassword` |
+| Route                    | `app/` file                                   | Page                        | Layout                    |
+| ------------------------ | --------------------------------------------- | --------------------------- | ------------------------- |
+| `/sign-in`               | `app/sign-in/page.tsx`                        | `ModuleSignIn`              | root only — no gate       |
+| `/force-password-change` | `app/(forced)/force-password-change/page.tsx` | `ModuleForcePasswordChange` | `app/(forced)/layout.tsx` |
+| `/mfa-enroll`            | `app/(forced)/mfa-enroll/page.tsx`            | `ModuleMfaEnroll`           | same                      |
 
-Both paths are constants — `SIGN_IN_PATH`, `FORGOT_PASSWORD_PATH` in
-`auth.constants.ts` — because the two screens link to each other in both
-directions and a typo strands somebody who is already locked out.
+Every path is a constant in `auth.constants.ts`. Three surfaces redirect between
+them — `useSessionStart`, `LayoutAdmin` and `LayoutForced` — and a typo in any
+direction strands somebody who is already locked out.
 
-## The shape of the door
+### Two routes that deliberately do not exist
 
-Both screens are one 40/60 split: a 40% form column on the left, a 60% brand
-panel on the right. That comes from `AuthShell`'s `aside` prop
-(`@peppermint/admin`) — passing `aside` is what selects the split layout and the
-left alignment that goes with it; there is no variant to set. `AuthFrame` passes
-it on every screen, so a person moving from sign-in to reset does not feel the
-page change shape.
+**`/forgot-password`** — deleted, not rewritten. `authenticate` publishes no
+self-service reset, so the route the clone shipped promised an email that
+nothing sends. A whole route for one sentence is furniture; the sentence
+(`NO_SELF_SERVICE_RESET`) sits under the sign-in button and names **who** can
+help. Gone with it: `forgot-password-fields`, `reset-acknowledgement`,
+`forgotPasswordSchema`, `requestPasswordReset`, `useRequestPasswordReset`,
+`resetRequestFixture` and both reset constants.
 
-**Nothing in the panel is load-bearing.** `AuthShell` drops it entirely below
-`md`, and nothing repeats it. It is brand atmosphere; the mark, masthead,
-heading, form, and footer all live in the column that always renders.
+**`/mfa-challenge`** — never built. §3: _"you may send `otp_code` on the FIRST
+`login` and succeed in one call."_ So the challenge is a step revealed **in
+place** on the sign-in screen. A route would mean holding a password across a
+navigation to ask one question, and it would make the one-call login — the
+common case, when a browser autofills the code — impossible to express.
 
-The panel holds a product statement (`PANEL_HEADING` / `PANEL_BODY`) and
-nothing else. It used to carry a drawn brand specimen grid under the copy; that
-went with the clone in Phase 0. A decorative composition has to be redrawn for
-every brand that inherits it, and an inherited one reads as somebody else's —
-two true sentences on the product's own paper is a panel, two sentences plus a
-borrowed drawing is a placeholder.
+## The gates
 
-The statement is **not product voice**. Everyone who reads it already works at
-the store, so it does the only useful thing left: it names the surface, so
-somebody with both Microworld logins open knows which tab they are in before
-typing a credential into the wrong one.
+Three layouts, and each one answers a different question. **Do not add a
+fourth.**
 
-**Both columns start at the top, on the same line.** The split layout
-top-aligns rather than centres, and `AuthShell` publishes the height of its brand
-band on the panel's wrapper as `--auth-shell-header-height`. `AuthAside` adds
-that to `xl` — the padding under the band — for its own `pt`, so the product
-statement and the form's heading share a baseline by construction, not by a
-number kept in sync across two files. The statement is pinned to that top
-rather than centred: it is the first thing to read on its side, and a sentence
-floating in the vertical middle reads as a caption for whatever sits above it.
+| Layout                  | Guards                     | Behaviour                                                                           |
+| ----------------------- | -------------------------- | ----------------------------------------------------------------------------------- |
+| `layouts/admin-layout`  | everything under `(admin)` | restore → no token? `/sign-in` → forced flag? that gate → render                    |
+| `layouts/forced-layout` | `(forced)`                 | restore → no token? `/sign-in` → `landingFor(user) !== pathname`? go there → render |
+| —                       | `/sign-in`                 | none. It is the destination.                                                        |
 
-The panel used to crossfade three lines on a timer. That is gone, along with its
-interval, reduced-motion branch, hover/focus flags and dot controls. Nothing in
-the panel moves now.
+**`landingFor(user)` is the single source of the order.** It reads the two forced
+flags and returns the route the account belongs on. All three of the door, the
+admin gate and the forced gate call it, so none of them can disagree.
 
-## Entry files
+The order — **password change first, then MFA** — is the contract's, not a
+preference. §7: the change _"revokes all of the user's sessions"_, so it has to
+happen before the thing that does not. A freshly provisioned superadmin carries
+both flags, and `LayoutForced` moves them to the right one even if they type the
+other into the address bar.
 
-- `pages/sign-in/sign-in.tsx` — owns the `FormWrapper` and the single refusal
-  slot.
-- `pages/forgot-password/forgot-password.tsx` — owns the form/acknowledgement
-  swap and the submitted values held for "Send it again".
-- `index.ts` — the module's public surface. Only what's here is importable from
-  `@/modules/core/auth`.
+### Boot-time session restore
+
+`useSessionRestore` makes **one** `POST /auth/refresh/` on a cold load. In
+production the refresh credential is a `Secure; HttpOnly; SameSite` cookie the
+browser sends by itself, so the app can recover a session **without ever having
+held a secret** — `authStore` still persists nothing.
+
+`restore` is a three-state: `idle` → `pending` → `settled`. The third state is
+what the gate needs and a boolean could not give it: _"ask me again in a
+moment"_. Without it, a signed-in operator is bounced to the door on every
+reload, in the window before the restore answers.
+
+`"settled"` means **attempted**, not succeeded. A failed restore settles, and the
+gate then does exactly what it did before the restore existed.
+
+**In development this always fails**, because the credential comes back in the
+response body rather than a cookie. A reload signs you out. That difference
+belongs to the contract (§3), not to this app. Production behaviour is open
+question 33 — confirm it before the Phase 10 cutover.
 
 ## Files
 
-| File                                 | Holds                                                                              |
-| ------------------------------------ | ---------------------------------------------------------------------------------- |
-| `auth.types.ts`                      | `SessionUser`, `SignInValues`, `ForgotPasswordValues`, `SignInResult`              |
-| `auth.constants.ts`                  | The refusal, brand strings, route paths, panel copy, legal hrefs                   |
-| `auth.storage.ts`                    | The "Remember me" seam — the **username** only, never a session                    |
-| `auth.schema.ts`                     | `signInSchema`, `forgotPasswordSchema` — Zod, **presence only**                    |
-| `auth.api.ts`                        | The API seam. Real signatures, stubbed bodies.                                     |
-| `auth.fixtures.ts`                   | The stand-in server + the demo credential. **Delete on go-live.**                  |
-| `auth.hooks.ts`                      | `useSignIn`, `useRequestPasswordReset`, `useSessionUser`, `useSignOut`, `authKeys` |
-| `components/auth-frame/`             | `AuthShell` + Microworld's mark, masthead, product name, and the panel             |
-| `components/auth-aside/`             | The 60% brand panel — the product statement, on dot-grid paper                     |
-| `components/refusal-alert/`          | The one-line refusal, under the submit button on both screens                      |
-| `components/sign-in-fields/`         | The two icon-only fields, the remember/reset row, the submit                       |
-| `components/forgot-password-fields/` | The one field and its button                                                       |
-| `components/reset-acknowledgement/`  | The neutral answer, and the way back to the form                                   |
-| `components/legal-note/`             | Terms + Privacy, as names or as links depending on the hrefs                       |
+| File                                 | Holds                                                                                                                                                                                                           |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.types.ts`                      | `User`, `Session`, `AuthEvent`, `MfaEnrollment`, `SignInResult`, the enums, the four form-value shapes                                                                                                          |
+| `auth.constants.ts`                  | Every string, the `AuthErrorCode` union, `authErrorCode`/`authErrorDetails`, `AUTH_ERROR`                                                                                                                       |
+| `auth.storage.ts`                    | The remembered username **and `device_id`**                                                                                                                                                                     |
+| `auth.schema.ts`                     | Zod — presence only, except the six-digit code                                                                                                                                                                  |
+| `auth.api.ts`                        | The API seam. Real signatures, stubbed bodies, the `api` call in each docblock                                                                                                                                  |
+| `auth.fixtures.ts`                   | The stand-in server + four demo accounts. **Delete on go-live**                                                                                                                                                 |
+| `auth.hooks.ts`                      | `useSignIn`, `useSessionRestore`, `useSessionUser`, `useSignOut`, `useChangePassword`, `useMfaEnroll`/`Verify`/`Disable`, `useSessions`, `useRevokeSessions`, `landingFor`, `signInRefusalFor`, `isMfaRequired` |
+| `components/auth-frame/`             | `AuthShell` + the mark, masthead, product name, panel                                                                                                                                                           |
+| `components/auth-aside/`             | The 60% brand panel — the statement, on dot-grid paper                                                                                                                                                          |
+| `components/sign-in-fields/`         | Two icon-only fields, the revealed code step, remember, submit                                                                                                                                                  |
+| `components/code-field/`             | The shared six-digit `PinInput`                                                                                                                                                                                 |
+| `components/password-change-fields/` | The three password fields + the server's strength list                                                                                                                                                          |
+| `components/mfa-enrol-panel/`        | The QR, the manual key, the no-backup-codes warning                                                                                                                                                             |
+| `components/refusal-alert/`          | The one-line refusal, under the submit button                                                                                                                                                                   |
+| `components/legal-note/`             | Terms + Privacy, as names or links depending on the hrefs                                                                                                                                                       |
 
-The Microworld mark itself is **not** in this module — it is
-`@/components/microworld-mark`, because the admin navbar shows it too. It is a
-hand-drawn SVG: a stroked ring with a filled dot at its centre, both in
-`currentColor`. A Phosphor glyph would have been shorter, and `Globe` and
-`Planet` were the candidates; both close into a blob at the navbar's 18px,
-because an icon carrying continents has detail that slot cannot spend.
-
-**The panel is the product's paper.** Its ground is `DOT_GRID_SURFACE` — the
-same dot-grid paper the admin chrome is drawn on — against the shell's flat form
-column, so the split reads as plain against textured in both schemes, and the
-door shows the ground a person is about to stand on.
-
-## Two things about the sign-in form that look like mistakes
-
-**1. The credential fields carry no visible label.** An icon in the left slot and
-an example in the placeholder — the requested look. They each carry an
-`aria-label`, and **that is not optional**: a placeholder is not an accessible
-name and it vanishes on first keystroke, so without it a screen reader announces
-two blank text fields. If you touch either field, keep the `aria-label`.
-
-The trade is real and was made knowingly: a filled field is then identified only
-by its glyph. That is fine for two fields with a person outline and a key. It
-would not be fine for eight.
-
-**2. "Remember me" does not keep you signed in.** It keeps the username, and it
-writes only after a _successful_ sign-in. `stores/authStore.ts` holds the session
-in memory with no `persist` because a refresh token in `localStorage` turns every
-XSS into a permanent session theft — that decision is older than this checkbox
-and outranks it, so the checkbox was built to fit it. The label says "Remember my
-username" for exactly that reason; do not shorten it to "Remember me" without
-also making it true. Reasoning and the `localStorage`-throws guards are in
-`auth.storage.ts`.
-
-## The heading is two lines, and the tagline is at the foot
-
-`headingLead` carries the greeting and `heading` runs into the product name
-**inline** — "Welcome back." / "Sign in to _Microworld_". Passing a lead is what
-moves the name off its own line; without one the shell puts it there and the
-heading would be three lines.
-
-`APP_MASTHEAD` is just the product name — the lockup's job is to say whose door
-this is. `APP_TAGLINE` goes in the footer band instead, passed as
-`brand.tagline`, which the shell prints after `brand.title`: **MICROWORLD ·
-STAFF CONSOLE**. It says which surface this is rather than making a claim,
-because the storefront has its own door in `apps/mwi-web` and its own token
-issuer, and somebody with both open needs to know which is which. Passing a
-tagline is also what stops the band repeating the masthead.
-
-**The whole column shares one measure.** In the split, `AuthShell` wraps the
-lockup, the act and the footer band in the same `Container`, so all three start
-on the same left edge — while keeping that container's auto margins, so the
-column's content stays horizontally centred in its 40% rather than pressed
-against the seam.
-
-## Common edit targets
-
-| Want to…                        | Edit                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------- |
-| Change the door's branding      | `auth.constants.ts` + `components/auth-frame`                                   |
-| Change the heading or tagline   | `APP_GREETING` / `SIGN_IN_HEADING` / `APP_MASTHEAD` in `auth.constants.ts`      |
-| Change what "Remember me" keeps | `auth.storage.ts` — read the docblock before widening it                        |
-| Change the panel's copy         | `PANEL_HEADING` / `PANEL_BODY` in `auth.constants.ts`                           |
-| Change the logo                 | `@/components/microworld-mark` — hits the navbar too                            |
-| Change a field or its copy      | the matching `components/*-fields` file                                         |
-| Publish the terms / privacy doc | `TERMS_HREF` / `PRIVACY_HREF` in `auth.constants.ts` — that is the whole change |
-| Change where sign-in lands      | `useSessionStart` in `auth.hooks.ts` — **not** either page                      |
-| Wire the real API               | `auth.api.ts` bodies only                                                       |
-| Change validation               | `auth.schema.ts`                                                                |
+The Microworld mark is **not** in this module — it is
+`@/components/microworld-mark`, because the admin navbar shows it too. The QR is
+`@/components/qr-code`, for the same reason in reverse: it is a drawing, not an
+auth concern.
 
 ## Known risks — read before editing
 
-**0. The refusal sits under the submit button, and is one line.**
-Under the control that caused it, where the eye already is — not at the top of
-the form, which is the right place only for an error that arrives with the page.
-One line because the recovery path is now on screen: the reset link is a few
-pixels above it, so the sentence no longer has to say "go and find one". Both
-screens use `RefusalAlert`, so they cannot drift apart. `role="alert"` means the
-position never decides whether it is announced.
-
 **1. The single refusal sentence is a security property, not copy.**
-A wrong password, an unknown username, and a disabled account produce the _same_
-words. Distinguishing them turns the form into an oracle that enumerates real
-accounts without one successful sign-in. `sign-in.tsx` catches every error and
-replaces it with `SIGN_IN_REFUSAL`. Do not "improve" the error by passing the
-real message through.
+A wrong password, an unknown username, a blocked account and a lockout produce
+the _same words_. §7 says login errors _"are deliberately uniform"_ and all four
+return `AUTH_CREDENTIALS_INVALID`. Distinguishing them turns the form into an
+oracle that enumerates real accounts without one successful sign-in. Do not
+"improve" the error by passing the server's message through.
 
-**2. The reset acknowledgement must not depend on whether the account exists.**
-`RESET_ACKNOWLEDGEMENT` is shown for every username. A reset form that says "no
-such account" is the cheapest enumeration oracle there is: unlike sign-in, it
-needs no password. `resetRequestFixture` accepts everything for that reason, and
-if the real endpoint 404s on an unknown username, **the fix belongs on the
-backend** — not in a `catch` on this screen.
+**2. Two rejections _are_ named, and only because the password already passed.**
+`AUTH_DEVICE_LIMIT_REACHED` and `AUTH_MFA_INVALID` both arrive _after_ the
+credential was accepted, so naming them reveals nothing about whether the
+account exists. `signInRefusalFor` owns the whole table — add to it there, never
+at a call site.
 
-**3. The refusal is held in local state, not read off the mutation.**
+**3. `AUTH_MFA_REQUIRED` is not a failure, and this is why sign-in does not use
+`useAppMutation`.**
+It means the password was correct and the account has MFA on — §3 documents
+one-call and two-call logins as equally valid. `useAppMutation` notifies on
+**every** rejection (_"there is no silent-error mode"_), and no `errorMessage`
+suppresses it. A red toast, while the screen quietly reveals a code field, tells
+the operator they got something wrong when they did not. So `useSignIn` uses
+`useMutation` directly and the screen owns every message inline. **It is the one
+mutation in the app that does this, and the reason is documented on the hook.**
+
+**4. The MFA field name changes per endpoint.**
+`otp_code` at `login`; **`code`** at `mfa/verify` and `mfa/disable`. §3 calls the
+split "by design". `auth.api.ts` owns the mapping so a form field is named once.
+
+**5. `AUTH_MFA_INVALID` is 401 at login and 400 at verify.**
+Branch on the **code string**, never the status alone.
+
+**6. A password change and an MFA disable revoke every session; `verify` does
+not.**
+§7. Both of the first two end at `/sign-in` and say so before the button. The
+third leaves the session alive, which is exactly what lets the forced enrolment
+gate land the operator _in_ the app — and is why the contract asks for the
+password change first.
+
+**7. `device_id` is required on every login, and losing it burns a slot.**
+Client-generated, not server-validated, persisted in `localStorage`. **One
+session per device, three devices maximum.** A _new_ id while three are active is
+a 409; re-using an existing one replaces that device's session and costs no
+slot. Every storage call is wrapped — `localStorage` **throws** in Safari private
+mode — and a blocked write still returns a usable id, so such a browser burns a
+slot per sign-in rather than being unable to sign in at all.
+
+**8. Enrolment is a mutation, not a query, and it runs once.**
+`POST /auth/mfa/enroll/` creates a pending TOTP device and **invalidates any
+previous pending one**. A `useQuery` would refetch on a remount or a window
+focus and silently generate a second secret while the first QR was on screen —
+so the operator would scan a secret the server had already discarded.
+
+**9. The secret is shown once, so both forms of it are shown.**
+QR **and** plain key. The QR alone strands anyone whose authenticator is on the
+same machine as the browser; the key alone is six taps on a phone. The
+`otpauth://` link is offered third, for the same-device case.
+
+**10. There are no MFA backup codes, and the screen says so.**
+§9, a deliberate concept decision. Every comparable product hands out backup
+codes, so their absence is not something anybody thinks to check — and the cost
+of finding out later is an account that needs another human, or for the owner
+somebody with server access. It is stated at the one moment the person is
+looking at a secret they could still write down.
+
+**11. Password rules are the server's, rendered verbatim.**
+§9: the validators are Django's and _"the precise message text is returned in
+`error.details.new_password`"_. **No client-side strength rule and no meter** —
+either would reject credentials the server accepts, and a meter that says
+"strong" about a rejected password is worse than none.
+
+**12. `confirm_password` is client-only and is not a redundancy.**
+The endpoint takes two fields. The third exists because success revokes every
+session: the next thing that happens is a redirect to the door, where a mistyped
+new password the person never typed twice has locked them out. The server cannot
+catch that. This is the only place it can be caught.
+
+**13. The refusal is held in local state, not read off the mutation.**
 `mutation.error` survives into the next attempt and would leave a stale refusal
-above a form that has already been corrected.
+above a form already corrected.
 
-**4. Validation is presence-only, on purpose.**
-No format rule on the username, no length rule on the password. A client-side
-rule that rejects a credential the server would have accepted locks a real person
-out over a guess about a format nobody documented.
+**14. `useFormInstance` throws in the component that renders `FormWrapper`.**
+That is why every field set is a separate component.
 
-**5. `useFormInstance` throws in the component that renders `FormWrapper`.**
-That is why the fields are separate components rather than inline in the pages.
-
-**6. The demo credential is on screen.**
-`auth.fixtures.ts` holds it and the sign-in footer posts it. Both go in the same
-commit as the real API — but only the _credential_ line, not the legal note above
-it. See `apps/mwi-admin/docs/AI.md` → "The one thing to know first".
-
-**7. `/forgot-password` may not survive Phase 2.**
-`authenticate` publishes no self-service password reset. A locked-out admin is
-reset by the superadmin (`POST /auth/users/<id>/reset-password/`), and a
-locked-out superadmin needs shell access to the server. The screen and its
-neutral acknowledgement are inherited from the clone and currently promise an
-email that no endpoint sends. Phase 2 either turns it into a page that says who
-to ask, or deletes it and the link to it — **it does not stay as it is.**
-
-**8. Nothing here handles the forced gates yet.**
-A real login response can carry `must_change_password: true` or
-`mfa_enrollment_required: true`, and a fresh account cannot reach a single
-screen without clearing them. `useSessionStart` sends everyone to `/`
-unconditionally. That is the first thing Phase 2 changes, in `auth.hooks.ts` and
-in the gate in `layouts/admin-layout` — **not** in either page.
+**15. The demo credentials are on screen.**
+`auth.fixtures.ts` holds four accounts — `admin`, `newbie` (forced password
+change), `owner` (superadmin with MFA), `crowded` (device limit) — and the
+sign-in footer posts them. **Delete only the credential block** in the same
+commit as the fixture file. The legal note above it stays.
 
 ## What not to touch
 
-- `SIGN_IN_REFUSAL`, `RESET_ACKNOWLEDGEMENT` — risks 1 and 2.
-- `useSessionStart` in `auth.hooks.ts`. It is the one place a session begins, so
-  it is the one place to get it wrong — and the one place Phase 2 teaches about
-  the forced gates.
-- `formClearOnSuccess={false}` on either `FormWrapper`. A form must keep its
+- `SIGN_IN_REFUSAL` and the uniformity behind it — risk 1.
+- `signInRefusalFor` as the single message table — risk 2.
+- `useSignIn`'s plain `useMutation` — risk 3. Converting it to `useAppMutation`
+  re-introduces a red toast on a successful protocol step.
+- `landingFor` as the single source of gate order — see The gates.
+- The `restore` three-state. A boolean cannot express "not yet".
+- `formClearOnSuccess={false}` on any of these forms. A form must keep its
   values through a failed attempt.
 - `TERMS_HREF` / `PRIVACY_HREF` set to a placeholder path. They are `undefined`
   because the documents do not exist, and `LegalNote` renders names instead of
-  links while that is true. A dead link in a legal notice implies a document was
-  written.
-- The module's `index.ts` surface. `stores/authStore.ts` imports `SessionUser`
-  from here; widening the barrel widens what the store can reach.
-- The "remember my username" label. It keeps the username and not the session,
-  because `authStore` is in memory with no `persist`. Shortening it to "Remember
-  me" makes it a promise the app has decided not to keep.
+  links while that is true.
+- `persist` on `authStore`. The restore uses a cookie the app cannot read; that
+  is the whole point.
+- The module's `index.ts` surface. `authStore` imports `User` from it and both
+  gates import the hooks; widening it widens what they can reach.

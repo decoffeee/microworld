@@ -42,25 +42,25 @@ never hardcoded** (`lib/superadmin.ts`), and the control is _hidden_ from an
 
 `authenticate` · `authentication` · **8 endpoints**
 
-| Method | Route                           | Permission key                      | SA  | Screen |
-| ------ | ------------------------------- | ----------------------------------- | --- | ------ |
-| `POST` | `/api/v1/auth/login/`           | `authenticate.session.login`        |     | —      |
-| `POST` | `/api/v1/auth/logout/`          | `authenticate.session.logout`       |     | —      |
-| `GET`  | `/api/v1/auth/me/`              | `authenticate.user.me`              |     | —      |
-| `POST` | `/api/v1/auth/mfa/disable/`     | `authenticate.mfa.disable`          |     | —      |
-| `POST` | `/api/v1/auth/mfa/enroll/`      | `authenticate.mfa.enroll`           |     | —      |
-| `POST` | `/api/v1/auth/mfa/verify/`      | `authenticate.mfa.verify`           |     | —      |
-| `POST` | `/api/v1/auth/password/change/` | `authenticate.user.change_password` |     | —      |
-| `POST` | `/api/v1/auth/refresh/`         | `authenticate.session.refresh`      |     | —      |
+| Method | Route                           | Permission key                      | SA  | Screen                                                             |
+| ------ | ------------------------------- | ----------------------------------- | --- | ------------------------------------------------------------------ |
+| `POST` | `/api/v1/auth/login/`           | `authenticate.session.login`        |     | `/sign-in` · auth/SignInFields                                     |
+| `POST` | `/api/v1/auth/logout/`          | `authenticate.session.logout`       |     | admin chrome · the user menu's Sign out                            |
+| `GET`  | `/api/v1/auth/me/`              | `authenticate.user.me`              |     | `/security` · security/ProfileCard — and `useSessionUser`          |
+| `POST` | `/api/v1/auth/mfa/disable/`     | `authenticate.mfa.disable`          |     | `/security` · security/MfaSection — **hidden for a superadmin**    |
+| `POST` | `/api/v1/auth/mfa/enroll/`      | `authenticate.mfa.enroll`           |     | `/mfa-enroll` · `/security` · security/MfaSection                  |
+| `POST` | `/api/v1/auth/mfa/verify/`      | `authenticate.mfa.verify`           |     | `/mfa-enroll` · `/security` · security/MfaSection                  |
+| `POST` | `/api/v1/auth/password/change/` | `authenticate.user.change_password` |     | `/force-password-change` · `/security` · security/PasswordSection  |
+| `POST` | `/api/v1/auth/refresh/`         | `authenticate.session.refresh`      |     | boot restore · `useSessionRestore`, and the api-client's 401 retry |
 
 ## Phase 2 — `modules/core/security`
 
 `authenticate` · `session_management` · **2 endpoints**
 
-| Method | Route                           | Permission key                | SA  | Screen |
-| ------ | ------------------------------- | ----------------------------- | --- | ------ |
-| `GET`  | `/api/v1/auth/sessions/`        | `authenticate.session.list`   |     | —      |
-| `POST` | `/api/v1/auth/sessions/revoke/` | `authenticate.session.revoke` |     | —      |
+| Method | Route                           | Permission key                | SA  | Screen                                                  |
+| ------ | ------------------------------- | ----------------------------- | --- | ------------------------------------------------------- |
+| `GET`  | `/api/v1/auth/sessions/`        | `authenticate.session.list`   |     | `/security` · security/DevicesSection                   |
+| `POST` | `/api/v1/auth/sessions/revoke/` | `authenticate.session.revoke` |     | `/security` · security/DevicesSection — all three modes |
 
 ## Phase 3 — `modules/catalogue/taxonomy` · Phase 4 — `modules/catalogue/products`
 

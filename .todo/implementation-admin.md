@@ -263,31 +263,84 @@ screen without clearing the forced gates.
 
 ### Module `modules/core/auth` (MultiPageModule)
 
-- [ ] `auth.types.ts` — `User`, `SessionTokens`, `MfaEnrollment`, `Session`, `AuthEvent` from `authenticate/INTEGRATION.md` §4
-- [ ] `auth.api.ts` + `auth.fixtures.ts` (mojito pattern: real signatures, stubbed bodies, snippets in docblocks)
-- [ ] **Sign-in** `/sign-in` — username + password + **`device_id`**. `device_id` is a client-chosen stable string: generate once, persist in `localStorage`, reuse on every login from this browser. Losing it burns a device slot (max 3).
-- [ ] One refusal sentence for every cause — keep mojito's `SIGN_IN_REFUSAL`. Never surface the server's reason.
-- [ ] **Forced password change** `/force-password-change` — triggered by `must_change_password: true` on the login response _or_ on `me`. Blocking: no route out of it except success. Password rules are Django validators (min 12, common-password, numeric, similarity); **render `error.details.new_password` verbatim** — the messages are not enumerated in the contract.
-- [ ] **Forced MFA enrollment** `/mfa-enroll` — triggered by `mfa_enrollment_required: true` (mandatory for superadmin). `POST /auth/mfa/enroll/` returns `{ secret, otpauth_url }` **once, never again**. Render `otpauth_url` as a QR (SHA1/6/30s standard) **and** show `secret` for manual entry. Then `POST /auth/mfa/verify/`.
-- [ ] **MFA challenge on login** — wire per `authenticate_flows.md` "Enroll and use MFA"
-- [ ] The auth gate stays in `layouts/admin-layout/` — **one gate, nowhere else**. No token → `router.replace("/sign-in")` in an effect with `BrandSplash` rendered meanwhile. Never redirect during render.
-- [ ] Gate extension: token present **but** `must_change_password` or `mfa_enrollment_required` → redirect to the forced route, not to `/`
-- [ ] `stores/authStore.ts` — **in-memory only, no `persist`** (mojito's rule, kept). The admin is not a storefront; a reload signing you out is the accepted trade. Dev returns `refresh` in the body; production it is an HttpOnly cookie and absent — handle both.
+- [x] `auth.types.ts` — `User`, `SessionTokens`, `MfaEnrollment`, `Session`, `AuthEvent` from `authenticate/INTEGRATION.md` §4
+- [x] `auth.api.ts` + `auth.fixtures.ts` (mojito pattern: real signatures, stubbed bodies, snippets in docblocks)
+- [x] **Sign-in** `/sign-in` — username + password + **`device_id`**. `device_id` is a client-chosen stable string: generate once, persist in `localStorage`, reuse on every login from this browser. Losing it burns a device slot (max 3).
+- [x] One refusal sentence for every cause — keep mojito's `SIGN_IN_REFUSAL`. Never surface the server's reason.
+- [x] **Forced password change** `/force-password-change` — triggered by `must_change_password: true` on the login response _or_ on `me`. Blocking: no route out of it except success. Password rules are Django validators (min 12, common-password, numeric, similarity); **render `error.details.new_password` verbatim** — the messages are not enumerated in the contract.
+- [x] **Forced MFA enrollment** `/mfa-enroll` — triggered by `mfa_enrollment_required: true` (mandatory for superadmin). `POST /auth/mfa/enroll/` returns `{ secret, otpauth_url }` **once, never again**. Render `otpauth_url` as a QR (SHA1/6/30s standard) **and** show `secret` for manual entry. Then `POST /auth/mfa/verify/`.
+- [x] **MFA challenge on login** — wire per `authenticate_flows.md` "Enroll and use MFA"
+- [x] The auth gate stays in `layouts/admin-layout/` — **one gate, nowhere else**. No token → `router.replace("/sign-in")` in an effect with `BrandSplash` rendered meanwhile. Never redirect during render.
+- [x] Gate extension: token present **but** `must_change_password` or `mfa_enrollment_required` → redirect to the forced route, not to `/`
+- [x] `stores/authStore.ts` — **in-memory only, no `persist`** (mojito's rule, kept). The admin is not a storefront; a reload signing you out is the accepted trade. Dev returns `refresh` in the body; production it is an HttpOnly cookie and absent — handle both.
 
 ### Module `modules/core/security` (ContainedModule, `/security`)
 
 Every signed-in user's own account. Not account management.
 
-- [ ] `GET /auth/me/` — profile card. **Read-only**: `authenticate` §9 — there is no self-profile-edit endpoint. An admin can change nothing about their own profile. Say so on the screen; do not render disabled inputs that imply a future save.
-- [ ] `POST /auth/password/change/` — change my password
-- [ ] `GET /auth/sessions/` — my device sessions table: `device_name`, `ip_address`, `last_used_at`, `idle_expires_at`, `expires_at`, `revoked_reason`. Max 3 devices; a 4th login evicts the oldest (`revoked_reason: "device_limit"`).
-- [ ] `POST /auth/sessions/revoke/` — revoke a device. `openReasonConfirmModal` for revoking the **current** session (it signs you out).
-- [ ] `POST /auth/mfa/enroll/` / `verify/` / `disable/` — voluntary MFA for an admin. **No backup codes exist** (`authenticate` §9, deliberate) — the enrollment screen must say that losing the authenticator means a manager reset, and that a superadmin needs shell access.
-- [ ] `statusColumn` for `Session.is_active`; `revoked_reason` enum → 9 distinct badges
-- [ ] Wrap in `ModuleErrorBoundary`
-- [ ] `pnpm format && pnpm check-types && pnpm lint`
-- [ ] Commit: `[mwi-admin/auth] add: staff identity, forced gates, and device sessions`
+- [x] `GET /auth/me/` — profile card. **Read-only**: `authenticate` §9 — there is no self-profile-edit endpoint. An admin can change nothing about their own profile. Say so on the screen; do not render disabled inputs that imply a future save.
+- [x] `POST /auth/password/change/` — change my password
+- [x] `GET /auth/sessions/` — my device sessions table: `device_name`, `ip_address`, `last_used_at`, `idle_expires_at`, `expires_at`, `revoked_reason`. Max 3 devices; a 4th login evicts the oldest (`revoked_reason: "device_limit"`).
+- [x] `POST /auth/sessions/revoke/` — revoke a device. `openReasonConfirmModal` for revoking the **current** session (it signs you out).
+- [x] `POST /auth/mfa/enroll/` / `verify/` / `disable/` — voluntary MFA for an admin. **No backup codes exist** (`authenticate` §9, deliberate) — the enrollment screen must say that losing the authenticator means a manager reset, and that a superadmin needs shell access.
+- [x] `statusColumn` for `Session.is_active`; `revoked_reason` enum → 9 distinct badges
+- [x] Wrap in `ModuleErrorBoundary`
+- [x] `pnpm format && pnpm check-types && pnpm lint`
+- [x] Commit: `[mwi-admin/auth] add: staff identity, forced gates, and device sessions`
 - [ ] **Review ask** (`PARALLEL.md` §7) — do not launch unprompted
+
+### Phase 2 notes
+
+**Two things this phase deleted**, both because the contract says they cannot
+exist: `/forgot-password` (no self-service reset — replaced by one sentence
+naming who can help) and the never-built `/mfa-challenge` (a one-call login is
+valid, so the challenge is revealed in place on `/sign-in`).
+
+**One route group added.** `app/(forced)/` holds the two forced gates with
+`LayoutForced` guarding them. They cannot live inside `(admin)` — that gate
+redirects _to_ them, which would loop — and they cannot be ungated, because
+without a token there is no account to act on. `landingFor(user)` is the single
+source of the gate order, shared by the door and both gates.
+
+**`authStore.restore` is a three-state**, not a boolean. The gate needs a third
+answer — _not yet_ — or every reload bounces a signed-in operator to the door in
+the window before the restore settles.
+
+**One mutation in the app does not use `useAppMutation`:** `useSignIn`. The
+primitive notifies on every rejection and `AUTH_MFA_REQUIRED` is a protocol step,
+not a failure — a red toast there tells the operator they got something wrong
+when they did not. Documented on the hook and in both AI maps.
+
+**Two plan corrections applied**, both from the digest:
+
+- The forced password change ends at **`/sign-in`**, not `/` — success revokes
+  every session including the current one.
+- **No `statusColumn(is_active)` and no nine-badge `revoked_reason` column** on
+  the devices table. Both session lists return active rows only, so each column
+  would hold one constant value and imply a history the endpoint cannot return.
+
+**`openReasonConfirmModal` was the wrong primitive** for revoking the current
+device: it demands a reason of ≥ 10 characters and `POST
+/auth/sessions/revoke/` takes none. `modals.openConfirmModal` instead.
+
+### ⚠ One new dependency — `qrcode-generator`
+
+Added to `apps/mwi-admin` (not to a package). Flagged per CLAUDE.md.
+
+- **Overlaps nothing in the stack.** It is a QR encoder: Reed–Solomon plus the
+  module matrix, zero runtime dependencies.
+- **Only the matrix is used.** `components/qr-code/` draws every pixel itself, as
+  `<rect>` cells on the lattice — which is `design-system.md`'s own rule for
+  charts, so a QR drawn this way is the app's language rather than a foreign
+  asset.
+- **The alternatives were worse.** Hand-writing the encoder is possible and a
+  subtly wrong one produces a code that scans to the _wrong secret_, which locks
+  somebody out of their own account. A hosted QR service would put a **TOTP
+  secret** in a URL to a third party.
+- **It does not follow the colour scheme** — always dark-on-light, in both
+  schemes, because a QR is a machine-readable target and plenty of decoders fail
+  on an inverted symbol. The two colours are literals for the same reason: a
+  token someone later re-cuts for contrast would silently break a scanner.
 
 ---
 
