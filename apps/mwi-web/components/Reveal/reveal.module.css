@@ -1,0 +1,14 @@
+/*
+ * The wrapper becomes the grid/flex item in place of its child, so it has to
+ * hand its own size back down — otherwise cards stop stretching to fill a
+ * SimpleGrid row once they are wrapped.
+ */
+.reveal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reveal > * {
+  flex: 1;
+}

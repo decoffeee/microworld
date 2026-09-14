@@ -1,0 +1,25 @@
+/*
+ * Foundation tokens shared by every page. Referenced by the Mantine theme
+ * (config/theme/theme.mantine.components.tsx), ProductCard, and the site footer.
+ */
+:root {
+  --border-width: 1px;
+  --bg-main: var(--mantine-color-white);
+  --font-heading: "Stack Sans Headline", sans-serif;
+}
+
+body {
+  background: var(--mantine-color-gray-1);
+}
+
+/*
+ * Quick options inside the nav's category menus. Kept here rather than inline
+ * so the hover state can use a real `:hover` instead of React state.
+ */
+.mwi-nav-link {
+  transition: opacity 150ms ease;
+}
+
+.mwi-nav-link:hover {
+  opacity: 0.55;
+}

@@ -1,0 +1,119 @@
+"use client";
+
+import {
+  ActionIcon,
+  Box,
+  Image,
+  Paper,
+  SimpleGrid,
+  Text,
+  Skeleton,
+} from "@mantine/core";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+import { Reveal } from "@/components/Reveal";
+import { Section, SectionHeading } from "@/components/Section";
+import { GRID, MEDIA, SPACING } from "@/config/theme/tokens";
+import { useFeaturedProducts } from "../../api/products";
+import type { FeaturedCollection } from "@/modules/featured/types";
+import { FEATURED_COLLECTIONS } from "@/modules/featured/types";
+
+function FeaturedCardSkeleton() {
+  return (
+    <Paper withBorder pos="relative">
+      <Box p="lg">
+        <Skeleton h={16} w={100} />
+        <Skeleton h={32} w="100%" mt="md" />
+      </Box>
+      <Skeleton h={MEDIA.featuredImageH} mb="xl" />
+    </Paper>
+  );
+}
+
+function FeaturedCardContent({ card }: { card: FeaturedCollection }) {
+  return (
+    <Paper
+      component={Link}
+      href={`/featured/${card.slug}`}
+      display="block"
+      bg={card.cardBgImage}
+      bgsz={card.cardBgImage ? "cover" : undefined}
+      withBorder
+      pos="relative"
+      style={{ color: "inherit", textDecoration: "none" }}
+    >
+      <Box p={{ base: "md", lg: "lg" }}>
+        <Text size="sm" c={card.textColor}>
+          {card.label}
+        </Text>
+        <Text
+          fz={{ base: "1.25rem", lg: "1.5rem" }}
+          lh={1.2}
+          mt="md"
+          c={card.textColor}
+        >
+          {card.cardTitle}
+        </Text>
+      </Box>
+
+      {card.cardImage && (
+        <Image
+          mb="xl"
+          fit="cover"
+          h={MEDIA.featuredImageH}
+          src={card.cardImage}
+          alt={card.cardTitle}
+        />
+      )}
+
+      {!card.cardImage && <Box h={MEDIA.featuredImageH} mb="xl" />}
+
+      <ActionIcon
+        component="div"
+        size="lg"
+        color={card.actionColor}
+        pos="absolute"
+        bottom={16}
+        right={16}
+      >
+        <ArrowUpRightIcon weight="bold" />
+      </ActionIcon>
+    </Paper>
+  );
+}
+
+export function HomeFeatured() {
+  const { isLoading } = useFeaturedProducts();
+
+  return (
+    <Section>
+      <SectionHeading
+        size="statement"
+        title={
+          <>
+            Check what's featured in our store
+            <br /> currently. Good Deals? Good Techs? Yeah we got you covered!
+          </>
+        }
+      />
+
+      <SimpleGrid
+        cols={GRID.featuredCols}
+        spacing={GRID.spacing}
+        my={SPACING.blockMy}
+      >
+        {isLoading
+          ? FEATURED_COLLECTIONS.map((card, idx) => (
+              <Reveal key={card.slug} index={idx}>
+                <FeaturedCardSkeleton />
+              </Reveal>
+            ))
+          : FEATURED_COLLECTIONS.map((card, idx) => (
+              <Reveal key={card.slug} index={idx}>
+                <FeaturedCardContent card={card} />
+              </Reveal>
+            ))}
+      </SimpleGrid>
+    </Section>
+  );
+}

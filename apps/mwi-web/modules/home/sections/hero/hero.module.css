@@ -1,0 +1,16 @@
+/*
+ * The price block sits at the foot of its grid column, hugging the left edge
+ * on phones and the right edge of the three-column grid on desktop.
+ */
+.priceBlock {
+  justify-content: flex-end;
+  align-items: flex-start;
+  text-align: left;
+}
+
+@media (min-width: 75em) {
+  .priceBlock {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
