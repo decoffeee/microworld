@@ -1,0 +1,134 @@
+/**
+ * NPR amounts, which arrive and leave as **decimal strings**.
+ *
+ * `core-INTEGRATION.md` §3: *"Money. Decimal, serialized as a string to avoid
+ * float precision loss. Never parse as a native float."*
+ *
+ * This file exists so that rule has one place to be obeyed, and so the one
+ * legitimate `Number()` in the app is the one inside `format`.
+ *
+ * ## The rule, stated as narrowly as it actually is
+ *
+ * **Parse a money string only to display it. Never to compute a value that is
+ * sent back.** `215000.00` survives a round trip through a double intact; a long
+ * enough chain of arithmetic on values like it does not, and the failure is a
+ * rupee or two that nobody can trace. Every total the admin shows is already
+ * computed server-side (`subtotal`, `vat_amount`, `grand_total`, `amount_paid`),
+ * so there is no arithmetic for this app to do — which is why there is no
+ * `add()` here. If one is ever needed it is integer paisa, not a float.
+ *
+ * ## There is no currency field
+ *
+ * `orders` §3: *"NPR throughout (no currency field)."* So the symbol is not
+ * derived from data, and a multi-currency store would be a contract change, not
+ * a formatting change.
+ */
+
+/** What every amount in this backend is denominated in. */
+const CURRENCY = "NPR";
+
+/**
+ * `ne-NP` rather than `en-NP`.
+ *
+ * Nepali number grouping is not the Western three-digit one — 215000 groups as
+ * `2,15,000` (lakh), not `215,000`. `Intl` knows that for `ne-NP`, and an
+ * operator reading a price off a shelf label reads it that way. The **digits**
+ * stay Western: `numberingSystem: "latn"` is explicit because the locale's own
+ * default would otherwise be Devanagari numerals, and the rest of the app's
+ * figures are Western (`config/theme/bit.css` — the dot-matrix face has no
+ * Devanagari digits at all).
+ */
+const LOCALE = "ne-NP-u-nu-latn";
+
+const formatter = new Intl.NumberFormat(LOCALE, {
+  style: "currency",
+  currency: CURRENCY,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const plainFormatter = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * An amount, for reading. `"215000.00"` → `"NPR 2,15,000.00"`.
+ *
+ * `null` and an unparseable string both render as an em dash rather than as
+ * `NPR NaN`. A missing price is a real state on this backend —
+ * `ProductCard.price` is null when a product has no active variant — and an
+ * amount that cannot be read is worse than one that admits it is absent.
+ */
+export function formatMoney(amount: string | null | undefined): string {
+  const value = toNumber(amount);
+  if (value === null) return "—";
+  return formatter.format(value);
+}
+
+/**
+ * The same, without the currency prefix — for a column of amounts where the
+ * heading already says NPR, and repeating it on every row is noise.
+ */
+export function formatAmount(amount: string | null | undefined): string {
+  const value = toNumber(amount);
+  if (value === null) return "—";
+  return plainFormatter.format(value);
+}
+
+/**
+ * A **signed** amount, for the one place the sign is the point: a payment fact.
+ *
+ * `orders` §4: *"Append-only facts; a **negative** `amount` is a refund."* So the
+ * minus sign is not a formatting detail, it is the difference between money
+ * taken and money given back, and a refund row that reads like a payment is a
+ * bookkeeping error waiting to happen. An explicit `+` on the positive case is
+ * what makes the pair legible as a ledger rather than as a list.
+ */
+export function formatSignedAmount(amount: string | null | undefined): string {
+  const value = toNumber(amount);
+  if (value === null) return "—";
+  const rendered = plainFormatter.format(Math.abs(value));
+  if (value === 0) return rendered;
+  return `${value < 0 ? "−" : "+"}${rendered}`;
+}
+
+/** True when a payment fact is a refund. */
+export function isRefund(amount: string | null | undefined): boolean {
+  const value = toNumber(amount);
+  return value !== null && value < 0;
+}
+
+/**
+ * What goes on the wire.
+ *
+ * `inventory` §9: *"Money input is accepted as a decimal string or JSON number;
+ * responses always serialize strings. **Send strings** to avoid client float
+ * damage."* So a form's numeric input is stringified here, at the boundary,
+ * rather than each `.api.ts` remembering to.
+ *
+ * Two places to be exact to two decimals, both from the contract: `orders`
+ * amounts are *"decimal strings with 2 places"*, and version 1.0.1's Change
+ * History records `amount_paid` being corrected to two places — so the backend
+ * cares.
+ */
+export function toMoneyString(value: number | string): string {
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed.toFixed(2) : value;
+  }
+  return value.toFixed(2);
+}
+
+/**
+ * The single parse, and the only `Number()` on money in the app.
+ *
+ * Returns `null` for null, undefined, an empty string, and anything
+ * unparseable — so every caller above renders an em dash rather than `NaN`, and
+ * none of them has to test for the four cases separately.
+ */
+function toNumber(amount: string | null | undefined): number | null {
+  if (amount === null || amount === undefined || amount === "") return null;
+  const value = Number(amount);
+  return Number.isFinite(value) ? value : null;
+}

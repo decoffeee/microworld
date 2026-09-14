@@ -1,5 +1,6 @@
 import type {
   ForgotPasswordValues,
+  SessionUser,
   SignInResult,
   SignInValues,
 } from "./auth.types";
@@ -27,11 +28,16 @@ import type {
 export const DEMO_USERNAME = "admin";
 export const DEMO_PASSWORD = "microworld";
 
-const DEMO_USER = {
+const DEMO_USER: SessionUser = {
   id: "1",
   username: DEMO_USERNAME,
   email: "admin@microworld.local",
   fullName: "Microworld Admin",
+  // The owner's tier, so the superadmin-gated controls are reachable while the
+  // build is fixtures-backed. Phase 2 makes this the server's answer, and the
+  // moment it does, an `admin` fixture is the more useful default for testing
+  // what an admin actually sees.
+  authority_type: "superadmin",
 };
 
 export function signInFixture(values: SignInValues): SignInResult {

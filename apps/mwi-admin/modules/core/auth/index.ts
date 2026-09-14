@@ -19,6 +19,7 @@ export {
 } from "./auth.constants";
 
 export type {
+  AuthorityType,
   ForgotPasswordValues,
   SessionUser,
   SignInResult,

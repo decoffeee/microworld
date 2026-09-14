@@ -1,0 +1,233 @@
+# Coverage matrix — every admin endpoint to the screen that calls it
+
+**Mandatory deliverable** (`_project/FRONTEND_README.md` §4). One row per admin
+endpoint. Each row ends in one of exactly two states:
+
+- a **screen** that calls it, or
+- an explicit **"unused by design because …"**.
+
+**A row that cannot be mapped is a named gap, reported back to the backend team
+— never silently dropped.** That is the whole point of the matrix: an endpoint
+with no screen is a question, and the failure this instrument exists to prevent
+is shipping an admin that quietly covers 80% of the API.
+
+Each app's own `<app>_flows.md` → `Endpoint coverage` table is the **answer key**.
+Phase 10 reconciles this file against all seven of them.
+
+## Scope
+
+Derived from `_project/registry_export.json`, which CI keeps complete — it is the
+authority on which endpoints exist. **91** endpoints fall in an admin category,
+plus **3** shared media routes this app renders as `<img src>` rather than
+fetches: **94 rows.**
+
+The remaining 36 of the backend's 130 belong to the storefront
+(`customer_shopping`, `customer_account`, `storefront`) and are `apps/mwi-web`'s
+problem, not this app's.
+
+## How to fill a row
+
+A row is filled **in the phase that builds its screen**, in the same commit. The
+`Screen` column takes the route and the module, e.g.
+`/catalogue/products/[id] · products/Variants tab`. Leave `—` only while the
+phase is unbuilt; a `—` surviving its own phase is the gap to report.
+
+## Legend
+
+`SA` — `requires_superadmin` in the registry. **Read from that file at runtime,
+never hardcoded** (`lib/superadmin.ts`), and the control is _hidden_ from an
+`admin`, not merely 403'd.
+
+## Phase 2 — `modules/core/auth` + `modules/core/security`
+
+`authenticate` · `authentication` · **8 endpoints**
+
+| Method | Route                           | Permission key                      | SA  | Screen |
+| ------ | ------------------------------- | ----------------------------------- | --- | ------ |
+| `POST` | `/api/v1/auth/login/`           | `authenticate.session.login`        |     | —      |
+| `POST` | `/api/v1/auth/logout/`          | `authenticate.session.logout`       |     | —      |
+| `GET`  | `/api/v1/auth/me/`              | `authenticate.user.me`              |     | —      |
+| `POST` | `/api/v1/auth/mfa/disable/`     | `authenticate.mfa.disable`          |     | —      |
+| `POST` | `/api/v1/auth/mfa/enroll/`      | `authenticate.mfa.enroll`           |     | —      |
+| `POST` | `/api/v1/auth/mfa/verify/`      | `authenticate.mfa.verify`           |     | —      |
+| `POST` | `/api/v1/auth/password/change/` | `authenticate.user.change_password` |     | —      |
+| `POST` | `/api/v1/auth/refresh/`         | `authenticate.session.refresh`      |     | —      |
+
+## Phase 2 — `modules/core/security`
+
+`authenticate` · `session_management` · **2 endpoints**
+
+| Method | Route                           | Permission key                | SA  | Screen |
+| ------ | ------------------------------- | ----------------------------- | --- | ------ |
+| `GET`  | `/api/v1/auth/sessions/`        | `authenticate.session.list`   |     | —      |
+| `POST` | `/api/v1/auth/sessions/revoke/` | `authenticate.session.revoke` |     | —      |
+
+## Phase 3 — `modules/catalogue/taxonomy` · Phase 4 — `modules/catalogue/products`
+
+`inventory` · `catalogue_management` · **41 endpoints**
+
+| Method   | Route                                             | Permission key                         | SA      | Screen |
+| -------- | ------------------------------------------------- | -------------------------------------- | ------- | ------ |
+| `GET`    | `/api/v1/inventory/attribute-values/`             | `inventory.attribute_value.list`       |         | —      |
+| `POST`   | `/api/v1/inventory/attribute-values/`             | `inventory.attribute_value.create`     |         | —      |
+| `DELETE` | `/api/v1/inventory/attribute-values/<pk>/`        | `inventory.attribute_value.delete`     | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/attribute-values/<pk>/`        | `inventory.attribute_value.update`     |         | —      |
+| `GET`    | `/api/v1/inventory/attributes/`                   | `inventory.attribute.list`             |         | —      |
+| `POST`   | `/api/v1/inventory/attributes/`                   | `inventory.attribute.create`           |         | —      |
+| `DELETE` | `/api/v1/inventory/attributes/<pk>/`              | `inventory.attribute.delete`           | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/attributes/<pk>/`              | `inventory.attribute.update`           |         | —      |
+| `GET`    | `/api/v1/inventory/brands/`                       | `inventory.brand.list`                 |         | —      |
+| `POST`   | `/api/v1/inventory/brands/`                       | `inventory.brand.create`               |         | —      |
+| `DELETE` | `/api/v1/inventory/brands/<pk>/`                  | `inventory.brand.delete`               | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/brands/<pk>/`                  | `inventory.brand.update`               |         | —      |
+| `GET`    | `/api/v1/inventory/categories/`                   | `inventory.category.list`              |         | —      |
+| `POST`   | `/api/v1/inventory/categories/`                   | `inventory.category.create`            |         | —      |
+| `DELETE` | `/api/v1/inventory/categories/<pk>/`              | `inventory.category.delete`            | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/categories/<pk>/`              | `inventory.category.update`            |         | —      |
+| `GET`    | `/api/v1/inventory/departments/`                  | `inventory.department.list`            |         | —      |
+| `POST`   | `/api/v1/inventory/departments/`                  | `inventory.department.create`          |         | —      |
+| `DELETE` | `/api/v1/inventory/departments/<pk>/`             | `inventory.department.delete`          | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/departments/<pk>/`             | `inventory.department.update`          |         | —      |
+| `DELETE` | `/api/v1/inventory/images/<pk>/`                  | `inventory.image.delete`               |         | —      |
+| `PATCH`  | `/api/v1/inventory/images/<pk>/`                  | `inventory.image.update`               |         | —      |
+| `GET`    | `/api/v1/inventory/product-types/`                | `inventory.product_type.list`          |         | —      |
+| `POST`   | `/api/v1/inventory/product-types/`                | `inventory.product_type.create`        |         | —      |
+| `DELETE` | `/api/v1/inventory/product-types/<pk>/`           | `inventory.product_type.delete`        | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/product-types/<pk>/`           | `inventory.product_type.update`        |         | —      |
+| `GET`    | `/api/v1/inventory/products/`                     | `inventory.product.list`               |         | —      |
+| `POST`   | `/api/v1/inventory/products/`                     | `inventory.product.create`             |         | —      |
+| `DELETE` | `/api/v1/inventory/products/<pk>/`                | `inventory.product.delete`             | **yes** | —      |
+| `GET`    | `/api/v1/inventory/products/<pk>/`                | `inventory.product.read`               |         | —      |
+| `PATCH`  | `/api/v1/inventory/products/<pk>/`                | `inventory.product.update`             |         | —      |
+| `POST`   | `/api/v1/inventory/products/<pk>/archive/`        | `inventory.product.archive`            |         | —      |
+| `PUT`    | `/api/v1/inventory/products/<pk>/attributes/`     | `inventory.product.set_attributes`     |         | —      |
+| `POST`   | `/api/v1/inventory/products/<pk>/images/`         | `inventory.image.create`               |         | —      |
+| `POST`   | `/api/v1/inventory/products/<pk>/publish/`        | `inventory.product.publish`            |         | —      |
+| `POST`   | `/api/v1/inventory/products/<pk>/related/`        | `inventory.related_product.create`     |         | —      |
+| `PUT`    | `/api/v1/inventory/products/<pk>/specifications/` | `inventory.product.set_specifications` |         | —      |
+| `POST`   | `/api/v1/inventory/products/<pk>/variants/`       | `inventory.variant.create`             |         | —      |
+| `DELETE` | `/api/v1/inventory/related/<pk>/`                 | `inventory.related_product.delete`     |         | —      |
+| `DELETE` | `/api/v1/inventory/variants/<pk>/`                | `inventory.variant.delete`             | **yes** | —      |
+| `PATCH`  | `/api/v1/inventory/variants/<pk>/`                | `inventory.variant.update`             |         | —      |
+
+## Phase 4 — `modules/catalogue/stock`
+
+`inventory` · `stock_management` · **3 endpoints**
+
+| Method | Route                                              | Permission key                    | SA  | Screen |
+| ------ | -------------------------------------------------- | --------------------------------- | --- | ------ |
+| `GET`  | `/api/v1/inventory/variants/<pk>/stock-movements/` | `inventory.stock_movement.list`   |     | —      |
+| `POST` | `/api/v1/inventory/variants/<pk>/stock-movements/` | `inventory.stock_movement.create` |     | —      |
+| `GET`  | `/api/v1/inventory/variants/low-stock/`            | `inventory.variant.low_stock`     |     | —      |
+
+## Phase 5 — `modules/orders`
+
+`orders` · `order_fulfilment` · **6 endpoints**
+
+| Method  | Route                                   | Permission key                 | SA  | Screen |
+| ------- | --------------------------------------- | ------------------------------ | --- | ------ |
+| `GET`   | `/api/v1/orders/admin/`                 | `orders.order.list`            |     | —      |
+| `POST`  | `/api/v1/orders/admin/`                 | `orders.order.place`           |     | —      |
+| `GET`   | `/api/v1/orders/admin/<pk>/`            | `orders.order.read`            |     | —      |
+| `PATCH` | `/api/v1/orders/admin/<pk>/`            | `orders.order.set_fee`         |     | —      |
+| `POST`  | `/api/v1/orders/admin/<pk>/payments/`   | `orders.payment_record.create` |     | —      |
+| `POST`  | `/api/v1/orders/admin/<pk>/transition/` | `orders.order.transition`      |     | —      |
+
+## Phase 6 — `modules/customers` + `modules/reviews`
+
+`customers` · `customer_oversight` · **7 endpoints**
+
+| Method | Route                                            | Permission key                      | SA  | Screen |
+| ------ | ------------------------------------------------ | ----------------------------------- | --- | ------ |
+| `GET`  | `/api/v1/customers/admin/`                       | `customers.customer.list`           |     | —      |
+| `GET`  | `/api/v1/customers/admin/<pk>/`                  | `customers.customer.read`           |     | —      |
+| `GET`  | `/api/v1/customers/admin/<pk>/activity/`         | `customers.activity_event.list`     |     | —      |
+| `POST` | `/api/v1/customers/admin/<pk>/block/`            | `customers.customer.block`          |     | —      |
+| `POST` | `/api/v1/customers/admin/<pk>/restore/`          | `customers.customer.restore`        |     | —      |
+| `GET`  | `/api/v1/customers/admin/reviews/`               | `customers.review.moderation_queue` |     | —      |
+| `POST` | `/api/v1/customers/admin/reviews/<pk>/moderate/` | `customers.review.moderate`         |     | —      |
+
+## Phase 7 — `modules/company`
+
+`company` · `store_profile` · **3 endpoints**
+
+| Method  | Route                            | Permission key              | SA  | Screen |
+| ------- | -------------------------------- | --------------------------- | --- | ------ |
+| `PUT`   | `/api/v1/company/admin/hours/`   | `company.business_hour.set` |     | —      |
+| `GET`   | `/api/v1/company/admin/profile/` | `company.profile.read`      |     | —      |
+| `PATCH` | `/api/v1/company/admin/profile/` | `company.profile.update`    |     | —      |
+
+## Phase 7 — `modules/accounts` (superadmin only)
+
+`authenticate` · `account_management` · **11 endpoints**
+
+| Method  | Route                                           | Permission key                      | SA  | Screen |
+| ------- | ----------------------------------------------- | ----------------------------------- | --- | ------ |
+| `GET`   | `/api/v1/auth/users/`                           | `authenticate.user.list`            |     | —      |
+| `POST`  | `/api/v1/auth/users/`                           | `authenticate.user.create`          |     | —      |
+| `GET`   | `/api/v1/auth/users/<user_id>/`                 | `authenticate.user.read`            |     | —      |
+| `PATCH` | `/api/v1/auth/users/<user_id>/`                 | `authenticate.user.update`          |     | —      |
+| `POST`  | `/api/v1/auth/users/<user_id>/block/`           | `authenticate.user.block`           |     | —      |
+| `GET`   | `/api/v1/auth/users/<user_id>/events/`          | `authenticate.user.list_events`     |     | —      |
+| `POST`  | `/api/v1/auth/users/<user_id>/reset-mfa/`       | `authenticate.user.reset_mfa`       |     | —      |
+| `POST`  | `/api/v1/auth/users/<user_id>/reset-password/`  | `authenticate.user.reset_password`  |     | —      |
+| `POST`  | `/api/v1/auth/users/<user_id>/restore/`         | `authenticate.user.restore`         |     | —      |
+| `GET`   | `/api/v1/auth/users/<user_id>/sessions/`        | `authenticate.user.list_sessions`   |     | —      |
+| `POST`  | `/api/v1/auth/users/<user_id>/sessions/revoke/` | `authenticate.user.revoke_sessions` |     | —      |
+
+## Phase 7 — `modules/audit`
+
+`audit` · `audit_review` · **3 endpoints**
+
+| Method | Route                              | Permission key       | SA  | Screen |
+| ------ | ---------------------------------- | -------------------- | --- | ------ |
+| `GET`  | `/api/v1/audit/events/`            | `audit.event.list`   |     | —      |
+| `GET`  | `/api/v1/audit/events/<event_id>/` | `audit.event.read`   |     | —      |
+| `GET`  | `/api/v1/audit/events/facets/`     | `audit.event.facets` |     | —      |
+
+## Phase 7 — `modules/policy`
+
+`policy_engine` · `policy_engine_administration` · **7 endpoints**
+
+| Method | Route                                                     | Permission key                             | SA  | Screen |
+| ------ | --------------------------------------------------------- | ------------------------------------------ | --- | ------ |
+| `GET`  | `/api/v1/policy/apps/`                                    | `policy_engine.application.list`           |     | —      |
+| `GET`  | `/api/v1/policy/apps/<app_key>/`                          | `policy_engine.application.read`           |     | —      |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/`              | `policy_engine.endpoint.read`              |     | —      |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/changelog/`    | `policy_engine.endpoint.read_changelog`    |     | —      |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/dependencies/` | `policy_engine.endpoint.read_dependencies` |     | —      |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/versions/`     | `policy_engine.endpoint.read_versions`     |     | —      |
+| `GET`  | `/api/v1/policy/permissions/tree/`                        | `policy_engine.permission.tree`            |     | —      |
+
+## Shared media routes — Phases 4 and 7
+
+Rendered as an `<img src>`, not fetched by a query. Two notes that decide how:
+
+- **No derivatives and no thumbnails** (`inventory` §9) — the stream serves the
+  uploaded original. Grids must lazy-load and constrain by CSS.
+- An `is_staff` token **may** fetch draft and archived image bytes, which is what
+  makes editor preview work — so the bearer token goes on image requests inside
+  the product editor.
+
+| Method | Route                                 | Permission key          | Screen |
+| ------ | ------------------------------------- | ----------------------- | ------ |
+| `GET`  | `/api/v1/company/media/<field>/`      | `company.profile.media` | —      |
+| `GET`  | `/api/v1/inventory/brands/<pk>/logo/` | `inventory.brand.logo`  | —      |
+| `GET`  | `/api/v1/inventory/images/<pk>/file/` | `inventory.image.file`  | —      |
+
+## Tally
+
+| Group                                            | Endpoints | Phase |
+| ------------------------------------------------ | --------: | ----- |
+| `authenticate` · `authentication`                |         8 | 2     |
+| `authenticate` · `session_management`            |         2 | 2     |
+| `inventory` · `catalogue_management`             |        41 | 3 / 4 |
+| `inventory` · `stock_management`                 |         3 | 4     |
+| `orders` · `order_fulfilment`                    |         6 | 5     |
+| `customers` · `customer_oversight`               |         7 | 6     |
+| `company` · `store_profile`                      |         3 | 7     |
+| `authenticate` · `account_management`            |        11 | 7     |
+| `audit` · `audit_review`                         |         3 | 7     |
+| `policy_engine` · `policy_engine_administration` |         7 | 7     |
+| media (shared)                                   |         3 | 4 · 7 |
+| **Total**                                        |    **94** |       |
