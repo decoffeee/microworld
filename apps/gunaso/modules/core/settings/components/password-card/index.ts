@@ -1,1 +1,0 @@
-export { PasswordCard } from "./PasswordCard";
