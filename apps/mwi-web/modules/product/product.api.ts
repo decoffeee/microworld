@@ -65,7 +65,10 @@ const getProductData: any = (slug: string) => {
           value:
             "NVIDIA® GeForce RTX™ 5070 Ti Laptop GPU — ROG Boost: 1565MHz* at 115W (1515MHz Boost Clock+50MHz OC, 95W+20W Dynamic Boost) — 12GB GDDR7",
         },
-        { label: "Neural Processor", value: "Intel® AI Boost NPU up to 13TOPS" },
+        {
+          label: "Neural Processor",
+          value: "Intel® AI Boost NPU up to 13TOPS",
+        },
         {
           label: "Memory",
           value:
@@ -98,7 +101,8 @@ const getProductData: any = (slug: string) => {
         { label: "Weight", value: "1.95 Kg (4.30 lbs)" },
         {
           label: "Dimensions",
-          value: '35.4 x 24.6 x 1.49 ~ 1.74 cm (13.94" x 9.69" x 0.59" ~ 0.69")',
+          value:
+            '35.4 x 24.6 x 1.49 ~ 1.74 cm (13.94" x 9.69" x 0.59" ~ 0.69")',
         },
         {
           label: "Audio",

@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files — the example IS committed; it is the only record of which vars exist
 .env*
+!.env.example
 
 # vercel
 .vercel

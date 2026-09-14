@@ -1,12 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Product, ProductsListResponse, ExploreFilters, SortOption } from "../types";
+import type {
+  Product,
+  ProductsListResponse,
+  ExploreFilters,
+  SortOption,
+} from "../types";
 import { PAGE_SIZE } from "../types";
 
 export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "1",
     title: "ASUS ROG Zephyrus G16",
-    description: "Intel Core i9, RTX 4090, 32GB RAM, 1TB SSD, 16-inch QHD+ display",
+    description:
+      "Intel Core i9, RTX 4090, 32GB RAM, 1TB SSD, 16-inch QHD+ display",
     price: 299900,
     originalPrice: 349900,
     image:
@@ -26,7 +32,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "3",
     title: "Dell XPS 15",
-    description: "Intel Core Ultra 9, RTX 4070, 32GB RAM, 1TB SSD, OLED touch display",
+    description:
+      "Intel Core Ultra 9, RTX 4070, 32GB RAM, 1TB SSD, OLED touch display",
     price: 249900,
     originalPrice: 279900,
     image:
@@ -36,7 +43,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "4",
     title: "Lenovo ThinkPad X1 Carbon",
-    description: "Intel Core i7, 16GB RAM, 512GB SSD, Business ultrabook with 14-inch FHD display",
+    description:
+      "Intel Core i7, 16GB RAM, 512GB SSD, Business ultrabook with 14-inch FHD display",
     price: 149900,
     originalPrice: 179900,
     image:
@@ -46,7 +54,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "5",
     title: "HP Pavilion 15",
-    description: "AMD Ryzen 7, RTX 3050, 16GB RAM, 512GB SSD, Budget gaming laptop",
+    description:
+      "AMD Ryzen 7, RTX 3050, 16GB RAM, 512GB SSD, Budget gaming laptop",
     price: 89900,
     originalPrice: 119900,
     image:
@@ -56,7 +65,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "6",
     title: "MSI Raider GE66",
-    description: "Intel Core i9, RTX 4080, 32GB RAM, 1TB SSD, 15.6-inch 240Hz gaming display",
+    description:
+      "Intel Core i9, RTX 4080, 32GB RAM, 1TB SSD, 15.6-inch 240Hz gaming display",
     price: 349900,
     originalPrice: 399900,
     image:
@@ -66,7 +76,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "7",
     title: "Acer Swift 5",
-    description: "Intel Core i5, 8GB RAM, 512GB SSD, Lightweight ultrabook at 0.99kg",
+    description:
+      "Intel Core i5, 8GB RAM, 512GB SSD, Lightweight ultrabook at 0.99kg",
     price: 59900,
     originalPrice: 79900,
     image:
@@ -76,7 +87,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "8",
     title: "ASUS VivoBook 15",
-    description: "AMD Ryzen 5, 8GB RAM, 256GB SSD, Budget-friendly everyday laptop",
+    description:
+      "AMD Ryzen 5, 8GB RAM, 256GB SSD, Budget-friendly everyday laptop",
     price: 49900,
     originalPrice: 64900,
     image:
@@ -86,7 +98,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "9",
     title: "Lenovo Legion 5 Pro",
-    description: "Intel Core i7, RTX 4070, 32GB RAM, 1TB SSD, 16-inch WQXGA gaming display",
+    description:
+      "Intel Core i7, RTX 4070, 32GB RAM, 1TB SSD, 16-inch WQXGA gaming display",
     price: 199900,
     originalPrice: 239900,
     image:
@@ -96,7 +109,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "10",
     title: "Apple MacBook Air M3",
-    description: "M3 chip, 8GB unified memory, 256GB SSD, Ultra-thin aluminum design",
+    description:
+      "M3 chip, 8GB unified memory, 256GB SSD, Ultra-thin aluminum design",
     price: 119900,
     originalPrice: 139900,
     image:
@@ -106,7 +120,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "11",
     title: "Dell Inspiron 16",
-    description: "Intel Core i5, 16GB RAM, 512GB SSD, 16-inch display, great for content creation",
+    description:
+      "Intel Core i5, 16GB RAM, 512GB SSD, 16-inch display, great for content creation",
     price: 99900,
     originalPrice: 129900,
     image:
@@ -116,7 +131,8 @@ export const DUMMY_PRODUCTS: Product[] = [
   {
     id: "12",
     title: "HP Envy 13",
-    description: "Intel Core i7, 16GB RAM, 512GB SSD, Premium ultrabook with 13.3-inch display",
+    description:
+      "Intel Core i7, 16GB RAM, 512GB SSD, Premium ultrabook with 13.3-inch display",
     price: 139900,
     originalPrice: 169900,
     image:
@@ -129,7 +145,7 @@ async function getProductsList(
   _search?: string,
   _filters?: Partial<any>,
   _sort?: SortOption,
-  _page?: number
+  _page?: number,
 ): Promise<ProductsListResponse> {
   // Stub API — returns all dummy products
   // Real implementation will apply search, filters, sort, and pagination
@@ -145,7 +161,7 @@ export function useProductsList(
   search?: string,
   filters?: Partial<any>,
   sort?: SortOption,
-  page: number = 1
+  page: number = 1,
 ) {
   return useQuery({
     queryKey: ["explore-products", search, filters, sort, page],

@@ -85,10 +85,17 @@ export function FeaturedBanner({ collection, isLoading }: FeaturedHeaderProps) {
  * the full-bleed banner, with its own generous padding so the heading is not
  * crowded by the artwork above it.
  */
-export function FeaturedHeading({ collection, isLoading }: FeaturedHeaderProps) {
+export function FeaturedHeading({
+  collection,
+  isLoading,
+}: FeaturedHeaderProps) {
   if (isLoading || !collection) {
     return (
-      <Group justify="space-between" align="flex-end" py={SPACING.bannerHeadingPy}>
+      <Group
+        justify="space-between"
+        align="flex-end"
+        py={SPACING.bannerHeadingPy}
+      >
         <Skeleton h={48} w={360} maw="100%" />
       </Group>
     );

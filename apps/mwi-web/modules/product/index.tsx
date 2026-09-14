@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Container,
-  Divider,
-  Button,
-  Grid,
-  SimpleGrid,
-} from "@mantine/core";
+import { Container, Divider, Button, Grid, SimpleGrid } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { PlayIcon } from "@phosphor-icons/react";

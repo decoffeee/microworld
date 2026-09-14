@@ -145,11 +145,21 @@ export function ProductCard({
             </Group>
           )}
 
-          <Text px={{ base: 0, lg: "md" }} lh={1.2} fz={{ base: "sm", lg: "md" }} fw={500}>
+          <Text
+            px={{ base: 0, lg: "md" }}
+            lh={1.2}
+            fz={{ base: "sm", lg: "md" }}
+            fw={500}
+          >
             {product.title}
           </Text>
 
-          <Text px={{ base: 0, lg: "md" }} size="xs" opacity={0.75} lineClamp={2}>
+          <Text
+            px={{ base: 0, lg: "md" }}
+            size="xs"
+            opacity={0.75}
+            lineClamp={2}
+          >
             {product.description}
           </Text>
 

@@ -1,6 +1,14 @@
 "use client";
 
-import { Box, Button, Container, Group, SimpleGrid, Stack, Text } from "@mantine/core";
+import {
+  Box,
+  Button,
+  Container,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+} from "@mantine/core";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";

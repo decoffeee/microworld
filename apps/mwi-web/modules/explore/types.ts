@@ -15,7 +15,8 @@ export interface ProductsListResponse {
   pageSize: number;
 }
 
-export type SortOption = "release_date" | "price_asc" | "price_desc" | "rating" | "popularity";
+export type SortOption =
+  "release_date" | "price_asc" | "price_desc" | "rating" | "popularity";
 
 export interface ExploreFilters {
   brands: string[];
@@ -41,7 +42,14 @@ export const DEFAULT_FILTERS: ExploreFilters = {
 
 export const FILTER_OPTIONS = {
   brands: ["ASUS", "Acer", "Lenovo", "HP", "Dell", "MSI", "Apple"],
-  categories: ["Gaming", "Ultrabook", "Business", "Workstation", "Budget", "Professional"],
+  categories: [
+    "Gaming",
+    "Ultrabook",
+    "Business",
+    "Workstation",
+    "Budget",
+    "Professional",
+  ],
   colors: [
     { name: "Space Gray", hex: "#424242" },
     { name: "Silver", hex: "#C0C0C0" },

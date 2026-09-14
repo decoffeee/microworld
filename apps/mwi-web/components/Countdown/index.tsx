@@ -65,9 +65,7 @@ export function Countdown({
 
   return (
     <Text size={size} c={SALE.textColor} fw={600}>
-      {remaining === 0
-        ? expiredLabel
-        : `${label} ${format(remaining)}`}
+      {remaining === 0 ? expiredLabel : `${label} ${format(remaining)}`}
     </Text>
   );
 }

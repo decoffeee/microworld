@@ -1,0 +1,119 @@
+# Backend contract — what governs what
+
+The storefront's one-page map into the backend contract. **The contract itself is not
+here**: it lives, tracked, at `apps/mwi-admin/docs/backend/`. There is exactly one copy in
+the repo and this app reads it — see `_project/INTAKE.md` there for source versions and
+drift detection. `.backend/` is a gitignored reference clone; never cite it as the source.
+
+`mwi-web` deliberately shares no _code_ with `mwi-admin` (see `CONVENTIONS.md`). Sharing
+the _documentation intake_ is not a code dependency — nothing in this app imports from
+`apps/mwi-admin/`.
+
+## Which docs govern which module
+
+| This app's surface                                                                                  | Backend app                          | Read                                                                  |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
+| `layouts/site/navigation`, `modules/home`, `modules/explore`, `modules/featured`, `modules/product` | `inventory` (**public routes only**) | `backend/inventory/{INTEGRATION.md,inventory_flows.md,inventory.txt}` |
+| `modules/account/auth`, `modules/account`, product reviews, activity tracking                       | `customers`                          | `backend/customers/{INTEGRATION.md,customers_flows.md,customers.txt}` |
+| `modules/cart`, `modules/checkout`, `modules/orders`                                                | `orders`                             | `backend/orders/{INTEGRATION.md,orders_flows.md,orders.txt}`          |
+| `modules/company`, the site footer                                                                  | `company` (**public route only**)    | `backend/company/{INTEGRATION.md,company_flows.md,company.txt}`       |
+| `lib/api.ts`, `lib/envelope.ts`, `lib/errors.ts`, `lib/money.ts`                                    | `core`                               | `backend/_project/core-INTEGRATION.md`                                |
+
+Admin-only domains — `authenticate`, `audit`, `policy_engine` — and every non-`public/`
+route of `inventory` are **out of scope for this app entirely**. So is every `/admin/…`
+route of `customers` and `orders`.
+
+## The five conventions every call in this app obeys
+
+From `core-INTEGRATION.md` §3. `lib/envelope.ts` and `lib/api.ts` implement them once so
+no module has to.
+
+1. **The resource is always under `data`**, never at the top level. `meta` is always
+   present, `{}` when empty.
+2. **A paginated `data` is a bare array** — _not_ nested under `results`. Page metadata
+   (`count`, `page`, `page_size`, `next`, `previous`) lives in `meta`, never beside the rows.
+3. **`page_size` above 100 is clamped, not rejected.** Never guard it client-side and never
+   infer the page size you asked for from a 200 — read `meta.page_size`.
+4. **Branch on `error.code` only.** `error.message` is informative, never contractual.
+   `error.details` is always present and is an **open map of `unknown`** — never
+   `Record<string, string[]>` (§3 is explicit that the field→messages shape is the common
+   case, not a guarantee).
+5. **Money is a decimal string.** Never parse as a float for anything sent back.
+
+## Identity — the customer issuer, not the staff one
+
+This app authenticates against `/api/v1/customers/*`. `mwi-admin` uses `/api/v1/auth/*`.
+The two issuers' tokens are **not interchangeable** — each surface rejects the other's with
+`AUTHENTICATION_FAILED`. Customer access tokens carry `token_kind: "customer"`.
+
+- Access token: 15-minute JWT, **session-bound** — the server re-validates the session on
+  every request, so logout, a block, or a password change revokes access immediately.
+- Refresh credential: an **opaque string, not a JWT**. Single-use, rotated on every
+  refresh. Held in `localStorage` per decision #5 — the backend never wired the
+  HttpOnly-cookie transport for customers and states storage "is currently the client's
+  problem" (`customers` §9). Open question #4.
+- **Reuse is fatal.** Presenting an already-rotated refresh token revokes _every session in
+  the family_. On `CUSTOMERS_REFRESH_REUSED`, clear everything and send the shopper to
+  sign-in — never retry.
+- **`AUTHENTICATION_FAILED` is undifferentiated** (`customers` §9): revoked session,
+  expired session, wrong token kind, and post-password-change staleness are
+  indistinguishable. Treat every 401 as "refresh once, then re-login".
+
+## Throttles that apply to this app
+
+Scoped throttles **replace** the project defaults (100/hour anonymous, 1000/hour
+authenticated) on their endpoints — they do not stack (`core` §5).
+
+| Scope               | Limit                | Covers                                                                           |
+| ------------------- | -------------------- | -------------------------------------------------------------------------------- |
+| `storefront_read`   | 120/min/IP           | Every `inventory/public/*` route, the media streams, and the public reviews list |
+| `storefront_search` | 60/min/IP            | `inventory/public/search/autocomplete/`                                          |
+| `customer_register` | 10/hour/**IP**       | `customers/register/`                                                            |
+| `customer_login_ip` | 20/min/IP            | `customers/login/`                                                               |
+| `customer_refresh`  | 60/min/IP            | `customers/refresh/`                                                             |
+| `customer_activity` | 120/min per customer | `customers/me/activity/`                                                         |
+
+A throttle trip is `RATE_LIMIT_EXCEEDED` (429) **with `Retry-After` in seconds**. The one
+429 in the whole project that carries no `Retry-After` is `CUSTOMERS_ACCOUNT_LOCKED` — the
+login lockout. Do not read the header for it.
+
+**Budget per page load.** The megamenu, the brand strip and the facets are three
+`storefront_read` calls before the product grid. 120/min/IP is shared across every visitor
+behind one NAT.
+
+## Media
+
+Every image URL in every JSON response is a **relative, origin-less path**; prefix the API
+origin (`lib/media.ts`). Three routes serve bytes, not the envelope:
+
+| Route                                 | Source field                              |
+| ------------------------------------- | ----------------------------------------- |
+| `/api/v1/inventory/images/<id>/file/` | `primary_image.url`, `images[].url`       |
+| `/api/v1/inventory/brands/<id>/logo/` | `brand.logo_url`                          |
+| `/api/v1/company/media/<field>/`      | `media.{logo_light,logo_dark,hero_image}` |
+
+They return raw bytes with `Cache-Control: public, max-age=86400`. **There are no
+derivatives and no resize params** (`inventory` §9) — the stream serves the uploaded
+original, up to 5 MB. Lazy-load, constrain by CSS, cache hard. Open question #12.
+
+## This app's own gap list
+
+Finished UI whose data does not exist, and constraints that shape screens rather than
+code. Full disposition table: `.todo/implementation-web.md` § Gaps. Questions back to the
+backend team: `docs/OPEN-QUESTIONS.md`. Endpoint → screen traceability:
+`docs/COVERAGE.md`.
+
+The three that change the shape of the store, not just a component:
+
+1. **No guest checkout and no anonymous cart** (`orders` §9). Cart and checkout require a
+   signed-in customer, and there is nothing to merge at login. Add-to-cart from a
+   signed-out state must route to sign-in and **return to the product with the action
+   replayed** — or offer the WhatsApp fallback, the only path open to a visitor who will
+   not register.
+2. **No payment gateway** (`orders`, by design). Checkout places the order; staff record
+   payment afterwards. The shopper sees `payment_status` and a net `amount_paid` — never
+   individual payment records. Render no gateway placeholder.
+3. **No password reset and no email verification** (`customers` §9, explicit: "The
+   forgot-password screen cannot be built against this version"). There is no outbound
+   email channel at all, and no staff-side recovery either. Do not build the screen; the
+   sign-in footer links to the store's contact details from `/company/public/profile/`.

@@ -115,7 +115,9 @@ export function ProductGallery({ product }: { product: PropProductData }) {
               disabled={!product.inStock}
               style={{ fontSize: "var(--mantine-font-size-md)" }}
               component="a"
-              href={product.inStock ? buildWhatsAppOrderUrl(product) : undefined}
+              href={
+                product.inStock ? buildWhatsAppOrderUrl(product) : undefined
+              }
               target="_blank"
               rel="noopener noreferrer"
             >

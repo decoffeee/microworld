@@ -11,7 +11,10 @@ import { ExploreProductGrid } from "@/modules/explore/components/ExploreProductG
 import { ExploreToolbar } from "@/modules/explore/components/ExploreToolbar";
 import type { ExploreFilters, SortOption } from "@/modules/explore/types";
 import { DEFAULT_FILTERS, PAGE_SIZE } from "@/modules/explore/types";
-import { useCollectionProducts, useFeaturedCollection } from "./api/collections";
+import {
+  useCollectionProducts,
+  useFeaturedCollection,
+} from "./api/collections";
 import { FeaturedBanner, FeaturedHeading } from "./components/FeaturedHeader";
 
 export function ModuleFeatured() {

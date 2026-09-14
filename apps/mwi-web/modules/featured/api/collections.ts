@@ -9,9 +9,7 @@ import { PAGE_SIZE } from "@/modules/explore/types";
 import type { FeaturedCollection } from "../types";
 import { getFeaturedCollection } from "../types";
 
-async function getCollection(
-  slug: string,
-): Promise<FeaturedCollection | null> {
+async function getCollection(slug: string): Promise<FeaturedCollection | null> {
   // Stub API — collection metadata will come from the CMS
   return getFeaturedCollection(slug) ?? null;
 }
@@ -55,7 +53,14 @@ export function useCollectionProducts(
   page: number = 1,
 ) {
   return useQuery({
-    queryKey: ["featured-collection-products", slug, search, filters, sort, page],
+    queryKey: [
+      "featured-collection-products",
+      slug,
+      search,
+      filters,
+      sort,
+      page,
+    ],
     queryFn: () => getCollectionProducts(slug, search, filters, sort, page),
     enabled: Boolean(slug),
     staleTime: 1000 * 60 * 5,
