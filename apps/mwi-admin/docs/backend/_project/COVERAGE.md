@@ -66,49 +66,49 @@ never hardcoded** (`lib/superadmin.ts`), and the control is _hidden_ from an
 
 `inventory` · `catalogue_management` · **41 endpoints**
 
-| Method   | Route                                             | Permission key                         | SA      | Screen |
-| -------- | ------------------------------------------------- | -------------------------------------- | ------- | ------ |
-| `GET`    | `/api/v1/inventory/attribute-values/`             | `inventory.attribute_value.list`       |         | —      |
-| `POST`   | `/api/v1/inventory/attribute-values/`             | `inventory.attribute_value.create`     |         | —      |
-| `DELETE` | `/api/v1/inventory/attribute-values/<pk>/`        | `inventory.attribute_value.delete`     | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/attribute-values/<pk>/`        | `inventory.attribute_value.update`     |         | —      |
-| `GET`    | `/api/v1/inventory/attributes/`                   | `inventory.attribute.list`             |         | —      |
-| `POST`   | `/api/v1/inventory/attributes/`                   | `inventory.attribute.create`           |         | —      |
-| `DELETE` | `/api/v1/inventory/attributes/<pk>/`              | `inventory.attribute.delete`           | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/attributes/<pk>/`              | `inventory.attribute.update`           |         | —      |
-| `GET`    | `/api/v1/inventory/brands/`                       | `inventory.brand.list`                 |         | —      |
-| `POST`   | `/api/v1/inventory/brands/`                       | `inventory.brand.create`               |         | —      |
-| `DELETE` | `/api/v1/inventory/brands/<pk>/`                  | `inventory.brand.delete`               | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/brands/<pk>/`                  | `inventory.brand.update`               |         | —      |
-| `GET`    | `/api/v1/inventory/categories/`                   | `inventory.category.list`              |         | —      |
-| `POST`   | `/api/v1/inventory/categories/`                   | `inventory.category.create`            |         | —      |
-| `DELETE` | `/api/v1/inventory/categories/<pk>/`              | `inventory.category.delete`            | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/categories/<pk>/`              | `inventory.category.update`            |         | —      |
-| `GET`    | `/api/v1/inventory/departments/`                  | `inventory.department.list`            |         | —      |
-| `POST`   | `/api/v1/inventory/departments/`                  | `inventory.department.create`          |         | —      |
-| `DELETE` | `/api/v1/inventory/departments/<pk>/`             | `inventory.department.delete`          | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/departments/<pk>/`             | `inventory.department.update`          |         | —      |
-| `DELETE` | `/api/v1/inventory/images/<pk>/`                  | `inventory.image.delete`               |         | —      |
-| `PATCH`  | `/api/v1/inventory/images/<pk>/`                  | `inventory.image.update`               |         | —      |
-| `GET`    | `/api/v1/inventory/product-types/`                | `inventory.product_type.list`          |         | —      |
-| `POST`   | `/api/v1/inventory/product-types/`                | `inventory.product_type.create`        |         | —      |
-| `DELETE` | `/api/v1/inventory/product-types/<pk>/`           | `inventory.product_type.delete`        | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/product-types/<pk>/`           | `inventory.product_type.update`        |         | —      |
-| `GET`    | `/api/v1/inventory/products/`                     | `inventory.product.list`               |         | —      |
-| `POST`   | `/api/v1/inventory/products/`                     | `inventory.product.create`             |         | —      |
-| `DELETE` | `/api/v1/inventory/products/<pk>/`                | `inventory.product.delete`             | **yes** | —      |
-| `GET`    | `/api/v1/inventory/products/<pk>/`                | `inventory.product.read`               |         | —      |
-| `PATCH`  | `/api/v1/inventory/products/<pk>/`                | `inventory.product.update`             |         | —      |
-| `POST`   | `/api/v1/inventory/products/<pk>/archive/`        | `inventory.product.archive`            |         | —      |
-| `PUT`    | `/api/v1/inventory/products/<pk>/attributes/`     | `inventory.product.set_attributes`     |         | —      |
-| `POST`   | `/api/v1/inventory/products/<pk>/images/`         | `inventory.image.create`               |         | —      |
-| `POST`   | `/api/v1/inventory/products/<pk>/publish/`        | `inventory.product.publish`            |         | —      |
-| `POST`   | `/api/v1/inventory/products/<pk>/related/`        | `inventory.related_product.create`     |         | —      |
-| `PUT`    | `/api/v1/inventory/products/<pk>/specifications/` | `inventory.product.set_specifications` |         | —      |
-| `POST`   | `/api/v1/inventory/products/<pk>/variants/`       | `inventory.variant.create`             |         | —      |
-| `DELETE` | `/api/v1/inventory/related/<pk>/`                 | `inventory.related_product.delete`     |         | —      |
-| `DELETE` | `/api/v1/inventory/variants/<pk>/`                | `inventory.variant.delete`             | **yes** | —      |
-| `PATCH`  | `/api/v1/inventory/variants/<pk>/`                | `inventory.variant.update`             |         | —      |
+| Method   | Route                                             | Permission key                         | SA      | Screen                                                             |
+| -------- | ------------------------------------------------- | -------------------------------------- | ------- | ------------------------------------------------------------------ |
+| `GET`    | `/api/v1/inventory/attribute-values/`             | `inventory.attribute_value.list`       |         | `/catalogue` · Product types tab · AttributeValueList              |
+| `POST`   | `/api/v1/inventory/attribute-values/`             | `inventory.attribute_value.create`     |         | `/catalogue` · Product types tab · AttributeValueList (inline)     |
+| `DELETE` | `/api/v1/inventory/attribute-values/<pk>/`        | `inventory.attribute_value.delete`     | **yes** | `/catalogue` · Product types tab — **hidden for an admin**         |
+| `PATCH`  | `/api/v1/inventory/attribute-values/<pk>/`        | `inventory.attribute_value.update`     |         | `/catalogue` · Product types tab · AttributeValueList (inline)     |
+| `GET`    | `/api/v1/inventory/attributes/`                   | `inventory.attribute.list`             |         | `/catalogue` · Product types tab · AttributePanel                  |
+| `POST`   | `/api/v1/inventory/attributes/`                   | `inventory.attribute.create`           |         | `/catalogue` · Product types tab · AttributeForm                   |
+| `DELETE` | `/api/v1/inventory/attributes/<pk>/`              | `inventory.attribute.delete`           | **yes** | `/catalogue` · Product types tab — **hidden for an admin**         |
+| `PATCH`  | `/api/v1/inventory/attributes/<pk>/`              | `inventory.attribute.update`           |         | `/catalogue` · Product types tab · AttributeForm                   |
+| `GET`    | `/api/v1/inventory/brands/`                       | `inventory.brand.list`                 |         | `/catalogue` · Brands tab                                          |
+| `POST`   | `/api/v1/inventory/brands/`                       | `inventory.brand.create`               |         | `/catalogue` · Brands tab (modal, multipart)                       |
+| `DELETE` | `/api/v1/inventory/brands/<pk>/`                  | `inventory.brand.delete`               | **yes** | `/catalogue` · Brands tab — **hidden for an admin**                |
+| `PATCH`  | `/api/v1/inventory/brands/<pk>/`                  | `inventory.brand.update`               |         | `/catalogue` · Brands tab (modal, multipart)                       |
+| `GET`    | `/api/v1/inventory/categories/`                   | `inventory.category.list`              |         | `/catalogue` · Categories tab — the flat tree, rebuilt client-side |
+| `POST`   | `/api/v1/inventory/categories/`                   | `inventory.category.create`            |         | `/catalogue` · Categories tab (modal)                              |
+| `DELETE` | `/api/v1/inventory/categories/<pk>/`              | `inventory.category.delete`            | **yes** | `/catalogue` · Categories tab — **hidden for an admin**            |
+| `PATCH`  | `/api/v1/inventory/categories/<pk>/`              | `inventory.category.update`            |         | `/catalogue` · Categories tab (modal) **and** the drag-to-reorder  |
+| `GET`    | `/api/v1/inventory/departments/`                  | `inventory.department.list`            |         | `/catalogue` · Departments tab                                     |
+| `POST`   | `/api/v1/inventory/departments/`                  | `inventory.department.create`          |         | `/catalogue` · Departments tab (modal)                             |
+| `DELETE` | `/api/v1/inventory/departments/<pk>/`             | `inventory.department.delete`          | **yes** | `/catalogue` · Departments tab — **hidden for an admin**           |
+| `PATCH`  | `/api/v1/inventory/departments/<pk>/`             | `inventory.department.update`          |         | `/catalogue` · Departments tab (modal)                             |
+| `DELETE` | `/api/v1/inventory/images/<pk>/`                  | `inventory.image.delete`               |         | —                                                                  |
+| `PATCH`  | `/api/v1/inventory/images/<pk>/`                  | `inventory.image.update`               |         | —                                                                  |
+| `GET`    | `/api/v1/inventory/product-types/`                | `inventory.product_type.list`          |         | `/catalogue` · Product types tab (master)                          |
+| `POST`   | `/api/v1/inventory/product-types/`                | `inventory.product_type.create`        |         | `/catalogue` · Product types tab (modal)                           |
+| `DELETE` | `/api/v1/inventory/product-types/<pk>/`           | `inventory.product_type.delete`        | **yes** | `/catalogue` · Product types tab — **hidden for an admin**         |
+| `PATCH`  | `/api/v1/inventory/product-types/<pk>/`           | `inventory.product_type.update`        |         | `/catalogue` · Product types tab (modal)                           |
+| `GET`    | `/api/v1/inventory/products/`                     | `inventory.product.list`               |         | —                                                                  |
+| `POST`   | `/api/v1/inventory/products/`                     | `inventory.product.create`             |         | —                                                                  |
+| `DELETE` | `/api/v1/inventory/products/<pk>/`                | `inventory.product.delete`             | **yes** | —                                                                  |
+| `GET`    | `/api/v1/inventory/products/<pk>/`                | `inventory.product.read`               |         | —                                                                  |
+| `PATCH`  | `/api/v1/inventory/products/<pk>/`                | `inventory.product.update`             |         | —                                                                  |
+| `POST`   | `/api/v1/inventory/products/<pk>/archive/`        | `inventory.product.archive`            |         | —                                                                  |
+| `PUT`    | `/api/v1/inventory/products/<pk>/attributes/`     | `inventory.product.set_attributes`     |         | —                                                                  |
+| `POST`   | `/api/v1/inventory/products/<pk>/images/`         | `inventory.image.create`               |         | —                                                                  |
+| `POST`   | `/api/v1/inventory/products/<pk>/publish/`        | `inventory.product.publish`            |         | —                                                                  |
+| `POST`   | `/api/v1/inventory/products/<pk>/related/`        | `inventory.related_product.create`     |         | —                                                                  |
+| `PUT`    | `/api/v1/inventory/products/<pk>/specifications/` | `inventory.product.set_specifications` |         | —                                                                  |
+| `POST`   | `/api/v1/inventory/products/<pk>/variants/`       | `inventory.variant.create`             |         | —                                                                  |
+| `DELETE` | `/api/v1/inventory/related/<pk>/`                 | `inventory.related_product.delete`     |         | —                                                                  |
+| `DELETE` | `/api/v1/inventory/variants/<pk>/`                | `inventory.variant.delete`             | **yes** | —                                                                  |
+| `PATCH`  | `/api/v1/inventory/variants/<pk>/`                | `inventory.variant.update`             |         | —                                                                  |
 
 ## Phase 4 — `modules/catalogue/stock`
 
@@ -209,11 +209,11 @@ Rendered as an `<img src>`, not fetched by a query. Two notes that decide how:
   makes editor preview work — so the bearer token goes on image requests inside
   the product editor.
 
-| Method | Route                                 | Permission key          | Screen |
-| ------ | ------------------------------------- | ----------------------- | ------ |
-| `GET`  | `/api/v1/company/media/<field>/`      | `company.profile.media` | —      |
-| `GET`  | `/api/v1/inventory/brands/<pk>/logo/` | `inventory.brand.logo`  | —      |
-| `GET`  | `/api/v1/inventory/images/<pk>/file/` | `inventory.image.file`  | —      |
+| Method | Route                                 | Permission key          | Screen                                                             |
+| ------ | ------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| `GET`  | `/api/v1/company/media/<field>/`      | `company.profile.media` | —                                                                  |
+| `GET`  | `/api/v1/inventory/brands/<pk>/logo/` | `inventory.brand.logo`  | `/catalogue` · Brands tab — rendered as `<img src>`, never fetched |
+| `GET`  | `/api/v1/inventory/images/<pk>/file/` | `inventory.image.file`  | —                                                                  |
 
 ## Tally
 

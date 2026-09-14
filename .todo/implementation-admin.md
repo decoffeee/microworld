@@ -352,24 +352,62 @@ single-record GET (the list _is_ the read surface, `inventory` §9), all are **u
 
 ### Module `modules/catalogue/taxonomy` (MultiPageModule, `/catalogue`)
 
-- [ ] `taxonomy.types.ts` — `Department`, `Category`, `Brand`, `ProductType`, `Attribute`, `AttributeValue`
-- [ ] `taxonomy.api.ts` + `.fixtures.ts` — `createResourceApi` × 6
-- [ ] `taxonomy.keys.ts` — `createQueryKeys` × 6. **Array form only**; never `"departments.list"`.
-- [ ] **Departments** tab — `ModalTableShell`. Fields: `name`, `slug`, `description`, `display_order`, `is_active`. **Slug is client-supplied, never auto-generated** (§3).
-- [ ] **Category tree** tab — the one screen that is not a flat table. `GET /categories/` returns the **full tree, flat**; rebuild from `parent`. Max depth 3. A category's `department` must match its parent's. Only leaves bound to a `product_type` can hold products.
+- [x] `taxonomy.types.ts` — `Department`, `Category`, `Brand`, `ProductType`, `Attribute`, `AttributeValue`
+- [x] `taxonomy.api.ts` + `.fixtures.ts` — `createResourceApi` × 6
+- [x] `taxonomy.keys.ts` — `createQueryKeys` × 6. **Array form only**; never `"departments.list"`.
+- [x] **Departments** tab — `ModalTableShell`. Fields: `name`, `slug`, `description`, `display_order`, `is_active`. **Slug is client-supplied, never auto-generated** (§3).
+- [x] **Category tree** tab — the one screen that is not a flat table. `GET /categories/` returns the **full tree, flat**; rebuild from `parent`. Max depth 3. A category's `department` must match its parent's. Only leaves bound to a `product_type` can hold products.
   - Tree affordances: expand/collapse, drag-to-reorder writing `display_order`, inactive nodes dimmed
   - Visual distinction between **structural** parents (`product_type: null`) and **leaves** — this is the single most consequential thing on the screen, because a structural category silently cannot hold products
   - Failure `INVENTORY_CATEGORY_TREE_INVALID` → inline error on the tree form (wrong department / depth > 3 / cycle)
-- [ ] **Brands** tab — `name`, `slug`, `logo` (upload), `description`, `is_active`. Logo renders from `/inventory/brands/<id>/logo/`, **not** from the `logo` storage path in the JSON.
-- [ ] **Product types** tab — `name`, `description`. Parent of the attribute set.
-- [ ] **Attributes** tab — filtered by `?product_type=<uuid>`. Fields: `name`, `code`, `value_type` (`text|integer|decimal|boolean`), `unit`, `is_filterable`, `is_variant_axis`, `display_order`.
+- [x] **Brands** tab — `name`, `slug`, `logo` (upload), `description`, `is_active`. Logo renders from `/inventory/brands/<id>/logo/`, **not** from the `logo` storage path in the JSON.
+- [x] **Product types** tab — `name`, `description`. Parent of the attribute set.
+- [x] **Attributes** tab — filtered by `?product_type=<uuid>`. Fields: `name`, `code`, `value_type` (`text|integer|decimal|boolean`), `unit`, `is_filterable`, `is_variant_axis`, `display_order`.
   - `is_variant_axis` vs `is_filterable` is the decision that shapes the storefront. The form must explain: **axis** → the variant picker; **filterable** → a storefront facet. Getting it wrong is only discoverable on the storefront.
-- [ ] **Attribute values** tab — filtered by `?attribute=<uuid>`. `value_text`, `display_order`. `value_number` is **server-derived and read-only** — never send it.
+- [x] **Attribute values** tab — filtered by `?attribute=<uuid>`. `value_text`, `display_order`. `value_number` is **server-derived and read-only** — never send it.
   - Failure `INVENTORY_ATTRIBUTE_VALUE_INVALID` → inline: the text does not parse as the attribute's type
-- [ ] **All six deletes are superadmin-only.** Hide the control for an `admin` via `useRequiresSuperadmin`, do not merely let it 403.
-- [ ] Delete conflicts return **409** with `*_IN_USE` — render as a blocking dialog naming what still references it, not a toast
-- [ ] `ModuleErrorBoundary` with `resetKeys`
-- [ ] Verify + commit: `[mwi-admin/catalogue] add: taxonomy tree, brands, product types and attributes`
+- [x] **All six deletes are superadmin-only.** Hide the control for an `admin` via `useRequiresSuperadmin`, do not merely let it 403.
+- [x] Delete conflicts return **409** with `*_IN_USE` — render as a blocking dialog naming what still references it, not a toast
+- [x] `ModuleErrorBoundary` with `resetKeys`
+- [x] Verify + commit: `[mwi-admin/catalogue] add: taxonomy tree, brands, product types and attributes`
+
+### Phase 3 notes
+
+**Four tabs, not six** — the confirmed design. `attributes/` and
+`attribute-values/` live inside the Product types tab as a master-detail, because
+the axis-versus-facet decision is made relative to a type's _other_ attributes
+and two flat tabs behind two selectors make it one row at a time.
+
+**Module type corrected to `[CUSTOM]`**, not ContainedModule: two of the four
+tabs are not tables, so no single shell fits. The flat two use `ModalTableShell`
+inside the tab host.
+
+**Only three of the six resources have mutation hooks.** Departments, brands and
+product types are written by their shells — writing hooks for them would rebuild
+`ModalTableShell`. What has hooks is what no shell covers.
+
+**Deletes are hidden by omitting `onDeleteApi`**, which is what removes the
+button; `useCanUse` decides. And `ModalTableShell` does **not** consult
+`getErrorMessage` on delete, so the two flat tabs wrap their delete, raise the
+`*_IN_USE` dialogue, and rethrow.
+
+**A reorder sends two fields only.** `reorderCategory` writes `parent` and
+`display_order` — sending the form shape would carry a stale `product_type` from
+a row nobody opened and silently change a category's type. It is silent on
+success (the tree already moved) and loud on failure.
+
+**Depth and cycles are prevented, not refused.** A node at depth 3 has no "add
+inside" action, and the parent picker omits the category, its descendants, the
+ceiling and anything in another department — three of the four causes
+`INVENTORY_CATEGORY_TREE_INVALID` covers.
+
+**Two Mantine 9 API differences found:** `Collapse` takes `expanded`, not `in`;
+`Grid` takes `gap`, not `gutter`. Both differ from v7, which is what CLAUDE.md's
+"check Mantine 9 docs for prop names" is about.
+
+**No new dependency.** The tree's drag-and-drop is native HTML5 — the gesture is
+one-dimensional and the two drop intents come from the pointer's position within
+a row, which is forty lines rather than a library.
 
 ---
 

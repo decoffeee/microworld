@@ -1,6 +1,10 @@
 import { createElement } from "react";
 import type { AdminShellNavSection } from "@peppermint/admin";
-import { GaugeIcon, LockKeyIcon } from "@peppermint/ui/icons";
+import {
+  GaugeIcon,
+  LockKeyIcon,
+  TreeStructureIcon,
+} from "@peppermint/ui/icons";
 
 /** One size for every nav icon, so no row's glyph reads heavier than another's. */
 const ICON_SIZE = 16;
@@ -49,6 +53,20 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         label: "Overview",
         href: "/",
         icon: createElement(GaugeIcon, { size: ICON_SIZE }),
+        matchExact: true,
+      },
+    ],
+  },
+  {
+    key: "catalogue",
+    label: "Catalogue",
+    items: [
+      {
+        key: "structure",
+        // "Structure", not "Taxonomy". Nobody behind a counter says taxonomy.
+        label: "Structure",
+        href: "/catalogue",
+        icon: createElement(TreeStructureIcon, { size: ICON_SIZE }),
         matchExact: true,
       },
     ],
