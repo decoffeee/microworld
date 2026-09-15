@@ -20,12 +20,16 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
+/* No border. The tile already separates from the ground tonally — `--bit-paper` is
+   white against an `ink-0` page in light, `dark-7` against `dark-8` in dark — so a
+   hairline round it drew a box the fill had already drawn. The strip is a reference
+   line, not a set of objects to outline (DESIGN.md 1.1); five outlined boxes in a
+   row read as five things competing rather than as one line of figures. */
 .tile {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   padding: var(--mantine-spacing-md);
-  border: 1px solid var(--bit-hair);
   border-radius: var(--mantine-radius-lg);
   background: var(--bit-paper);
   min-width: 0;
