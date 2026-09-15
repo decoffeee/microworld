@@ -3,9 +3,10 @@ export interface CommandPaletteProps {
    * Nothing.
    *
    * The palette reads its own query state and navigates on its own. It is
-   * mounted once by `LayoutAdmin` and opened from anywhere by
-   * `spotlight.open()` or the keyboard shortcut — a parent has nothing useful
-   * to pass it.
+   * mounted once by `LayoutAdmin`, which also wires the shell's `search`
+   * button to `spotlight.open()` — the button being the only *discoverable*
+   * way in, since `Spotlight` registers Cmd/Ctrl-K itself and a shortcut
+   * nobody was told about opens nothing. A parent has nothing useful to pass.
    */
   _?: never;
 }

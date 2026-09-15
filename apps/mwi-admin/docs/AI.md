@@ -37,14 +37,20 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 
 ### What exists today
 
-**Phases 0–8.** The scaffold, the contract intake, identity, the catalogue's
+**Phases 0–9.** The scaffold, the contract intake, identity, the catalogue's
 structure, products and stock, the order queue, customer oversight and review
 moderation, the four governance surfaces — the company profile, staff accounts,
-the audit log and the policy registry — and the landing dashboard.
+the audit log and the policy registry — the landing dashboard, and the chrome:
+an authority-aware rail and a command palette over products, orders and
+customers.
 
 **Every one of the 94 endpoints this app owns now has a screen behind it.**
-`docs/backend/_project/COVERAGE.md` has no unmapped rows left. The dashboard is built. What remains is
-the chrome (Phase 9) and the live cutover (Phase 10).
+`docs/backend/_project/COVERAGE.md` has no unmapped rows left. The dashboard and the chrome are built. **What remains is only the live
+cutover (Phase 10)**, and it is blocked on its stated precondition: a reachable
+backend and a bootstrapped superadmin. Until then every module is
+fixtures-first — `<name>.api.ts` carries the real signatures and the real
+`api.*` call in each docblock, `<name>.fixtures.ts` stands in for the server,
+and nothing above the seam knows the difference.
 
 Identity is built against the real `authenticate` contract: `device_id`, the
 in-place MFA step, both forced gates, boot-time session restore, and

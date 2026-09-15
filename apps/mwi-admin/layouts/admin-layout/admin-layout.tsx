@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AdminShell } from "@peppermint/admin";
+import { spotlight } from "@peppermint/ui";
 import { Box, Text } from "@peppermint/ui";
 import { SignOutIcon } from "@peppermint/ui/icons";
 
@@ -43,11 +44,15 @@ const BRAND_MARK_SIZE = 18;
  * The brand goes in `brand`, so it sits at the top of the navbar level with the
  * header; the header itself carries the trail.
  *
- * No `search` config yet. Phase 9 wires the command palette over products,
- * orders and customers — each of which has a `?q=` on its own list, which is
- * what a palette here would actually be calling. Until then the control is
- * omitted rather than rendered inert: a search box that searches nothing
- * promises a finder that does not exist.
+ * `search` opens the command palette — a **button**, not an input, which is
+ * the shell's own distinction: search here means "open the finder", and a box
+ * you can type into that then hands off to a palette is two interactions
+ * pretending to be one.
+ *
+ * **The button is not decoration; it is the only discoverable way in.**
+ * `Spotlight` registers Cmd/Ctrl-K itself, and a palette reachable only by a
+ * shortcut is reachable only by someone who was told the shortcut. The
+ * `shortcut` hint on the button is how they get told.
  *
  * ## The gate
  *
@@ -192,6 +197,11 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
       navigation={navigation}
       pathname={pathname}
       persistKey="mwi-admin"
+      search={{
+        placeholder: "Find anything",
+        shortcut: "⌘K",
+        onTrigger: spotlight.open,
+      }}
       // The app's paper, in place of the shell's own neutral. It goes on the
       // shell's root so it runs unbroken behind the rail and the page — see
       // `config/theme/surface.ts` for how the two schemes share it.

@@ -929,6 +929,61 @@ rule), and none of the 18 `useEffect`s in the app fetches anything.
 the layout, the palette's result list and the dashboard's chart are verified by
 type, lint and build only.
 
+## Review checkpoint 3 — phases 8–9 · **done**
+
+Codex and an `adversarial-reviewer` over `bad6c8c~1..HEAD`. **Both found the
+same worst bug independently**, which is the strongest signal either has given.
+
+- [x] **The dashboard chart drew every Nepali evening on the wrong day.**
+      `bucketByDay` keyed its buckets with `placed_at.slice(0, 10)` — a UTC
+      date. The UTC/NPT boundary is **18:15Z**, so everything from quarter past
+      midnight Nepal time onward, and a shop's whole evening's takings, landed
+      in the previous column. The peak-is-today label rode on the same wrong
+      framing. The fix already existed: `audit` needed exactly this for its NPT
+      calendar-day filters and got it right, so that conversion moved to
+      `lib/bs.ts` as `nepalDay` and `audit` aliases it. Verified at the
+      boundary — 18:14Z and 18:16Z fall on different Nepal days.
+- [x] **The palette had no discoverable way in.** `Spotlight` registers
+      Cmd/Ctrl-K itself, and that was the only trigger — so the palette was
+      reachable only by someone who had been told the shortcut out of band, and
+      not at all on a trackpad. `AdminShell` has a `search` prop built for
+      exactly this (a **button**, not an input, by its own reasoning) and it was
+      never wired. Now wired, with the shortcut hint on it, which is how the
+      operator gets told.
+- [x] **The chart's accessible label still announced "split by polarity".** The
+      rename reached the type, the CSS classes, the swatches and the readings
+      and stopped at the `aria-label`. It now carries the three real totals and
+      the busiest day.
+- [x] **The legend could not wrap** — `inline-flex` with no wrap inside
+      `SectionHeading`'s `nowrap` group, so at ~400px it overflowed the card or
+      pushed the heading off-screen.
+- [x] **The palette claimed a loading affordance it did not have.** Three
+      searches land at three different moments, so a partial result list read
+      as the whole answer. The spinner is in the input now.
+- [x] **Two docblocks contradicted the commit that changed them.**
+      `admin-layout.tsx` still said "No `search` config yet… Phase 9 wires the
+      command palette" two lines above the palette it had just mounted, and the
+      app `docs/AI.md` still said the chrome remained. Both corrected.
+- [x] **One documentation error, not a code one.** `CountTile` checks `isError`
+      before `isPending`, so a three-part sum with one part failed and one in
+      flight says "could not count" rather than showing a skeleton. The AI map
+      described it the other way round. The precedence is right — the sum can
+      already never come out correct — so the docs were corrected to the code.
+
+**One finding declined.** The chart has no keyboard-reachable per-day data
+table, reported as required by the design system. Nothing in
+`design-system.md` or `DESIGN.md` asks for one; the chart carries a
+figure-bearing summary label plus four readings rendered as text, and the
+per-day rows are one click away on `/orders`. A second copy of that table
+inside a dashboard tile is the wall of data `DESIGN.md` 5C exists to prevent.
+Recorded in the chart's own docblock so it reads as a decision, not an
+omission.
+
+Across the three checkpoints, **seven of the findings were false claims in our
+own docblocks** rather than broken code.
+
+---
+
 ## Phase 10 — Live cutover
 
 Runs when the backend is reachable and a superadmin has been bootstrapped.
