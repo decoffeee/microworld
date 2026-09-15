@@ -73,7 +73,7 @@ export function authErrorDetails(error: unknown): ApiErrorDetails | undefined {
 /**
  * Builds a rejection in the envelope's own shape.
  *
- * Used by `auth.fixtures.ts` so the fixture server fails the way the real one
+ * Was used by `auth.fixtures.ts` so the fixture server failed the way the real one
  * does — same code, same `details`. It is exported from the module rather than
  * living in the fixture file because it is the *envelope's* shape, not the
  * fixture's, and it outlives Phase 10.

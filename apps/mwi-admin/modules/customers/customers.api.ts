@@ -1,7 +1,8 @@
-import { isPageOutOfRange, listParams } from "@/lib/pagination";
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
+import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
 
 import { customersErrorCode } from "./customers.constants";
-import * as fixtures from "./customers.fixtures";
 import type {
   ActivityEventAdmin,
   BlockInput,
@@ -12,11 +13,10 @@ import type {
 } from "./customers.types";
 
 /**
- * The customers module's API layer — and its integration seam.
+ * The customers module's API layer.
  *
- * Real signatures, stubbed bodies, same shape as `orders.api.ts` and
- * `stock.api.ts`. **Delete `customers.fixtures.ts` in the same commit that
- * swaps these bodies** (Phase 10).
+ * Real signatures over real requests, the same shape as `orders.api.ts` and
+ * `stock.api.ts`.
  *
  * ## Two out-of-range 404s are translated here, not at the call site
  *
@@ -41,13 +41,6 @@ function statusOf(error: unknown): number | undefined {
  * `GET /customers/admin/` — paginated. §7: newest? is unspecified, so this
  * is treated as **server order** and no column here is ever `sortable`.
  *
- * ```ts
- * const response = (await api.get<CustomerAdminList[]>("/customers/admin/", {
- *   params: toQuery(listParams({ page, pageSize, filters })),
- * })) as ApiResponse<CustomerAdminList[]>;
- * return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
- * ```
- *
  * `filters.status` must be exactly `"active"` or `"blocked"`, or omitted —
  * §7/§9: any other value **fails open into "all"**, which is why
  * `CustomerAccessFilter` has no third option and nothing upstream can widen
@@ -60,7 +53,10 @@ export async function listCustomers(
 ): Promise<{ rows: CustomerAdminRow[]; total: number }> {
   try {
     const params = listParams({ page, pageSize, filters: { ...filters } });
-    return await fixtures.listCustomers(params);
+    const response = (await api.get<CustomerAdminRow[]>("/customers/admin/", {
+      params: toQuery(params),
+    })) as ApiResponse<CustomerAdminRow[]>;
+    return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
   } catch (error) {
     if (isPageOutOfRange(statusOf(error), page)) return { rows: [], total: 0 };
     throw error;
@@ -69,30 +65,18 @@ export async function listCustomers(
 
 /**
  * `GET /customers/admin/<id>/`
- *
- * ```ts
- * const { data } = await api.get<CustomerAdminDetail>(
- *   `/customers/admin/${id}/`,
- * );
- * return data;
- * ```
  */
 export async function getCustomer(id: string): Promise<CustomerAdminDetail> {
-  return fixtures.getCustomer(id);
+  const { data } = await api.get<CustomerAdminDetail>(
+    `/customers/admin/${id}/`,
+  );
+  return data;
 }
 
 /**
  * `POST /customers/admin/<id>/block/` → **the full refreshed
  * `CustomerAdminDetail`** — re-render from the response, no follow-up GET
  * (§7). `reason` is **required**, ≤ 255.
- *
- * ```ts
- * const { data } = await api.post<CustomerAdminDetail>(
- *   `/customers/admin/${id}/block/`,
- *   input,
- * );
- * return data;
- * ```
  *
  * §7's side effects, stated on screen before the press
  * (`customers.constants.ts`'s `BLOCK_CONSEQUENCE`): every live session is
@@ -104,21 +88,17 @@ export async function blockCustomer(
   id: string,
   input: BlockInput,
 ): Promise<CustomerAdminDetail> {
-  return fixtures.blockCustomer(id, input);
+  const { data } = await api.post<CustomerAdminDetail>(
+    `/customers/admin/${id}/block/`,
+    input,
+  );
+  return data;
 }
 
 /**
  * `POST /customers/admin/<id>/restore/` → **the full refreshed
  * `CustomerAdminDetail`** (§7). `reason` is **optional** here — unlike
  * block, restore is not symmetrical.
- *
- * ```ts
- * const { data } = await api.post<CustomerAdminDetail>(
- *   `/customers/admin/${id}/restore/`,
- *   input,
- * );
- * return data;
- * ```
  *
  * §7's side effects (`RESTORE_CONSEQUENCE`): clears the block reason *and*
  * any login-lockout state, but does **not** resurrect sessions — the
@@ -129,20 +109,16 @@ export async function restoreCustomer(
   id: string,
   input: RestoreInput,
 ): Promise<CustomerAdminDetail> {
-  return fixtures.restoreCustomer(id, input);
+  const { data } = await api.post<CustomerAdminDetail>(
+    `/customers/admin/${id}/restore/`,
+    input,
+  );
+  return data;
 }
 
 /**
  * `GET /customers/admin/<id>/activity/` — paginated, **newest first**, no
  * filters (§7).
- *
- * ```ts
- * const response = (await api.get<ActivityEventAdmin[]>(
- *   `/customers/admin/${id}/activity/`,
- *   { params: toQuery(listParams({ page, pageSize })) },
- * )) as ApiResponse<ActivityEventAdmin[]>;
- * return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
- * ```
  */
 export async function listActivity(
   id: string,
@@ -151,7 +127,11 @@ export async function listActivity(
 ): Promise<{ rows: ActivityEventAdmin[]; total: number }> {
   try {
     const params = listParams({ page, pageSize });
-    return await fixtures.listActivity(id, params);
+    const response = (await api.get<ActivityEventAdmin[]>(
+      `/customers/admin/${id}/activity/`,
+      { params: toQuery(params) },
+    )) as ApiResponse<ActivityEventAdmin[]>;
+    return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
   } catch (error) {
     if (isPageOutOfRange(statusOf(error), page)) return { rows: [], total: 0 };
     throw error;

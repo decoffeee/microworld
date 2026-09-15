@@ -61,7 +61,6 @@ guess.
 | `taxonomy.constants.ts`             | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `TAXONOMY_ERROR`, `IN_USE_BLOCKERS`                                       |
 | `taxonomy.keys.ts`                  | `createQueryKeys` × 6 — **array form only**                                                                                                              |
 | `taxonomy.api.ts`                   | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
-| `taxonomy.fixtures.ts`              | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                                                      |
 | `taxonomy.hooks.ts`                 | Queries for all six; mutations for **only** the three the shells do not own                                                                              |
 | `taxonomy.utils.ts`                 | `buildCategoryTree`, `flattenTree`, `slugify`, `isLeaf`, `depthUnder`, `MAX_CATEGORY_DEPTH`                                                              |
 | `components/category-tree/`         | The tree, its drag-and-drop, and its only CSS module                                                                                                     |

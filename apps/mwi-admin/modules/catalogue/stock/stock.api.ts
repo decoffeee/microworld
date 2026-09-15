@@ -1,4 +1,6 @@
-import { isPageOutOfRange } from "@/lib/pagination";
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
+import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
 
 import { stockErrorStatus } from "./stock.constants";
 import * as fixtures from "./stock.fixtures";
@@ -12,9 +14,9 @@ import type {
 /**
  * The stock module's API layer — and its integration seam.
  *
- * Real signatures, stubbed bodies, same shape as `taxonomy.api.ts` and
- * `products.api.ts`. Delete `stock.fixtures.ts` in the same commit that
- * swaps these bodies (Phase 10).
+ * Real signatures, real calls against `@/lib/api`, same shape as
+ * `taxonomy.api.ts` and `products.api.ts`. `stock.fixtures.ts` survived the
+ * cutover for one reason only — the next section.
  *
  * ## `getVariantSummary` has no real endpoint behind it
  *
@@ -27,10 +29,13 @@ import type {
  * moment a movement brings stock back above threshold, which is exactly the
  * case a shared link is most likely to be opened for. This function is that
  * gap made explicit rather than hidden behind a plausible-looking call — see
- * `docs/AI.md`, risk 1. At the Phase 10 cutover this needs either a real
- * endpoint or a different data path; it cannot be "whatever
- * `listLowStockVariants` already fetched", because that set does not
- * contain the variant most of the time this route is opened.
+ * `docs/AI.md`, risk 1. It needs either a real endpoint or a different data
+ * path; it cannot be "whatever `listLowStockVariants` already fetched",
+ * because that set does not contain the variant most of the time this route
+ * is opened. **The cutover left it fixture-backed** — open question 43 is
+ * still open, and inventing a plausible path here would have hidden that.
+ * It is the one call in this file that does not reach the network, and
+ * `stock.fixtures.ts` is kept on disk for it alone.
  *
  * ## The out-of-range page, translated here and only here
  *
@@ -45,21 +50,18 @@ import type {
 /**
  * `GET /inventory/variants/low-stock/` — paginated, **lowest stock first**,
  * server-ordered with no param. Active variants of published products only.
- *
- * ```ts
- * const { data, meta } = await api.get<VariantAdmin[]>(
- *   "/inventory/variants/low-stock/",
- *   { params: listParams({ page, pageSize }) },
- * );
- * return { rows: data, total: meta.count };
- * ```
  */
 export async function listLowStockVariants(input: {
   page?: number;
   pageSize?: number;
 }): Promise<{ rows: LowStockVariant[]; total: number }> {
   try {
-    return await fixtures.listLowStockVariants(input);
+    const response = (await api.get<LowStockVariant[]>(
+      "/inventory/variants/low-stock/",
+      { params: toQuery(listParams(input)) },
+    )) as ApiResponse<LowStockVariant[]>;
+    const rows = response.data ?? [];
+    return { rows, total: response.meta?.count ?? rows.length };
   } catch (error) {
     if (isPageOutOfRange(stockErrorStatus(error), input.page)) {
       return { rows: [], total: 0 };
@@ -82,21 +84,18 @@ export async function getVariantSummary(
 /**
  * `GET /inventory/variants/<id>/stock-movements/` — paginated, **newest
  * first**. No filters, no ordering param (`inventory` §8).
- *
- * ```ts
- * const { data, meta } = await api.get<StockMovement[]>(
- *   `/inventory/variants/${variantId}/stock-movements/`,
- *   { params: listParams({ page, pageSize }) },
- * );
- * return { rows: data, total: meta.count };
- * ```
  */
 export async function listStockMovements(
   variantId: string,
   input: { page?: number; pageSize?: number },
 ): Promise<{ rows: StockMovement[]; total: number }> {
   try {
-    return await fixtures.listStockMovements(variantId, input);
+    const response = (await api.get<StockMovement[]>(
+      `/inventory/variants/${variantId}/stock-movements/`,
+      { params: toQuery(listParams(input)) },
+    )) as ApiResponse<StockMovement[]>;
+    const rows = response.data ?? [];
+    return { rows, total: response.meta?.count ?? rows.length };
   } catch (error) {
     if (isPageOutOfRange(stockErrorStatus(error), input.page)) {
       return { rows: [], total: 0 };
@@ -113,28 +112,19 @@ export async function listStockMovements(
  * `reasonTakesDirection`). This layer is the one place `signedQuantity`
  * runs, so a bare `quantity` is always what the form's four fields actually
  * mean.
- *
- * ```ts
- * const { data } = await api.post<StockMovement>(
- *   `/inventory/variants/${variantId}/stock-movements/`,
- *   {
- *     quantity: signedQuantity(values),
- *     reason: values.reason,
- *     reference: values.reference,
- *     note: values.note,
- *   },
- * );
- * return data;
- * ```
  */
 export async function createStockMovement(
   variantId: string,
   values: StockMovementFormValues,
 ): Promise<StockMovement> {
-  return fixtures.createStockMovement(variantId, {
-    quantity: signedQuantity(values),
-    reason: values.reason,
-    reference: values.reference,
-    note: values.note,
-  });
+  const { data } = await api.post<StockMovement>(
+    `/inventory/variants/${variantId}/stock-movements/`,
+    {
+      quantity: signedQuantity(values),
+      reason: values.reason,
+      reference: values.reference,
+      note: values.note,
+    },
+  );
+  return data;
 }

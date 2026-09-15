@@ -3,10 +3,8 @@
 import { useState } from "react";
 
 import { FormWrapper, ModuleErrorBoundary } from "@peppermint/admin";
-import { Code, Stack, Text } from "@peppermint/ui";
 
 import { APP_GREETING, SIGN_IN_HEADING } from "../../auth.constants";
-import { DEMO_OTP, DEMO_PASSWORD, DEMO_USERNAME } from "../../auth.fixtures";
 import { isMfaRequired, signInRefusalFor, useSignIn } from "../../auth.hooks";
 import { signInSchema } from "../../auth.schema";
 import {
@@ -66,11 +64,14 @@ const EMPTY: SignInValues = { username: "", password: "", otpCode: "" };
  *
  * ## The footer
  *
- * Two notes, in risk order: what signing in commits you to, then the demo
- * credentials. Sign-in is fixture-backed until Phase 10, so the door has known
- * keys and the footer posts them. **Delete only the credential block** in the
- * same commit that deletes `auth.fixtures.ts` — a posted credential outliving
- * the fixture is the failure worth guarding against. The legal note stays.
+ * One note: what signing in commits you to.
+ *
+ * It used to carry the demo credentials too, because the door had known keys
+ * while sign-in was fixture-backed. **The Phase 10 cutover deleted that block
+ * in the same commit that deleted `auth.fixtures.ts`** — a posted credential
+ * outliving the fixture that made it work is the failure that guard existed
+ * for, and the accounts it named do not exist on the real backend. Do not
+ * reintroduce it: a real console does not print passwords on its door.
  *
  * ### Output contract
  *
@@ -96,19 +97,7 @@ export function ModuleSignIn() {
   return (
     <ModuleErrorBoundary moduleName="Sign in">
       <AuthFrame
-        footer={
-          <Stack gap="xs">
-            <LegalNote />
-
-            <Text inherit>
-              No backend yet — sign in with <Code>{DEMO_USERNAME}</Code> /{" "}
-              <Code>{DEMO_PASSWORD}</Code>. Try <Code>newbie</Code> for the
-              forced password change, <Code>owner</Code> for two-factor (code{" "}
-              <Code>{DEMO_OTP}</Code>), or <Code>crowded</Code> for the device
-              limit.
-            </Text>
-          </Stack>
-        }
+        footer={<LegalNote />}
         // Two lines: the greeting, then a sentence the shell completes with the
         // product name inline — "Welcome back." / "Sign in to Microworld".
         // Passing a lead is what moves the name off its own line.
