@@ -22,6 +22,13 @@ import type { CountTileProps } from "./count-tile.types";
  * its **own** retry — the other three tiles keep their numbers — and only a
  * real count renders as a number.
  *
+ * **Failure is checked before pending, deliberately.** A tile whose figure is
+ * three summed counts can have one part failed and another still in flight; at
+ * that moment the sum can never come out right, so saying "could not count"
+ * immediately is more useful than a skeleton that resolves into an error a
+ * second later. The retry is what the operator wants in their hand, and
+ * delaying it buys nothing.
+ *
  * ## The figure is the link, when there is one
  *
  * `DESIGN.md` §1.9 keeps state and action apart, and a tile is state. The

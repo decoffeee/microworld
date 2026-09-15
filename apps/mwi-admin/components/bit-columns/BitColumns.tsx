@@ -29,7 +29,7 @@ const MAX_CELLS = Math.floor((HEIGHT - 2 - GAP * 2) / (CELL + GAP));
  *
  * Height is a count, so the reader can literally count it — and two things
  * keep that claim true. The cells for a day are allocated from the day's
- * total first and then shared out among the three polarities by largest
+ * total first and then shared out among the three bands by largest
  * remainder, so a column is never a cell short or a cell over from three
  * roundings that disagree. And the scale is chosen so the tallest day fits:
  * twelve items a cell on a normal month, coarser when a day would run past the
@@ -43,7 +43,7 @@ export function BitColumns({ days }: BitColumnsProps) {
   if (days.length === 0) {
     return (
       <Stack component="section" gap="sm">
-        <SectionHeading title="Daily volume" />
+        <SectionHeading title="Orders per day" />
         <Caption>No days in the window yet.</Caption>
       </Stack>
     );
@@ -58,6 +58,9 @@ export function BitColumns({ days }: BitColumnsProps) {
   );
   const step = CELL + GAP;
   const readings = summarise(days, totals, peak);
+  const totalDelivered = days.reduce((sum, d) => sum + d.delivered, 0);
+  const totalOpen = days.reduce((sum, d) => sum + d.open, 0);
+  const totalFellThrough = days.reduce((sum, d) => sum + d.fellThrough, 0);
 
   return (
     <Stack component="section" gap="sm">
@@ -67,17 +70,28 @@ export function BitColumns({ days }: BitColumnsProps) {
             <Swatch className={classes.fellThrough} label="Fell through" />
             <Swatch className={classes.open} label="Open" />
             <Swatch className={classes.delivered} label="Delivered" />
-            <span>· one cell = {perCell} items</span>
+            <span>· one cell = {perCell} orders</span>
           </span>
         }
         // The window is whatever the data covers. A story four days old under a
         // heading that says thirty is a small lie, and this chart's whole claim
         // is that its height can be counted.
-        title={`Daily volume · ${days.length} ${days.length === 1 ? "day" : "days"}`}
+        title={`Orders per day · ${days.length} ${days.length === 1 ? "day" : "days"}`}
       />
 
       <svg
-        aria-label={`Daily items over ${days.length} days, split by polarity. Peak ${formatCount(peak)}.`}
+        /**
+         * The chart's accessible summary, and it has to carry the figures
+         * rather than describe the picture — "a bar chart of orders" tells a
+         * screen-reader user nothing they can act on.
+         *
+         * A per-day data table is deliberately **not** built here. Nothing in
+         * `design-system.md` or `DESIGN.md` asks for one, the four `readings`
+         * below are already rendered as text, and the per-day rows are one
+         * click away on `/orders` — a second copy of that table inside a
+         * dashboard tile would be the "wall of data" 5C rules out.
+         */
+        aria-label={`Orders per day over ${days.length} days: ${formatCount(totalDelivered)} delivered, ${formatCount(totalOpen)} still open, ${formatCount(totalFellThrough)} cancelled or returned. Busiest day ${formatCount(peak)}.`}
         className={classes.root}
         role="img"
         shapeRendering="crispEdges"

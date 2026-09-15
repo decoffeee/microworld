@@ -1,4 +1,4 @@
-import { NEPAL_TIME_ZONE } from "@/lib/bs";
+import { nepalDay } from "@/lib/bs";
 import type { BsDate } from "@/lib/types";
 
 import {
@@ -159,21 +159,14 @@ export function offerableActorTypes(
 // ─── Dates ───────────────────────────────────────────────────────────────────
 
 /**
- * The calendar day (`YYYY-MM-DD`) an ISO instant falls on in Nepal Standard
- * Time. NPT is a fixed UTC+5:45 offset with no DST, so this is an exact
- * timezone conversion, not the BS↔AD lookup-table problem `lib/bs.ts` opts
- * out of — `?date_from=`/`?date_to=` name **NPT calendar days**
- * (`audit` §Filters), and the fixture has to honour that to be a faithful
- * stand-in.
+ * The calendar day an ISO instant falls on in Nepal.
+ *
+ * `?date_from=`/`?date_to=` name **NPT calendar days** (`audit` §Filters), and
+ * the fixture has to honour that to be a faithful stand-in. Aliased from
+ * `lib/bs.ts`'s `nepalDay` rather than reimplemented — `overview` needs the
+ * same thing, and two copies of a timezone conversion is how they drift.
  */
-export function nptDay(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: NEPAL_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
-}
+export const nptDay = nepalDay;
 
 /** A `Date` the picker can show, from a `YYYY-MM-DD` filter value. Local midnight, not UTC. */
 export function parseDateParam(value: string): Date | null {

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { useQueries } from "@tanstack/react-query";
 
-import { Spotlight, Text, useDebouncedValue } from "@peppermint/ui";
+import { Loader, Spotlight, Text, useDebouncedValue } from "@peppermint/ui";
 import {
   MagnifyingGlassIcon,
   PackageIcon,
@@ -67,7 +67,8 @@ const ICON_SIZE = 14;
  *
  * ### Output contract
  *
- * Loading is Spotlight's own `searching` prop on the input. Empty is
+ * Loading is a spinner in the input's right section, because a partial
+ * result list is otherwise indistinguishable from a finished one. Empty is
  * `nothingFound`, and it distinguishes "type more" from "nothing matched".
  * Request-failed is deliberately invisible per the paragraph above.
  * Permission-denied is N/A — all three searches are `is_staff`, and the one
@@ -149,6 +150,12 @@ export function CommandPalette() {
       <Spotlight.Search
         leftSection={<MagnifyingGlassIcon size={16} />}
         placeholder="Find a product, an order or a customer"
+        // A spinner in the input, not only in the empty slot. Three searches
+        // land at three different moments, so a result list can be on screen
+        // and still be incomplete — without this the operator cannot tell a
+        // finished search from one that is still arriving, and would read a
+        // partial list as the whole answer.
+        rightSection={searching ? <Loader size="xs" /> : undefined}
       />
 
       <Spotlight.ActionsList>

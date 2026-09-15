@@ -142,3 +142,29 @@ function toDate(iso: string | null | undefined): Date | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+/**
+ * The calendar day (`YYYY-MM-DD`) an ISO instant falls on **in Nepal**.
+ *
+ * NPT is a fixed UTC+5:45 offset with no DST, so this is an exact timezone
+ * conversion — not the BS↔AD lookup-table problem this file deliberately opts
+ * out of. `en-CA` is used because it formats as `YYYY-MM-DD`, which sorts and
+ * compares as a string.
+ *
+ * **Slicing an ISO string is not a substitute.** `"2026-09-15T20:30:00Z"` is
+ * already 02:15 on the 16th in Kathmandu, so `iso.slice(0, 10)` puts it on the
+ * wrong day. Every Nepali evening — which is most of a shop's takings — lands
+ * in the previous day's bucket, and nothing about the result looks wrong.
+ *
+ * It lives here rather than in a module because two of them need it: `audit`
+ * filters by NPT calendar days because its contract says so, and `overview`
+ * buckets orders per day.
+ */
+export function nepalDay(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: NEPAL_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}

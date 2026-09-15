@@ -20,10 +20,26 @@
   background: var(--bit-ink);
 }
 
+/*
+ * The legend wraps, and has to be allowed to shrink to do it.
+ *
+ * `SectionHeading` puts its title and its aside in a `Group wrap="nowrap"` —
+ * right for a heading row, and it means this aside cannot push onto its own
+ * line. So the wrapping happens *inside* the legend instead: three swatches
+ * plus the cell scale beside a title is more than ~400px holds, and without
+ * this the row either overflows the card or squeezes the heading off-screen.
+ *
+ * `min-width: 0` is the part that is easy to miss — a flex item will not
+ * shrink below its content without it, so the wrap never gets the chance to
+ * happen.
+ */
 .legend {
   display: inline-flex;
-  gap: var(--mantine-spacing-sm);
+  flex-wrap: wrap;
+  column-gap: var(--mantine-spacing-sm);
+  row-gap: 0.25rem;
   align-items: center;
+  min-width: 0;
 }
 
 .swatch {

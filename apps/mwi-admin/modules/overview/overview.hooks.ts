@@ -3,6 +3,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import type { DayOrders } from "@/components";
+import { nepalDay } from "@/lib/bs";
 import { listAuditEvents } from "@/modules/audit";
 import { listLowStockVariants } from "@/modules/catalogue";
 import {
@@ -195,15 +196,26 @@ function fromMany(queries: CountQuery[]): TileCount {
 function bucketByDay(rows: OrderAdminRow[], total: number): OrderVolume {
   const byDate = new Map<string, DayOrders>();
 
+  /**
+   * The window, in **Nepal** days — and the buckets are keyed the same way the
+   * rows are.
+   *
+   * `placed_at.slice(0, 10)` would be wrong, and invisibly so: an order placed
+   * at `2026-09-15T20:30:00Z` is already 02:15 on the 16th in Kathmandu, so
+   * every Nepali evening — which is most of a shop's takings — would land in
+   * the previous day's column. `nepalDay` is the same conversion `audit` uses
+   * for its NPT calendar-day filters.
+   */
+  const dayMs = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
   for (let back = VOLUME_DAYS - 1; back >= 0; back -= 1) {
-    const date = new Date();
-    date.setUTCDate(date.getUTCDate() - back);
-    const key = date.toISOString().slice(0, 10);
+    const key = nepalDay(new Date(now - back * dayMs).toISOString());
     byDate.set(key, { date: key, fellThrough: 0, open: 0, delivered: 0 });
   }
 
   for (const row of rows) {
-    const day = byDate.get(row.placed_at.slice(0, 10));
+    const day = byDate.get(nepalDay(row.placed_at));
     if (!day) continue; // Older than the window.
     day[groupOf(row.status)] += 1;
   }

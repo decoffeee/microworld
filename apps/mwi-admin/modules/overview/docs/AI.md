@@ -54,6 +54,12 @@ do — so `fromMany` reports pending if _any_ part is pending and errored if
 _any_ part errored, and its retry refetches all of them rather than leaving one
 fresh count mixed with two stale ones.
 
+**Where the two collide, error wins.** `CountTile` checks `isError` before
+`isPending`, so one failed part beside one still in flight shows "could not
+count" rather than a skeleton. That is the right way round: the sum can
+already never come out right, and the retry is what the operator wants in
+their hand now rather than a second later.
+
 **3. `shipped` is not an actionable status.**
 It is in a courier's hands and nothing on this screen can move it. A tile that
 counted all eight statuses would count the whole shop and mean nothing.
@@ -69,6 +75,14 @@ and a busy shop would read its own success as a slump.
 Every day in the window gets a row, including empty ones: a chart that skips
 empty days draws thirty columns over a window longer than thirty days and
 silently rescales its own axis.
+
+**4b. The buckets are Nepal days, not UTC days.**
+`placed_at.slice(0, 10)` was the first version of this and it was wrong in the
+worst way — invisibly. The UTC/NPT boundary is **18:15Z**, so every order taken
+after quarter past midnight Nepal time, and every Nepali evening's takings,
+landed in the previous day's column. `nepalDay` in `@/lib/bs` is the same
+conversion `audit` uses for its NPT calendar-day filters; it lives in `lib`
+precisely so there is one of it.
 
 **5. "Unpaid or part-paid" is a count, not a rupee total — and the label says
 so.**
@@ -122,6 +136,8 @@ moderation queue is **good news** and an empty audit log on a running shop is
 - `fromMany`'s all-or-nothing pending and error — risk 2.
 - `ACTIONABLE_STATUSES` — risk 3.
 - The cap and the truncation note — risk 4.
+- `nepalDay` on both sides of the bucketing — risk 4b. `slice(0, 10)` is the
+  bug this replaced.
 - `UNSETTLED_TILE_LABEL`'s wording — risk 5. It is a count and must not claim
   to be a value.
 - `CountTile`'s three-state split, or `nothingToDo`'s `allSettled` guard —
