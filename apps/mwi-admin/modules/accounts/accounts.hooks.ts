@@ -71,6 +71,12 @@ export function useUpdateAccount(id: string) {
     errorMessage: accountsRefusalFor,
     onSuccess: (user) => {
       queryClient.setQueryData(accountKeys.detail(id), user);
+      // The queue renders `display_name` and `email`, and both are editable
+      // here — so a rename that only wrote the detail cache would leave the
+      // roster showing the old identity until something else happened to
+      // refetch it. Invalidated rather than patched: the list is paginated and
+      // this response is one row.
+      void queryClient.invalidateQueries({ queryKey: accountKeys.lists() });
     },
   });
 }

@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { isRefund } from "@/lib/money";
 import { isPageOutOfRange } from "@/lib/pagination";
+import { lowStockKeys, stockMovementKeys } from "@/modules/catalogue";
+import { customerActivityKeys } from "@/modules/customers";
 
 import * as api from "./orders.api";
 import { ordersRefusalFor } from "./orders.constants";
@@ -120,6 +122,29 @@ export function useTransitionOrder(id: string) {
       // round trip the contract says is unnecessary.
       queryClient.setQueryData(orderKeys.detail(id), order);
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+
+      /**
+       * A cancel or a return moves stock in **another module's** cache.
+       *
+       * `orders` §7: entering `cancelled` or `returned` *"restores every line's
+       * stock through the inventory ledger (reference = the order number)"*.
+       * The confirmation names that consequence, which is exactly why leaving
+       * the stock caches alone is worse than saying nothing: the operator has
+       * been told the shelves moved, and an already-loaded ledger or low-stock
+       * queue would still show the pre-restoration figure as fact.
+       *
+       * Invalidated rather than written, because the movement rows and the new
+       * on-hand total are not in this response — only the order is.
+       */
+      // The two states by name, not `isTerminal` — they coincide today, but a
+      // future terminal status that does *not* restore stock would make the
+      // shorthand quietly wrong. The contract names these two.
+      if (order.status === "cancelled" || order.status === "returned") {
+        void queryClient.invalidateQueries({
+          queryKey: stockMovementKeys.lists(),
+        });
+        void queryClient.invalidateQueries({ queryKey: lowStockKeys.lists() });
+      }
     },
   });
 }
@@ -189,6 +214,23 @@ export function usePlaceOrder() {
     onSuccess: (order) => {
       queryClient.setQueryData(orderKeys.detail(order.id), order);
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+
+      /**
+       * Placement reaches two other modules.
+       *
+       * `orders` §"place": one call produces *"per-line stock consumption …
+       * [and] the customer's `order_placed` activity event"*. So a counter sale
+       * keyed in here moves the stock figures the catalogue shows and adds a
+       * row to the customer's timeline — neither of which is in this response,
+       * and both of which an operator may already have open in another tab.
+       */
+      void queryClient.invalidateQueries({
+        queryKey: stockMovementKeys.lists(),
+      });
+      void queryClient.invalidateQueries({ queryKey: lowStockKeys.lists() });
+      void queryClient.invalidateQueries({
+        queryKey: customerActivityKeys.lists(),
+      });
     },
   });
 }

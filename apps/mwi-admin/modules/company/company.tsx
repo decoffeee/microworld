@@ -165,6 +165,24 @@ function ProfilePanel() {
 
   return (
     <FormWrapper<ProfileFormValues>
+      /**
+       * Remounted whenever the cached profile changes — which is what makes
+       * the dirty tracking actually work.
+       *
+       * `FormWrapper` captures `initial` **once at mount** and never re-reads
+       * the prop (`initialRef`). So writing the save's response into the cache
+       * updates `record` and changes nothing about the form: it keeps the
+       * values that were typed and the baseline it started with. Text is
+       * Unicode-normalised server-side, so Devanagari or accented input comes
+       * back byte-different — and the panel would sit there dirty, with a save
+       * button that cannot clear it however many times it is pressed.
+       *
+       * `dataUpdatedAt` is React Query's own stamp for "the data in this cache
+       * entry changed", which is exactly when this form has to re-seed. The
+       * cost is that focus is lost after a save; the save is finished, so that
+       * is the right moment to lose it.
+       */
+      key={profile.dataUpdatedAt}
       formClearOnSuccess={false}
       initial={profileToForm(record)}
       validation={[profileSchema]}
@@ -234,6 +252,12 @@ function HoursPanel() {
 
   return (
     <FormWrapper<HoursFormValues>
+      // Re-seeded on every cache change, for the same reason as the profile
+      // panel above: `initial` is captured once at mount. A closed row's times
+      // are nulled server-side, so the week that comes back is genuinely not
+      // the week that was sent, and a form still holding the sent one would
+      // read as unsaved.
+      key={hours.dataUpdatedAt}
       formClearOnSuccess={false}
       initial={hoursToForm(hours.data)}
       validation={[hoursSchema]}

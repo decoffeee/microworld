@@ -32,12 +32,23 @@ not the flow file's screen names verbatim.
 **The dynamic segment is never encoded or decoded by this module.**
 `policy_engine` §"The route param has dots in it": `authenticate.user.delete`
 travels as one raw URL segment. `useParams<{ permissionKey: string }>()` gives
-it back unescaped, and every link that points at a permission
-(`permission-tree.tsx`, `dependency-panel.tsx`, `app-detail-drawer.tsx`) builds
-`` `/policy/${key}` `` with a template literal — never
-`encodeURIComponent`. If a lint rule or a future refactor adds one, every
-multi-segment key (all of them) breaks silently against the fixtures and
-loudly against the real API.
+it back unescaped, and every route built from a permission key uses a bare
+template literal — never `encodeURIComponent`. If a lint rule or a future
+refactor adds one, every multi-segment key (all of them) breaks silently
+against the fixtures and loudly against the real API.
+
+**There are exactly two places that build such a route**, and neither is the
+tree:
+
+| Where                                       | How                                       |
+| ------------------------------------------- | ----------------------------------------- |
+| `policy.tsx` (two `router.push` call sites) | navigation, from the tree and the drawer  |
+| `components/dependency-panel` (an `href`)   | the one real `<Link>` to another endpoint |
+
+`permission-tree.tsx` and `app-detail-drawer.tsx` build **no URL at all** —
+they raise `onActivate(key)` / `onOpenEndpoint(key)` and `policy.tsx` owns the
+navigation. That is deliberate (one place decides what activating a node
+means), and it is why this rule has two sites to audit rather than four.
 
 ## Files
 

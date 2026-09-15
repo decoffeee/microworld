@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { DataTableShell, ModuleErrorBoundary } from "@peppermint/admin";
 import { Button, VisuallyHidden } from "@peppermint/ui";
@@ -9,9 +9,10 @@ import "@peppermint/ui/styles/datatable.css";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useIsSuperadmin } from "@/lib/superadmin";
+import { useAuthStore } from "@/stores/authStore";
 
 import * as api from "./accounts.api";
-import { ACCOUNT_COLUMNS } from "./accounts.columns";
+import { buildAccountColumns } from "./accounts.columns";
 import { ACCOUNTS_HEADING, ACCOUNTS_LEAD } from "./accounts.constants";
 import { accountKeys } from "./accounts.keys";
 import { AccountsRefusal } from "./components/accounts-refusal";
@@ -69,6 +70,10 @@ import type { User } from "./accounts.types";
  */
 export function ModuleAccounts() {
   const isSuperadmin = useIsSuperadmin();
+  // The signed-in account's own id, so its row is not offered as a link either:
+  // §3's refusal covers "is yourself" alongside "outside your tier".
+  const selfId = useAuthStore((state) => state.user?.id);
+  const columns = useMemo(() => buildAccountColumns(selfId), [selfId]);
   const [createOpen, setCreateOpen] = useState(false);
 
   if (!isSuperadmin) {
@@ -84,7 +89,7 @@ export function ModuleAccounts() {
     <ModuleErrorBoundary moduleName="Accounts">
       <VisuallyHidden component="h1">Accounts</VisuallyHidden>
       <DataTableShell<User>
-        columns={ACCOUNT_COLUMNS}
+        columns={columns}
         dataKey="rows"
         defaultPageSize={DEFAULT_PAGE_SIZE}
         disableActions

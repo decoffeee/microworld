@@ -74,6 +74,28 @@ first review checkpoint caught this string naming two of the three.
 not carry the recomputed `payment_status` or `amount_paid`. Writing it into the
 detail key would truncate the cached order.
 
+**3b. Three of this module's mutations reach into other modules' caches.**
+`orders` §7 and §"place" describe side effects that land outside `orders`
+entirely, and a cache that does not know about them shows a stale number **as
+fact**:
+
+| Mutation                            | Also changes                                             |
+| ----------------------------------- | -------------------------------------------------------- |
+| transition → `cancelled`/`returned` | every line's stock, in the inventory ledger              |
+| place                               | per-line stock, **and** the customer's activity timeline |
+
+So `useTransitionOrder` invalidates `stockMovementKeys.lists()` and
+`lowStockKeys.lists()` for those two statuses, and `usePlaceOrder` invalidates
+those plus `customerActivityKeys.lists()`. The transition check names the two
+statuses rather than calling `isTerminal` — they coincide today, but a future
+terminal status that does not restore stock would make the shorthand quietly
+wrong.
+
+This is the one place `orders` imports from a sibling module (`@/modules/catalogue`,
+`@/modules/customers`). It is deliberate: the alternative is each module
+guessing what else might have changed, which is how the confirmation ends up
+naming a consequence the screen then fails to show.
+
 **4. Money is a decimal string, and this module never treats one as a number.**
 `multiplyMoney`/`sumMoney`/`compareMoney` from `@/lib/money` do the arithmetic
 in integer paisa. The draft subtotal on `/orders/new` is the only client-side
@@ -116,7 +138,11 @@ form quietly keeps the id.
   backend has to accept.
 - Any `consequence` string, without re-reading `orders` §7 — risk 2.
 - The `setQueryData`-vs-`invalidate` split in `orders.hooks.ts` — risk 3.
-- The paisa arithmetic — risk 4. A `Number()` on money is a regression.
+- The paisa arithmetic — risk 4. A `Number()` on money that feeds a stored,
+  sent, summed or compared value is a regression. `delivery-fee-panel`'s
+  `Number(order.delivery_fee)` is not one of those: a `NumberInput` cannot hold
+  a decimal string, and it round-trips through `toMoneyString`. `lib/money.ts`'s
+  docblock lists all three legitimate parses.
 - `initialSearch` on the queue — risk 5, and the customer profile's link
   depends on it.
 - The explicit field list in `toRow` — risk 7.

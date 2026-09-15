@@ -754,6 +754,62 @@ five groups on the mistaken belief it was a remaining-count.
 
 **`COVERAGE.md` now has no unmapped endpoints.** All 94 have a screen.
 
+## Review checkpoint 2 — phases 5–7 · **done**
+
+Codex and an `adversarial-reviewer` over `6890c84~1..HEAD`, deduped. They
+overlapped on almost everything and disagreed on one thing that mattered.
+
+- [x] **Cancelling an order restored stock in another module's cache and said
+      nothing to it.** `orders` §7: entering `cancelled`/`returned` restores
+      every line's stock through the inventory ledger. The confirmation names
+      that consequence out loud, which makes the stale cache worse than
+      silence — the operator has been told the shelves moved, and an
+      already-open ledger would still show the old figure as fact. Placement
+      has the same shape: it consumes stock **and** writes the customer's
+      `order_placed` activity event. **The reviewers disagreed here** — the
+      adversarial one called the orders invalidation clean and matching §3/§7,
+      because it only weighed the _order_ caches. Codex was right; the digest
+      settled it.
+- [x] **The company forms never adopted the response they claimed to.**
+      `FormWrapper` captures `initial` once at mount, so writing the save's
+      response into the cache changed nothing about the form. Text is
+      Unicode-normalised server-side, so Devanagari input comes back
+      byte-different — the panel would sit dirty with a save button that could
+      never clear it. Both panels are now keyed on `dataUpdatedAt`. The AI
+      map had asserted this worked.
+- [x] **Renaming an account left the roster showing the old name** —
+      `useUpdateAccount` wrote only the detail cache, and the queue renders
+      `display_name` and `email`.
+- [x] **The queue linked every row, including rows nobody can manage.** A
+      `superadmin` row and your own row both 404 by design (§3's refusal is
+      enumeration-safe and covers "is yourself"), but the row already carries
+      `authority_type` and the store already knows who is signed in — so the
+      screen knew the click would fail. `buildAccountColumns(selfId)` renders
+      those names as plain text beside the authority column that explains why.
+      Not a security fix: no control was ever reachable, and the reviewer
+      confirmed that. A dead-end click was.
+- [x] **`lib/money.ts` claimed twice to hold the only `Number()` on money in
+      the app, and did not.** `toMoneyString` has its own, and
+      `delivery-fee-panel` parses the fee to seed a `NumberInput`. Both are
+      safe — the panel round-trips through `toMoneyString` — but an absolute
+      claim that is not quite true is worse than a list, because the next
+      person trusts it. The docblock now names all three parses, states the
+      Rs 90-trillion exactness bound of the paisa arithmetic, and says plainly
+      what is still forbidden. `orders/docs/AI.md`'s unqualified "a `Number()`
+      on money is a regression" is corrected too.
+- [x] **`policy/docs/AI.md` named three files as building permission-key URLs
+      when only one does.** The tree and the drawer build no URL at all — they
+      raise a callback and `policy.tsx` owns navigation. Anyone auditing the
+      never-encode rule would have looked in two wrong files.
+
+Both of the adversarial reviewer's findings were **false claims in our own
+docblocks** rather than broken code — the class flagged to it as highest-value,
+and now four for four across two checkpoints.
+
+Verified with a real `next build`: 24 routes.
+
+---
+
 ## Phase 8 — Overview dashboard
 
 Built **last** — it composes hooks every other module already owns. No new endpoints.

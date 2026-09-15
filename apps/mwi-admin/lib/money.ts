@@ -4,8 +4,30 @@
  * `core-INTEGRATION.md` §3: *"Money. Decimal, serialized as a string to avoid
  * float precision loss. Never parse as a native float."*
  *
- * This file exists so that rule has one place to be obeyed, and so the one
- * legitimate `Number()` in the app is the one inside `format`.
+ * This file exists so that rule has one place to be obeyed.
+ *
+ * ## Where a money string *is* parsed as a float, and why each is safe
+ *
+ * Three places, and no others. Stating them exactly rather than claiming there
+ * is one: an absolute claim that is not quite true is worse than a list,
+ * because the next person reads the claim and trusts it.
+ *
+ * 1. **`toNumber`**, below — for display only. The result is formatted and
+ *    thrown away; nothing is stored or compared.
+ * 2. **`toPaisa`**, below — one parse, immediately rounded to an integer
+ *    number of paisa. Exact for any amount under about Rs 90 trillion, which
+ *    is the `Number.MAX_SAFE_INTEGER / 100` bound and some four orders of
+ *    magnitude above Nepal's GDP. Above it, arithmetic would silently lose
+ *    paisa; a retail till is not that, and arbitrary-precision arithmetic here
+ *    would be cost with no payer.
+ * 3. **Seeding a numeric input** — `orders/components/delivery-fee-panel`
+ *    does `Number(order.delivery_fee)`, because a Mantine `NumberInput` holds
+ *    a number and cannot hold a decimal string. It round-trips back through
+ *    `toMoneyString`, so the wire never sees the float.
+ *
+ * **What is still forbidden everywhere:** parsing a money string to compute a
+ * value that is then stored, sent, summed or compared. That is what
+ * `sumMoney`, `multiplyMoney` and `compareMoney` are for.
  *
  * ## The rule, stated as narrowly as it actually is
  *
@@ -113,6 +135,10 @@ export function isRefund(amount: string | null | undefined): boolean {
  * cares.
  */
 export function toMoneyString(value: number | string): string {
+  // `Number()` here rather than `toNumber`, because this one must not swallow
+  // an unparseable value into `null` — it hands the original string back
+  // instead, so a value the client cannot read is still sent for the server to
+  // judge rather than silently becoming "0.00".
   if (typeof value === "string") {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed.toFixed(2) : value;
@@ -185,7 +211,8 @@ export function compareMoney(
 }
 
 /**
- * The single parse, and the only `Number()` on money in the app.
+ * The display parse. See the file docblock for the full list of the three
+ * places money is parsed as a float, and why each is safe.
  *
  * Returns `null` for null, undefined, an empty string, and anything
  * unparseable — so every caller above renders an em dash rather than `NaN`, and

@@ -47,77 +47,113 @@ import type { AuthEvent, User } from "./accounts.types";
  * (`authenticate` §3, and the requirements doc's own "no tabs, no filters —
  * the endpoint takes none").
  */
-export const ACCOUNT_COLUMNS: DataTableShellColumn<User>[] = [
-  {
-    accessor: "display_name",
-    title: "Person",
-    icon: IdentificationCardIcon,
-    render: (row) => (
-      <Anchor component={Link} fz="xs" href={`/accounts/${row.id}`}>
-        {row.display_name || "—"}
-      </Anchor>
-    ),
-  },
-  {
-    accessor: "username",
-    title: "Username",
-    icon: AtIcon,
-    render: (row) => <Mono>{row.username}</Mono>,
-  },
-  {
-    ...statusColumn<User, User["authority_type"]>({
-      accessor: "authority_type",
-      title: "Tier",
-      tones: AUTHORITY_TONES,
-    }),
-    icon: PulseIcon,
-  },
-  {
-    accessor: "email",
-    title: "Email",
-    icon: EnvelopeSimpleIcon,
-  },
-  {
-    ...booleanColumn<User>({
-      accessor: "is_active",
-      title: "Access",
-      trueLabel: "Active",
-      falseLabel: "Blocked",
-    }),
-    icon: CheckCircleIcon,
-  },
-  {
-    ...booleanColumn<User>({
-      accessor: "mfa_enabled",
-      title: "MFA",
-      trueLabel: "On",
-      falseLabel: "Off",
-    }),
-    icon: ShieldCheckIcon,
-  },
-  {
-    ...booleanColumn<User>({
-      accessor: "must_change_password",
-      title: "Must change password",
-      trueLabel: "Yes",
-      falseLabel: "—",
-    }),
-    icon: LockKeyIcon,
-  },
-  {
-    ...dateColumn<User>({
-      accessor: "last_login",
-      title: "Last login",
-      emptyLabel: "Never",
-      // `last_login` has no BS twin in `authenticate` §4 — a plain ISO
-      // string, so `dateColumn`'s "rendered as given" default would show it
-      // unformatted (same reasoning as `customers.columns.tsx`).
-      format: (value) =>
-        formatGregorianDateTime(typeof value === "string" ? value : undefined),
-    }),
-    icon: ClockIcon,
-  },
-];
+/**
+ * The queue's columns, built against the signed-in account's own id.
+ *
+ * ## Why the name is not always a link
+ *
+ * `authenticate` §3 makes `AUTH_USER_NOT_FOUND` **enumeration-safe**: it never
+ * says whether the target is outside your tier, does not exist, or *is you*.
+ * That is right for the server — but this row already carries
+ * `authority_type`, and the store already knows who is signed in, so the screen
+ * **does** know the two cases that cannot be managed:
+ *
+ * - a `superadmin` row, because the hierarchy is one tier deep and nobody
+ *   manages a superadmin; and
+ * - your own row, because you are not below yourself either.
+ *
+ * Offering a link the screen knows will 404 spends the operator's click to
+ * teach them nothing. Rendering the name as plain text alongside the
+ * `authority_type` column — which is right there, saying *superadmin* — makes
+ * the same rule legible without the dead end. Enumeration safety is not weakened
+ * by this: neither fact is inferred from a refusal, and both were in the list
+ * response already.
+ */
+export function buildAccountColumns(
+  selfId: string | undefined,
+): DataTableShellColumn<User>[] {
+  return [
+    {
+      accessor: "display_name",
+      title: "Person",
+      icon: IdentificationCardIcon,
+      render: (row) => {
+        const manageable =
+          row.authority_type !== "superadmin" && row.id !== selfId;
+        const name = row.display_name || "—";
+
+        return manageable ? (
+          <Anchor component={Link} fz="xs" href={`/accounts/${row.id}`}>
+            {name}
+          </Anchor>
+        ) : (
+          <Text fz="xs">{name}</Text>
+        );
+      },
+    },
+    {
+      accessor: "username",
+      title: "Username",
+      icon: AtIcon,
+      render: (row) => <Mono>{row.username}</Mono>,
+    },
+    {
+      ...statusColumn<User, User["authority_type"]>({
+        accessor: "authority_type",
+        title: "Tier",
+        tones: AUTHORITY_TONES,
+      }),
+      icon: PulseIcon,
+    },
+    {
+      accessor: "email",
+      title: "Email",
+      icon: EnvelopeSimpleIcon,
+    },
+    {
+      ...booleanColumn<User>({
+        accessor: "is_active",
+        title: "Access",
+        trueLabel: "Active",
+        falseLabel: "Blocked",
+      }),
+      icon: CheckCircleIcon,
+    },
+    {
+      ...booleanColumn<User>({
+        accessor: "mfa_enabled",
+        title: "MFA",
+        trueLabel: "On",
+        falseLabel: "Off",
+      }),
+      icon: ShieldCheckIcon,
+    },
+    {
+      ...booleanColumn<User>({
+        accessor: "must_change_password",
+        title: "Must change password",
+        trueLabel: "Yes",
+        falseLabel: "—",
+      }),
+      icon: LockKeyIcon,
+    },
+    {
+      ...dateColumn<User>({
+        accessor: "last_login",
+        title: "Last login",
+        emptyLabel: "Never",
+        // `last_login` has no BS twin in `authenticate` §4 — a plain ISO
+        // string, so `dateColumn`'s "rendered as given" default would show it
+        // unformatted (same reasoning as `customers.columns.tsx`).
+        format: (value) =>
+          formatGregorianDateTime(
+            typeof value === "string" ? value : undefined,
+          ),
+      }),
+      icon: ClockIcon,
+    },
+  ];
+}
 
 /**
  * The account's activity timeline — `AuthEvent[]`, newest first, paginated,
