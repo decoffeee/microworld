@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Doto, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
-import { ColorSchemeScript } from "@peppermint/ui";
 
 import { DEFAULT_COLOR_SCHEME } from "@/config/theme/colorScheme";
 
 import { AppProviders } from "./components/app-providers";
+import { ColorSchemeInit } from "./components/color-scheme-init";
 import type { LayoutRootProps } from "./root-layout.types";
 
 // The bit language's tokens, on `:root` for the whole document. Imported here
@@ -69,32 +69,14 @@ const notoDevanagari = Noto_Sans_Devanagari({
  * so only the provider tree is client-rendered and page content below it can
  * still be server-rendered.
  *
- * `<ColorSchemeScript />` must render here, in `<head>`. It runs before React
+ * The colour-scheme script must render here, in `<head>`. It runs before React
  * hydrates and applies the stored colour scheme; without it the page paints
  * light and then swaps, which every dark-mode user sees as a flash.
  *
- * ## `next dev` warns about this line. The warning is a false alarm — leave it
- *
- * > *Encountered a script tag while rendering React component. Scripts inside
- * > React components are never executed when rendering on the client.*
- *
- * Mantine marks `ColorSchemeScript` `"use client"` in its own source
- * (`@mantine/core@9.5.1`), so React sees a client component emitting an inline
- * `<script>` and gives its generic advice. The advice is about a **client
- * re-render**, and this component never has one: it renders once, on the
- * server pass, into `<head>`, where the browser executes the script the normal
- * way.
- *
- * Verified against a real `next start`, not assumed — the served HTML carries
- * the script at roughly byte 3.4k of 45k, inside `<head>` and ahead of all
- * page content, reading `mantine-color-scheme-value` and setting the attribute
- * before paint. **Do not "fix" this by moving the script, wrapping it in
- * `next/script`, or hand-inlining Mantine's snippet** — all three would break
- * a mechanism that currently works, to silence a dev-only diagnostic that
- * does not appear in a production build.
- *
- * `apps/mojito-app/layouts/root-layout/root-layout.tsx` has the identical
- * line and the identical warning.
+ * It is **`ColorSchemeInit`**, not Mantine's `<ColorSchemeScript />`, and the
+ * difference is only that ours is a Server Component. Mantine marks its own
+ * `"use client"`, which made React warn about a script tag on every Fast
+ * Refresh. See that component for the whole reasoning.
  *
  * The two `<html>` attributes are Mantine's `mantineHtmlProps`, written out
  * literally. That export is plain data rather than a component, so importing it
@@ -113,7 +95,7 @@ export function LayoutRoot({ children }: LayoutRootProps) {
       data-mantine-color-scheme={DEFAULT_COLOR_SCHEME}
     >
       <head>
-        <ColorSchemeScript defaultColorScheme={DEFAULT_COLOR_SCHEME} />
+        <ColorSchemeInit />
       </head>
       <body>
         <AppProviders>{children}</AppProviders>
