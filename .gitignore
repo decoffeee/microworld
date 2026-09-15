@@ -43,4 +43,7 @@ apps/*/AGENTS.md
 apps/*/CLAUDE.md
 
 # Backend source, cloned in for reference. Not part of this repo.
-.backend/
+#
+# No trailing slash: in a git worktree the contract source is reached by a
+# symlink to the primary checkout, and `.backend/` does not match a symlink.
+.backend

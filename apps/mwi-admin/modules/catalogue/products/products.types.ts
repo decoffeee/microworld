@@ -1,0 +1,224 @@
+/**
+ * Products, typed from `docs/api-contracts/inventory.md` §4 — the only
+ * authority on the shape. Mirrors `taxonomy.types.ts`'s structure.
+ *
+ * ## The one mapping every type here has to carry
+ *
+ * `VariantCoordinate` (below) is the **read** shape — `attribute_id`,
+ * `attribute_name`, `value_id`, `value`, one per axis. The **write** field is
+ * `attribute_value_ids: string[]`, a flat array of `AttributeValue` UUIDs
+ * (`inventory` §7, "Variants"). Sending `coordinates` back 400s. Every form
+ * value shape below that touches coordinates uses a UI-only
+ * `axisValues: Record<attributeId, valueId>` map instead, and
+ * `products.utils.ts` flattens it to `attribute_value_ids` at the API
+ * boundary — no component ever builds that array by hand.
+ */
+
+// ─── Read models ───────────────────────────────────────────────────────────
+
+export type ProductStatus = "draft" | "published" | "archived";
+export type RelatedRelation = "accessory" | "similar";
+/** Derived server-side from `stock_cached` vs `low_stock_threshold`. Read-only. */
+export type Availability = "in_stock" | "low_stock" | "out_of_stock";
+
+export interface ProductAdminRow {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  brand_name: string;
+  category: string;
+  category_name: string;
+  status: ProductStatus;
+  is_featured: boolean;
+  /** 0 means the product cannot be published — a blocker, not a statistic. */
+  variant_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductAdminDetail extends ProductAdminRow {
+  /** Auto-copied from `category`. Display only — never offered as a field. */
+  product_type: string;
+  short_description: string;
+  description: string;
+  /** ≤ 20 entries, each ≤ 30 chars, lowercased server-side. */
+  tags: string[];
+  warranty_months: number | null;
+  warranty_note: string;
+  release_year: number | null;
+  /** Set on first publish, never reset by a later archive/publish cycle. */
+  published_at: string | null;
+  meta_title: string;
+  meta_description: string;
+  variants: VariantAdmin[];
+  images: Image[];
+  specifications: SpecificationRow[];
+  attribute_links: ProductAttributeLink[];
+  related: RelatedProductRef[];
+}
+
+/** A product-level facet — a non-axis attribute value attached to the product. */
+export interface ProductAttributeLink {
+  attribute_id: string;
+  attribute_name: string;
+  value_id: string;
+  value: string;
+}
+
+/** `link_id` is what `DELETE /related/<link_id>/` takes — never `product_id`. */
+export interface RelatedProductRef {
+  link_id: string;
+  product_id: string;
+  name: string;
+  slug: string;
+  relation: RelatedRelation;
+}
+
+export interface VariantAdmin {
+  id: string;
+  /** Uppercased server-side. Unique across the shop; a collision is `VALIDATION_ERROR`. */
+  sku: string;
+  name_suffix: string;
+  /** Decimal string. > 0. */
+  price: string;
+  /** Decimal string. Must exceed `price` when set. */
+  compare_at_price: string | null;
+  cost_price: string | null;
+  /** Derived. Starts at 0; changes only through a stock movement. */
+  stock_cached: number;
+  low_stock_threshold: number;
+  /** Derived from `stock_cached` vs `low_stock_threshold`. Never in a form. */
+  availability: Availability;
+  is_default: boolean;
+  is_active: boolean;
+  barcode: string;
+  weight_grams: number | null;
+  coordinates: VariantCoordinate[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** Read shape. The WRITE field is `attribute_value_ids: string[]` — see the module docblock. */
+export interface VariantCoordinate {
+  attribute_id: string;
+  attribute_name: string;
+  value_id: string;
+  value: string;
+}
+
+export interface Image {
+  id: string;
+  /** Optional variant attachment. Must belong to the same product. */
+  variant: string | null;
+  /** Relative streaming path, origin-less — prefix the API origin to render. */
+  url: string;
+  alt_text: string;
+  display_order: number;
+  is_primary: boolean;
+}
+
+/** `display_order` comes from array position on write — never sent as a field. */
+export interface SpecificationRow {
+  group: string;
+  label: string;
+  value: string;
+  display_order: number;
+}
+
+export interface RelatedLink {
+  id: string;
+  from_product: string;
+  to_product: string;
+  relation: RelatedRelation;
+}
+
+// ─── Form value shapes ───────────────────────────────────────────────────────
+//
+// Each extends `Record<string, unknown>` — `FormWrapper`'s generic constraint,
+// and the one place the repo's no-index-signature rule gives way, same as
+// `taxonomy.types.ts`.
+
+/** `/catalogue/products/new` — four fields, `POST /products/` creates a draft. */
+export interface ProductNewFormValues extends Record<string, unknown> {
+  name: string;
+  slug: string;
+  brand: string;
+  /** A leaf category id — the picker offers leaves only. */
+  category: string;
+}
+
+/** The Basics tab — everything `/new` collects, plus the rest of `PATCH /products/<id>/`. */
+export interface ProductBasicsFormValues extends Record<string, unknown> {
+  name: string;
+  slug: string;
+  brand: string;
+  category: string;
+  short_description: string;
+  description: string;
+  is_featured: boolean;
+  release_year: number | null;
+  warranty_months: number | null;
+  warranty_note: string;
+  tags: string[];
+  meta_title: string;
+  meta_description: string;
+}
+
+/**
+ * The variant modal's values.
+ *
+ * `axisValues` is UI-only — one entry per variant-axis attribute of the
+ * product's type, keyed by `attribute_id`. `products.utils.ts`'s
+ * `toAttributeValueIds` flattens it to the wire field at submit. An empty
+ * `axisValues` (a type with no axes) is legal — see `products.constants.ts`'s
+ * `NO_AXES_NOTE`.
+ */
+export interface VariantFormValues extends Record<string, unknown> {
+  sku: string;
+  name_suffix: string;
+  axisValues: Record<string, string>;
+  /** `NumberInput` values — stringified to a decimal via `toMoneyString` at the API boundary. */
+  price: number | "";
+  compare_at_price: number | "";
+  cost_price: number | "";
+  low_stock_threshold: number;
+  is_default: boolean;
+  is_active: boolean;
+  barcode: string;
+  weight_grams: number | null;
+}
+
+export interface SpecGroupFormValue {
+  name: string;
+  rows: { label: string; value: string }[];
+}
+
+/** Specifications tab — flattened to a bare `SpecificationRow[]` at submit. */
+export interface SpecificationsFormValues extends Record<string, unknown> {
+  groups: SpecGroupFormValue[];
+}
+
+/**
+ * Attributes tab — one entry per **non-axis** attribute of the product's
+ * type, keyed by `attribute_id`, each a list of selected value ids.
+ * Flattened to `attribute_value_ids` at submit, same helper as variants.
+ */
+export interface AttributesFormValues extends Record<string, unknown> {
+  facetValues: Record<string, string[]>;
+}
+
+export interface RelatedFormValues extends Record<string, unknown> {
+  to_product: string;
+  relation: RelatedRelation;
+}
+
+/** The "describe these images" step, one row per dropped file. */
+export interface ImageDescribeFormValues extends Record<string, unknown> {
+  items: { altText: string }[];
+}
+
+/** What the API actually receives for a variant/product-attribute write. */
+export interface AttributeValueIdsPayload {
+  attribute_value_ids: string[];
+}
