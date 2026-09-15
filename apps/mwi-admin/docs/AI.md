@@ -37,8 +37,9 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 
 ### What exists today
 
-**Phases 0–5.** The scaffold, the contract intake, identity, the catalogue's
-structure, products and stock, and the order queue.
+**Phases 0–6.** The scaffold, the contract intake, identity, the catalogue's
+structure, products and stock, the order queue, customer oversight and review
+moderation.
 
 Identity is built against the real `authenticate` contract: `device_id`, the
 in-place MFA step, both forced gates, boot-time session restore, and
@@ -53,7 +54,11 @@ it is a count taken from a list that does not exist yet.
 depth-3 category tree and a product-type master-detail. It is the phase
 everything else in the catalogue depends on.
 
-The navigation rail carries six rows, and **a row is added in the same phase as
+Customer oversight is **read-only by contract** — there is no admin edit of a
+profile, and no admin view of a customer's wishlist or reviews (`customers` §9).
+The only writes are block and restore.
+
+The navigation rail carries eight rows, and **a row is added in the same phase as
 the route it points at.** A rail listing eleven sections where five of them 404
 teaches the operator that the navigation lies.
 
@@ -79,13 +84,32 @@ teaches the operator that the navigation lies.
 phases land** — see `.todo/implementation-admin.md` for the routes each phase
 adds and the screen inventory the backend published.
 
-| Route                    | `app/` file                                   | Renders                     | Layout                         |
-| ------------------------ | --------------------------------------------- | --------------------------- | ------------------------------ |
-| `/sign-in`               | `app/sign-in/page.tsx`                        | `ModuleSignIn`              | root only — no chrome, no gate |
-| `/force-password-change` | `app/(forced)/force-password-change/page.tsx` | `ModuleForcePasswordChange` | `app/(forced)/layout.tsx`      |
-| `/mfa-enroll`            | `app/(forced)/mfa-enroll/page.tsx`            | `ModuleMfaEnroll`           | `app/(forced)/layout.tsx`      |
-| `/`                      | `app/(admin)/page.tsx`                        | `ModuleOverview`            | `app/(admin)/layout.tsx`       |
-| `/security`              | `app/(admin)/security/page.tsx`               | `ModuleSecurity`            | `app/(admin)/layout.tsx`       |
+Every route below is `app/(admin)/…` unless the Layout column says otherwise.
+
+| Route                          | Renders                     | Layout                              |
+| ------------------------------ | --------------------------- | ----------------------------------- |
+| `/sign-in`                     | `ModuleSignIn`              | `app/sign-in/` — no chrome, no gate |
+| `/force-password-change`       | `ModuleForcePasswordChange` | `app/(forced)/layout.tsx`           |
+| `/mfa-enroll`                  | `ModuleMfaEnroll`           | `app/(forced)/layout.tsx`           |
+| `/`                            | `ModuleOverview`            | `app/(admin)/layout.tsx`            |
+| `/catalogue`                   | `ModuleTaxonomy`            | `app/(admin)/layout.tsx`            |
+| `/catalogue/products`          | `ModuleProducts`            | `app/(admin)/layout.tsx`            |
+| `/catalogue/products/new`      | `ModuleProductNew`          | `app/(admin)/layout.tsx`            |
+| `/catalogue/products/[id]`     | `ModuleProductEdit`         | `app/(admin)/layout.tsx`            |
+| `/catalogue/stock`             | `ModuleStock`               | `app/(admin)/layout.tsx`            |
+| `/catalogue/stock/[variantId]` | `ModuleStockLedger`         | `app/(admin)/layout.tsx`            |
+| `/orders`                      | `ModuleOrders`              | `app/(admin)/layout.tsx`            |
+| `/orders/new`                  | `ModuleOrderNew`            | `app/(admin)/layout.tsx`            |
+| `/orders/[id]`                 | `ModuleOrderView`           | `app/(admin)/layout.tsx`            |
+| `/customers`                   | `ModuleCustomers`           | `app/(admin)/layout.tsx`            |
+| `/customers/[id]`              | `ModuleCustomerView`        | `app/(admin)/layout.tsx`            |
+| `/reviews`                     | `ModuleReviews`             | `app/(admin)/layout.tsx`            |
+| `/security`                    | `ModuleSecurity`            | `app/(admin)/layout.tsx`            |
+
+**`/orders` reads `?q=` off the address** and seeds the search box with it, because
+there is no per-customer order endpoint — the customer profile's "orders by this
+customer" link is this queue filtered by their email. It is the only route in the
+app that reads a query parameter.
 
 `app/(admin)/loading.tsx` re-exports `BrandSplash` as the segment's Suspense
 fallback. It is a re-export like every other file in `app/`.
@@ -148,11 +172,25 @@ reload bounces a signed-in operator to the door.
 **The table grows as phases land.** Every module's type is fixed in
 `.todo/implementation-admin.md` before it is built.
 
-| Module   | Path                    | Type              | Route                                               | Module AI map                      |
-| -------- | ----------------------- | ----------------- | --------------------------------------------------- | ---------------------------------- |
-| Auth     | `modules/core/auth`     | `[CUSTOM]`        | `/sign-in`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`     |
-| Security | `modules/core/security` | `[CUSTOM]`        | `/security`                                         | `modules/core/security/docs/AI.md` |
-| Overview | `modules/overview`      | `[NOT_CONTAINED]` | `/`                                                 | —                                  |
+| Module    | Path                         | Type              | Route                                               | Module AI map                           |
+| --------- | ---------------------------- | ----------------- | --------------------------------------------------- | --------------------------------------- |
+| Auth      | `modules/core/auth`          | `[CUSTOM]`        | `/sign-in`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`          |
+| Security  | `modules/core/security`      | `[CUSTOM]`        | `/security`                                         | `modules/core/security/docs/AI.md`      |
+| Taxonomy  | `modules/catalogue/taxonomy` | `[CUSTOM]`        | `/catalogue`                                        | `modules/catalogue/taxonomy/docs/AI.md` |
+| Products  | `modules/catalogue/products` | `[MULTI_PAGE]`    | `/catalogue/products` ·`/new` ·`/[id]`              | `modules/catalogue/products/docs/AI.md` |
+| Stock     | `modules/catalogue/stock`    | `[MULTI_PAGE]`    | `/catalogue/stock` ·`/[variantId]`                  | `modules/catalogue/stock/docs/AI.md`    |
+| Orders    | `modules/orders`             | `[MULTI_PAGE]`    | `/orders` ·`/new` ·`/[id]`                          | `modules/orders/docs/AI.md`             |
+| Customers | `modules/customers`          | `[MULTI_PAGE]`    | `/customers` ·`/[id]`                               | `modules/customers/docs/AI.md`          |
+| Reviews   | `modules/reviews`            | `[CONTAINED]`     | `/reviews`                                          | `modules/reviews/docs/AI.md`            |
+| Overview  | `modules/overview`           | `[NOT_CONTAINED]` | `/`                                                 | —                                       |
+
+`modules/catalogue/` carries a group barrel (`modules/catalogue/index.ts`) because
+three modules nest under it. `orders`, `customers` and `reviews` are top-level and
+each route imports its module directly — there is no `modules/index.ts`, and adding
+one would be a second place for the same fact to go stale.
+
+**The folder is `taxonomy`; the navigation says "Structure".** Nobody behind a
+counter says taxonomy. The code keeps the domain's word and the operator gets theirs.
 
 `ModuleOverview` is a **placeholder**. The real dashboard is Phase 8, and it is
 last because every figure on it is a count taken from a list that does not exist

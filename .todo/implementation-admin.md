@@ -559,29 +559,98 @@ click on a row already on screen. The search still finds the order; the
 
 ---
 
+## Review checkpoint 1 — phases 2–5 · **done** (`19d258e`)
+
+Codex and an `adversarial-reviewer` over `9e49800..HEAD`, deduped. They
+disagreed twice and the digest settled both: the consequence string really was
+missing `closed_at` (Codex right), and the draft subtotal really was
+display-only (the reviewer right — fixed anyway, because the number is read
+aloud to a customer and `lib/money.ts` claims to hold the only `Number()` on
+money in the app).
+
+- [x] **Blank two-factor code submitted and looked like a dead button.**
+      `signInSchema`'s docblock claimed the screen swapped in `mfaCodeSchema`;
+      it never did and could not — `FormWrapper` captures `validation` once at
+      mount. Enforced in `SignInFields.submit` instead.
+- [x] **Money added in floats** in the orders draft and the fixture.
+      `multiplyMoney`/`sumMoney`/`compareMoney` now do it in integer paisa.
+- [x] **The cancel/return confirmation named two of three side effects** — the
+      permanent closure was missing, though the helper's own docblock said
+      "three".
+- [x] **Both search pickers dropped the thing that was picked** once the
+      operator searched again, blanking the read-back line that is the
+      customer picker's whole reason for existing.
+- [x] **`toRow` narrowed nothing** — `const { ...row } = order` is a full
+      spread, so the fixture was more generous than its endpoint.
+- [x] **The admin gate allowed a token with no user**, which would render the
+      console with every forced gate skipped. Unreachable today; no longer
+      dependent on a store's write order.
+
+Open questions **43** and **44** recorded: nothing in the contract reads one
+variant, and `VariantAdmin` has no product back-reference.
+
+---
+
 ## Phase 6 — Customers and review moderation
 
 Two `module-builder` agents in parallel — disjoint folders.
 
 ### Module `modules/customers` (MultiPageModule, `/customers`, `/customers/[id]`)
 
-- [ ] **Customer list** — `DataTableShell`, paginated. `?q=` (name/email/phone, typo-tolerant on name), `?status=active|blocked`.
+- [x] **Customer list** — `DataTableShell`, paginated. `?q=` (name/email/phone, typo-tolerant on name), `?status=active|blocked`.
   - **`?status=` is not validated** (§9) — any other value silently means "all". Send only the two valid values.
   - Columns: name, email, phone, `booleanColumn(is_active)`, `dateColumn(last_login_at)`, `dateColumn(created_at)`
-- [ ] **Customer profile** — `CustomerAdminDetail`: gender, DOB, `newsletter_opt_in`, `marketing_opt_in`, `preferred_channel`, `blocked_reason`, embedded `addresses[]`
-- [ ] **Activity timeline** — `GET /customers/admin/<id>/activity/`, paginated, newest first. `event_type` ×8 → distinct badges. `metadata` renders consent changes as `{ "<field>": { from, to } }`.
-- [ ] **Block / restore** — `POST .../block/`, `POST .../restore/`. `openReasonConfirmModal` — the reason lands in `blocked_reason` and emits an audit event.
-- [ ] **Read-only oversight.** There is no admin edit of a customer profile, and **no admin view of a customer's wishlist or reviews** (§9). Do not build either.
+- [x] **Customer profile** — `CustomerAdminDetail`: gender, DOB, `newsletter_opt_in`, `marketing_opt_in`, `preferred_channel`, `blocked_reason`, embedded `addresses[]`
+- [x] **Activity timeline** — `GET /customers/admin/<id>/activity/`, paginated, newest first. `event_type` ×8 → distinct badges. `metadata` renders consent changes as `{ "<field>": { from, to } }`.
+- [x] **Block / restore** — `POST .../block/`, `POST .../restore/`. `openReasonConfirmModal` — the reason lands in `blocked_reason` and emits an audit event.
+- [x] **Read-only oversight.** There is no admin edit of a customer profile, and **no admin view of a customer's wishlist or reviews** (§9). Do not build either.
 
 ### Module `modules/reviews` (ContainedModule, `/reviews`)
 
-- [ ] **Moderation queue** — `GET /customers/admin/reviews/`, paginated, **oldest first (queue order)**. `?status=pending` (default) | `published` | `rejected`; anything else is a `VALIDATION_ERROR`.
-- [ ] Columns: product, customer, rating, title, body excerpt, `statusColumn(status)`, `booleanColumn(is_edited)`, `dateColumn(created_at)`
-- [ ] **Moderate** — `POST /customers/admin/reviews/<id>/moderate/`. Approve / reject + `moderation_note`.
+- [x] **Moderation queue** — `GET /customers/admin/reviews/`, paginated, **oldest first (queue order)**. `?status=pending` (default) | `published` | `rejected`; anything else is a `VALIDATION_ERROR`.
+- [x] Columns: product, customer, rating, title, body excerpt, `statusColumn(status)`, `booleanColumn(is_edited)`, `dateColumn(created_at)`
+- [x] **Moderate** — `POST /customers/admin/reviews/<id>/moderate/`. Approve / reject + `moderation_note`.
   - **The note only ever reaches the customer on rejection** (§9) — approval notes are stored and surfaced nowhere. Label the field "Reason (shown to the customer when rejecting)".
-- [ ] Verify + commit: `[mwi-admin/customers] add: customer oversight and review moderation`
+- [x] Verify + commit: `[mwi-admin/customers] add: customer oversight and review moderation`
 
 ---
+
+**Built by two `module-builder` agents in parallel. Four things needed fixing.**
+
+- Reviews' tab icons were passed as components. `DataTableShellTab.icon` takes
+  `ReactNode | ComponentType<TabIconProps>`, and `TabIconProps.weight` is a
+  bare `string` where Phosphor's is `IconWeight` — so a Phosphor component
+  satisfies only the `ReactNode` half. Rendered with `createElement`, as
+  `stock.columns.tsx` already does. **The agent reported this fixed; it was
+  not** — three `check-types` errors were still live.
+- A `let` that is never reassigned in the reviews fixture.
+- **`ordersForCustomerHref` was a broken affordance.** The customer profile
+  links to `/orders?q=<email>` — a genuine composition win, since no
+  per-customer order endpoint exists — but the orders queue never read `?q=`
+  off the address, so the link landed on the unfiltered queue. `/orders` now
+  seeds its search box through `initialSearch`. Neither agent could have
+  caught this: it is exactly the class of defect that lives in the seam
+  between two folders.
+- The app's `docs/AI.md` **Routes and Modules tables had never been backfilled
+  for Phases 3–5** — only the prose around them. Both now list all 17 routes
+  and all 9 modules, with every export name verified to exist.
+  `modules/orders/docs/AI.md` was missing entirely and is written.
+
+**Verified with a real `next build`**, not just `check-types`: 18 routes, and
+`/orders` still prerenders. `useSearchParams` needs a Suspense boundary above
+it, and `app/(admin)/loading.tsx` is quietly providing it — recorded in the
+orders map, because deleting that file would make `/orders` dynamic with no
+error naming the cause.
+
+**One limitation accepted rather than worked around.** The reviews queue has a
+search box that cannot search: `customers` §7 gives the endpoint only
+`?status=`, `?page=` and `?page_size=`, and `DataTableShell` has no prop to
+hide search alone (`hideToolbar` would take the required tab strip with it).
+`searchScopeLabel` says "nothing — this queue has no text search yet" rather
+than defaulting to the shell's "Searches all fields", which would be a claim
+the endpoint cannot back. The clean fix is a `hideSearch` prop on
+`DataTableShell` — a package public-API change, so its own task, not a
+side effect of this phase.
 
 ## Phase 7 — Company, accounts, audit, policy
 

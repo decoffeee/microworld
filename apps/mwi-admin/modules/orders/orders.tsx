@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import {
@@ -97,6 +98,8 @@ import "@peppermint/ui/styles/datatable.css";
  * six of these endpoints, which is itself open question 1.
  */
 export function ModuleOrders() {
+  const searchParams = useSearchParams();
+
   const tabs = useMemo<DataTableShellTab<OrderAdminRow>[]>(
     () => [
       { label: "All" },
@@ -148,6 +151,20 @@ export function ModuleOrders() {
             return { rows, meta: { total } };
           }}
           queryKey={orderKeys.lists()}
+          /**
+           * `?q=` in the address seeds the search box.
+           *
+           * There is **no per-customer order endpoint** — so the customer
+           * profile's "orders by this customer" link is this queue filtered by
+           * their email, which `?q=` covers (§3). Without this the link landed
+           * on the unfiltered queue: an affordance that looks like it works and
+           * does not, which is worse than not offering it.
+           *
+           * Seeded once, not controlled. The operator then owns the box, and a
+           * URL that kept overriding what they typed would be a different and
+           * more annoying bug.
+           */
+          initialSearch={searchParams.get("q") ?? undefined}
           searchPlaceholder="Order number, customer name or email"
           // What `?q=` actually covers. An operator who types a phone number
           // into a box that never searched phone numbers gets silence, and has

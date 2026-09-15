@@ -6,7 +6,9 @@ import {
   PackageIcon,
   ReceiptIcon,
   StackIcon,
+  StarIcon,
   TreeStructureIcon,
+  UsersIcon,
 } from "@peppermint/ui/icons";
 
 /** One size for every nav icon, so no row's glyph reads heavier than another's. */
@@ -95,6 +97,20 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         label: "Orders",
         href: "/orders",
         icon: createElement(ReceiptIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "customers",
+        label: "Customers",
+        href: "/customers",
+        icon: createElement(UsersIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "reviews",
+        // "Reviews", not "Moderation". The row names the thing; the screen
+        // says what you do to it.
+        label: "Reviews",
+        href: "/reviews",
+        icon: createElement(StarIcon, { size: ICON_SIZE }),
       },
     ],
   },

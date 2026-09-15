@@ -137,15 +137,15 @@ never hardcoded** (`lib/superadmin.ts`), and the control is _hidden_ from an
 
 `customers` · `customer_oversight` · **7 endpoints**
 
-| Method | Route                                            | Permission key                      | SA  | Screen |
-| ------ | ------------------------------------------------ | ----------------------------------- | --- | ------ |
-| `GET`  | `/api/v1/customers/admin/`                       | `customers.customer.list`           |     | —      |
-| `GET`  | `/api/v1/customers/admin/<pk>/`                  | `customers.customer.read`           |     | —      |
-| `GET`  | `/api/v1/customers/admin/<pk>/activity/`         | `customers.activity_event.list`     |     | —      |
-| `POST` | `/api/v1/customers/admin/<pk>/block/`            | `customers.customer.block`          |     | —      |
-| `POST` | `/api/v1/customers/admin/<pk>/restore/`          | `customers.customer.restore`        |     | —      |
-| `GET`  | `/api/v1/customers/admin/reviews/`               | `customers.review.moderation_queue` |     | —      |
-| `POST` | `/api/v1/customers/admin/reviews/<pk>/moderate/` | `customers.review.moderate`         |     | —      |
+| Method | Route                                            | Permission key                      | SA  | Screen                                                                            |
+| ------ | ------------------------------------------------ | ----------------------------------- | --- | --------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/customers/admin/`                       | `customers.customer.list`           |     | `/customers` · the queue, `?q=` + the two-value status filter                     |
+| `GET`  | `/api/v1/customers/admin/<pk>/`                  | `customers.customer.read`           |     | `/customers/[id]` · profile, consents, addresses                                  |
+| `GET`  | `/api/v1/customers/admin/<pk>/activity/`         | `customers.activity_event.list`     |     | `/customers/[id]` · the activity timeline, all 8 event types                      |
+| `POST` | `/api/v1/customers/admin/<pk>/block/`            | `customers.customer.block`          |     | `/customers/[id]` · openReasonConfirmModal — the reason lands in `blocked_reason` |
+| `POST` | `/api/v1/customers/admin/<pk>/restore/`          | `customers.customer.restore`        |     | `/customers/[id]` · plain confirm, no reason collected                            |
+| `GET`  | `/api/v1/customers/admin/reviews/`               | `customers.review.moderation_queue` |     | `/reviews` · the moderation queue, oldest first, three status tabs                |
+| `POST` | `/api/v1/customers/admin/reviews/<pk>/moderate/` | `customers.review.moderate`         |     | `/reviews` · VerdictModal — the note is required only on reject                   |
 
 ## Phase 7 — `modules/company`
 
@@ -224,7 +224,7 @@ Rendered as an `<img src>`, not fetched by a query. Two notes that decide how:
 | `inventory` · `catalogue_management`             |        41 | 3 / 4 |
 | `inventory` · `stock_management`                 |         3 | 4     |
 | `orders` · `order_fulfilment`                    |         6 | 5     |
-| `customers` · `customer_oversight`               |         7 | 6     |
+| `customers` · `customer_oversight`               |         7 | 0     |
 | `company` · `store_profile`                      |         3 | 7     |
 | `authenticate` · `account_management`            |        11 | 7     |
 | `audit` · `audit_review`                         |         3 | 7     |
