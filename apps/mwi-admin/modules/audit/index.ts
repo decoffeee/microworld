@@ -31,3 +31,6 @@ export type {
   AuditFacets,
   AuditOrder,
 } from "./audit.types";
+
+/** Exposed for `modules/overview`, which shows the newest few events. */
+export { listAuditEvents } from "./audit.api";

@@ -9,7 +9,7 @@ import { DottedBaseline } from "../dotted-baseline";
 import { SectionHeading } from "../section-heading";
 
 import classes from "./BitColumns.module.css";
-import type { BitColumnsProps, DayVolume } from "./BitColumns.types";
+import type { BitColumnsProps, DayOrders } from "./BitColumns.types";
 
 const WIDTH = 700;
 const HEIGHT = 236;
@@ -23,8 +23,9 @@ const TICK_EVERY = 7;
 const MAX_CELLS = Math.floor((HEIGHT - 2 - GAP * 2) / (CELL + GAP));
 
 /**
- * Thirty days of volume as stacked cells: positive at the foot in ink,
- * neutral in grey, negative on top in red.
+ * Thirty days of orders as stacked cells: delivered at the foot in ink, still
+ * open in grey, and cancelled-or-returned on top in red — on top because that
+ * is where the eye lands when scanning a row of thirty columns.
  *
  * Height is a count, so the reader can literally count it — and two things
  * keep that claim true. The cells for a day are allocated from the day's
@@ -48,7 +49,7 @@ export function BitColumns({ days }: BitColumnsProps) {
     );
   }
 
-  const totals = days.map((d) => d.negative + d.neutral + d.positive);
+  const totals = days.map((d) => d.fellThrough + d.open + d.delivered);
   const peak = Math.max(0, ...totals);
   const perCell = Math.max(BASE_PER_CELL, Math.ceil(peak / MAX_CELLS));
   const columnWidth = Math.max(
@@ -63,9 +64,9 @@ export function BitColumns({ days }: BitColumnsProps) {
       <SectionHeading
         aside={
           <span className={classes.legend}>
-            <Swatch className={classes.negative} label="Negative" />
-            <Swatch className={classes.neutral} label="Neutral" />
-            <Swatch className={classes.positive} label="Positive" />
+            <Swatch className={classes.fellThrough} label="Fell through" />
+            <Swatch className={classes.open} label="Open" />
+            <Swatch className={classes.delivered} label="Delivered" />
             <span>· one cell = {perCell} items</span>
           </span>
         }
@@ -85,11 +86,11 @@ export function BitColumns({ days }: BitColumnsProps) {
         <DottedBaseline width={WIDTH} y={HEIGHT - 2} />
         {days.map((day, index) => {
           const x = index * (columnWidth + COLUMN_GAP);
-          const [positive, neutral, negative] = allocateCells(day, perCell);
+          const [delivered, open, fellThrough] = allocateCells(day, perCell);
           const segments = [
-            { cells: positive, className: classes.positive },
-            { cells: neutral, className: classes.neutral },
-            { cells: negative, className: classes.negative },
+            { cells: delivered, className: classes.delivered },
+            { cells: open, className: classes.open },
+            { cells: fellThrough, className: classes.fellThrough },
           ];
           let y = HEIGHT - 2;
           return (
@@ -136,12 +137,12 @@ export function BitColumns({ days }: BitColumnsProps) {
           value={`${formatCount(peak)} · ${readings.peakLabel}`}
         />
         <Reading
-          label="Negative share, 30d"
-          value={`${readings.negativeShare}%`}
+          label="Fell through, 30d"
+          value={`${readings.fellThroughShare}%`}
         />
         <Reading
-          label="Negative share, 3d"
-          value={`${readings.recentNegativeShare}%`}
+          label="Fell through, 3d"
+          value={`${readings.recentFellThroughShare}%`}
         />
       </dl>
     </Stack>
@@ -149,15 +150,15 @@ export function BitColumns({ days }: BitColumnsProps) {
 }
 
 /**
- * Cells for a day, as `[positive, neutral, negative]`, summing to the cells
+ * Cells for a day, as `[delivered, open, fellThrough]`, summing to the cells
  * the day's total earns. Largest remainder decides where the odd cell goes.
  */
 function allocateCells(
-  day: DayVolume,
+  day: DayOrders,
   perCell: number,
 ): [number, number, number] {
-  const parts = [day.positive, day.neutral, day.negative];
-  const total = cellsFor(day.positive + day.neutral + day.negative, perCell);
+  const parts = [day.delivered, day.open, day.fellThrough];
+  const total = cellsFor(day.delivered + day.open + day.fellThrough, perCell);
   const raw = parts.map((value) => value / perCell);
   const floors = raw.map(Math.floor);
   let remaining = total - floors.reduce((sum, n) => sum + n, 0);
@@ -192,7 +193,7 @@ function Reading({ label, value }: { label: string; value: string }) {
   );
 }
 
-function summarise(days: DayVolume[], totals: number[], peak: number) {
+function summarise(days: DayOrders[], totals: number[], peak: number) {
   const sorted = [...totals].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
   const peakIndex = totals.indexOf(peak);
@@ -203,18 +204,18 @@ function summarise(days: DayVolume[], totals: number[], peak: number) {
   const sum = (from: number) =>
     days.slice(from).reduce(
       (acc, d) => ({
-        negative: acc.negative + d.negative,
-        total: acc.total + d.negative + d.neutral + d.positive,
+        fellThrough: acc.fellThrough + d.fellThrough,
+        total: acc.total + d.fellThrough + d.open + d.delivered,
       }),
-      { negative: 0, total: 0 },
+      { fellThrough: 0, total: 0 },
     );
-  const share = (s: { negative: number; total: number }) =>
-    s.total === 0 ? 0 : Math.round((s.negative / s.total) * 100);
+  const share = (s: { fellThrough: number; total: number }) =>
+    s.total === 0 ? 0 : Math.round((s.fellThrough / s.total) * 100);
   return {
     median,
     peakLabel,
-    negativeShare: share(sum(0)),
-    recentNegativeShare: share(sum(Math.max(0, days.length - 3))),
+    fellThroughShare: share(sum(0)),
+    recentFellThroughShare: share(sum(Math.max(0, days.length - 3))),
   };
 }
 

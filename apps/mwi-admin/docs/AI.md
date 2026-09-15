@@ -37,14 +37,14 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 
 ### What exists today
 
-**Phases 0–7.** The scaffold, the contract intake, identity, the catalogue's
+**Phases 0–8.** The scaffold, the contract intake, identity, the catalogue's
 structure, products and stock, the order queue, customer oversight and review
-moderation, and the four governance surfaces — the company profile, staff
-accounts, the audit log and the policy registry.
+moderation, the four governance surfaces — the company profile, staff accounts,
+the audit log and the policy registry — and the landing dashboard.
 
 **Every one of the 94 endpoints this app owns now has a screen behind it.**
-`docs/backend/_project/COVERAGE.md` has no unmapped rows left. What remains is
-the dashboard (Phase 8), the chrome (Phase 9), and the live cutover (Phase 10).
+`docs/backend/_project/COVERAGE.md` has no unmapped rows left. The dashboard is built. What remains is
+the chrome (Phase 9) and the live cutover (Phase 10).
 
 Identity is built against the real `authenticate` contract: `device_id`, the
 in-place MFA step, both forced gates, boot-time session restore, and
@@ -204,7 +204,7 @@ reload bounces a signed-in operator to the door.
 | Accounts  | `modules/accounts`           | `[MULTI_PAGE]`    | `/accounts` ·`/[id]` — **superadmin only**          | `modules/accounts/docs/AI.md`           |
 | Audit     | `modules/audit`              | `[MULTI_PAGE]`    | `/audit` ·`/[id]`                                   | `modules/audit/docs/AI.md`              |
 | Policy    | `modules/policy`             | `[CUSTOM]`        | `/policy` ·`/[permissionKey]`                       | `modules/policy/docs/AI.md`             |
-| Overview  | `modules/overview`           | `[NOT_CONTAINED]` | `/`                                                 | —                                       |
+| Overview  | `modules/overview`           | `[NOT_CONTAINED]` | `/`                                                 | `modules/overview/docs/AI.md`           |
 
 `modules/catalogue/` carries a group barrel (`modules/catalogue/index.ts`) because
 three modules nest under it. `orders`, `customers` and `reviews` are top-level and
@@ -214,10 +214,12 @@ one would be a second place for the same fact to go stale.
 **The folder is `taxonomy`; the navigation says "Structure".** Nobody behind a
 counter says taxonomy. The code keeps the domain's word and the operator gets theirs.
 
-`ModuleOverview` is a **placeholder**. The real dashboard is Phase 8, and it is
-last because every figure on it is a count taken from a list that does not exist
-yet — `meta.count` on a filtered query, because the backend has no analytics
-endpoint.
+`ModuleOverview` is **the real dashboard** as of Phase 8. Every figure on it is
+`meta.count` on a filtered list query with `?page_size=1`, because the backend
+has no analytics endpoint — which is why it was built last, after the lists it
+counts. It composes the sibling modules' `list*` functions through their
+barrels and owns no endpoint of its own, so the Phase 10 cutover needs no change
+to it at all.
 
 ## Authority model
 

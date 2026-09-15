@@ -47,3 +47,6 @@ export type {
   PaymentStatus,
   TimelineEntry,
 } from "./orders.types";
+
+/** Exposed for `modules/overview`, which counts orders by status via `meta.count`. */
+export { listOrders } from "./orders.api";

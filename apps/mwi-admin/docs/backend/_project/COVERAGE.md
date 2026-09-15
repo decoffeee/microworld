@@ -215,6 +215,23 @@ Rendered as an `<img src>`, not fetched by a query. Two notes that decide how:
 | `GET`  | `/api/v1/inventory/brands/<pk>/logo/` | `inventory.brand.logo`  | `/catalogue` · Brands tab — rendered as `<img src>`, never fetched                                                                                         |
 | `GET`  | `/api/v1/inventory/images/<pk>/file/` | `inventory.image.file`  | `/catalogue/products/[id]` · Images tab via `AuthedImage` — **blob-fetched**, because an `<img>` cannot send the staff token that makes draft preview work |
 
+## Phase 8 — `modules/overview`
+
+**No endpoints of its own.** The dashboard composes the sibling modules'
+`list*` functions with `?page_size=1` and reads `meta.count` — there is no
+analytics endpoint, and none is assumed. So there is nothing to map here that
+is not already mapped above, and adding rows would double-count the six
+endpoints it reads (orders ×2 filters, low-stock, reviews, audit events).
+
+| Read                                      | For                                         |
+| ----------------------------------------- | ------------------------------------------- |
+| `orders.order.list` `?status=` ×3         | Orders needing action — three counts summed |
+| `orders.order.list` `?payment_status=` ×2 | Orders unpaid or part-paid                  |
+| `orders.order.list` (one capped page)     | Orders per day — the **only** row fetch     |
+| `inventory.variant.low_stock`             | The tile and the "Running out" strip        |
+| `customers.review.moderation_queue`       | The tile and the moderation strip           |
+| `audit.event.list`                        | The "Latest activity" strip                 |
+
 ## Tally
 
 | Group                                            | Endpoints | Phase |

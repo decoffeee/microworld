@@ -1,2 +1,5 @@
 export { ModuleOverview } from "./overview";
-export type { ModuleOverviewProps } from "./overview.types";
+
+export { overviewKeys } from "./overview.keys";
+
+export type { OrderVolume, OverviewCounts, TileCount } from "./overview.types";

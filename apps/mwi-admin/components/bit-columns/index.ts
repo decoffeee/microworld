@@ -1,2 +1,2 @@
 export { BitColumns } from "./BitColumns";
-export type { BitColumnsProps } from "./BitColumns.types";
+export type { BitColumnsProps, DayOrders } from "./BitColumns.types";

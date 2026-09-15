@@ -5,17 +5,17 @@
   overflow: visible;
 }
 
-.negative {
+.fellThrough {
   fill: var(--bit-red);
   background: var(--bit-red);
 }
 
-.neutral {
+.open {
   fill: var(--bit-grey);
   background: var(--bit-grey);
 }
 
-.positive {
+.delivered {
   fill: var(--bit-ink);
   background: var(--bit-ink);
 }

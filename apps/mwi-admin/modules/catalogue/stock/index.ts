@@ -45,3 +45,6 @@ export type {
   StockReason,
   WritableStockReason,
 } from "./stock.types";
+
+/** Exposed for `modules/overview`, which counts low-stock variants via `meta.count`. */
+export { listLowStockVariants } from "./stock.api";

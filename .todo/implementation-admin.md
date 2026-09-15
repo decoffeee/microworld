@@ -816,17 +816,56 @@ Built **last** — it composes hooks every other module already owns. No new end
 
 ### Module `modules/overview` (ContainedModule, `/`)
 
-- [ ] `StatTiles` row: orders by status (from the queue counts), unpaid/partial order value, low-stock variant count, pending moderation count
-- [ ] `BitColumns` — orders per day over the window (from `placed_at`)
-- [ ] `StepChart` — order value over time
-- [ ] Low-stock strip → deep-links into `/catalogue/stock`
-- [ ] Moderation queue strip → `/reviews`
-- [ ] Recent audit events → `/audit`
-- [ ] **Every tile is derived from list `meta.count` on a filtered query.** There is no analytics endpoint — do not invent one, and do not fetch full pages to count rows (`?page_size=1` and read `meta.count`).
-- [ ] `MaybeLink` for any nav row whose route does not exist yet
-- [ ] Verify + commit: `[mwi-admin/overview] add: the signed-in landing dashboard`
+- [x] `StatTiles` row: orders by status (from the queue counts), unpaid/partial order value, low-stock variant count, pending moderation count
+- [x] `BitColumns` — orders per day over the window (from `placed_at`)
+- [x] `StepChart` — order value over time
+- [x] Low-stock strip → deep-links into `/catalogue/stock`
+- [x] Moderation queue strip → `/reviews`
+- [x] Recent audit events → `/audit`
+- [x] **Every tile is derived from list `meta.count` on a filtered query.** There is no analytics endpoint — do not invent one, and do not fetch full pages to count rows (`?page_size=1` and read `meta.count`).
+- [x] `MaybeLink` for any nav row whose route does not exist yet
+- [x] Verify + commit: `[mwi-admin/overview] add: the signed-in landing dashboard`
 
 ---
+
+**Built inline** — `[NOT_CONTAINED]`, and the builder contract keeps those with
+the orchestrator.
+
+**`DayVolume` was reshaped here, as planned.** The chart came across from the
+clone speaking sentiment — `negative`/`neutral`/`positive` — and its own
+docblock said Phase 8 would rename it once the real field names were known.
+It is now `DayOrders`: `delivered` at the foot in ink, `open` in grey, and
+`fellThrough` (cancelled or returned) on top in red — on top because that is
+where the eye lands scanning thirty columns, and it is the only band worth
+finding. The readings changed with it: "Negative share, 30d" is now "Fell
+through, 30d". The arithmetic underneath — largest-remainder cell allocation —
+was kept untouched, which is what the original note said was worth keeping.
+
+**The dashboard owns no endpoints.** It composes four sibling modules' `list*`
+functions through their barrels, which each gained one narrow export for it. At
+the Phase 10 cutover it needs no change at all.
+
+**Three things this page could have got wrong and did not:**
+
+- **A pending or failed count is not a zero.** `TileCount.value` is `0` in all
+  three cases, and a confident `0` beside "Variants low on stock" is
+  indistinguishable from good news. `CountTile` keeps skeleton, retry and
+  number apart, and "Nothing needs attention" only appears when all four
+  counts actually _settled_ at zero.
+- **"Orders needing action" is three queries summed**, because `?status=` takes
+  one value — so the tile is pending until all three land. A partial sum shown
+  as a total is a wrong number shown confidently.
+- **The chart can be truncated and says so.** The queue has no date filter and
+  no aggregate, so the window is bucketed from one capped page of the newest
+  orders. Thirty columns with a flat left-hand side is indistinguishable from
+  thirty quiet days, and a busy shop would read its own success as a slump.
+
+**One requirement shipped deliberately narrower than asked.** The tile was
+specified as "unpaid or partial order **value**"; `meta.count` gives how many,
+never how much, and a rupee total would need every matching order fetched and
+summed client-side — the one pattern this page is forbidden to use. It ships as
+a count with a label that says "orders", and the rupee figure stays recorded as
+surviving RED needing a backend aggregate.
 
 ## Phase 9 — Chrome, navigation and the AI map
 
