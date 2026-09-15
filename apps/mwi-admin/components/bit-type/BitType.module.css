@@ -1,0 +1,47 @@
+/*
+ * The app's five type voices.
+ *
+ * A figure is set in the dot-matrix face, a label in the mono face, prose in
+ * the body font. The sizes here are the base of each voice; a caller sets its
+ * own size through `className` when a place needs one (a 7rem hero figure has
+ * no theme step, and neither does a 1.375rem count on a card).
+ */
+
+.figure {
+  font-family: var(--bit-font-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.mono {
+  font-family: var(--bit-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-family: var(--bit-font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bit-ink-3);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--bit-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bit-ink);
+  white-space: nowrap;
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+  color: var(--bit-ink-2);
+  text-wrap: pretty;
+}

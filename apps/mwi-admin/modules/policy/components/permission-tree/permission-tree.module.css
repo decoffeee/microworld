@@ -1,0 +1,42 @@
+/*
+ * The tree's own geometry, following `catalogue/taxonomy`'s
+ * `category-tree.module.css` pattern exactly: no `light-dark()` — both
+ * schemes are written out against `[data-mantine-color-scheme="dark"]`
+ * (`design-system.md` §6, `docs/AI.md` → Do not do).
+ */
+
+.row {
+  align-items: center;
+  border-radius: var(--mantine-radius-sm);
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  padding: 4px var(--mantine-spacing-xs);
+  width: 100%;
+  text-align: left;
+}
+
+.row:hover {
+  background: var(--mantine-color-gray-0);
+}
+
+[data-mantine-color-scheme="dark"] .row:hover {
+  background: var(--mantine-color-dark-6);
+}
+
+/* The one visible focus ring the tree owes its keyboard user. Mantine's
+   `UnstyledButton` carries none of its own. */
+.row:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.nested {
+  margin-left: 20px;
+}
+
+/* An inactive/retired permission is dimmed, never hidden — only reachable at
+   all with "Show retired permissions" on, and dimming (not a grey text
+   colour) keeps its badges legible while marking it as not the default view. */
+.inactive {
+  opacity: 0.6;
+}
