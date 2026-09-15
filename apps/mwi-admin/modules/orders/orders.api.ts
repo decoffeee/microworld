@@ -1,6 +1,11 @@
-import { listParams } from "@/lib/pagination";
+// Type-only import: `ApiResponse` is how the envelope's `meta` is read off an
+// Axios response. The app's `no-restricted-imports` rule exists to stop a
+// component from building its own client — nothing is constructed here.
 
-import * as fixtures from "./orders.fixtures";
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
+import { listParams, toQuery } from "@/lib/pagination";
+
 import type {
   CustomerOption,
   FeeInput,
@@ -15,10 +20,10 @@ import type {
 } from "./orders.types";
 
 /**
- * The orders module's API layer — and its integration seam.
+ * The orders module's API layer, against the real `orders` backend.
  *
- * Real signatures, stubbed bodies. **Delete `orders.fixtures.ts` in the same
- * commit that swaps these bodies** (Phase 10).
+ * Trailing slashes are mandatory throughout — Django redirects a path without
+ * one, and a redirect drops the method on a POST.
  *
  * ## The one thing this layer exists to get right
  *
@@ -37,16 +42,26 @@ import type {
  */
 
 /**
- * `GET /orders/admin/` — **paginated, newest first, no sort param.**
+ * `GET /inventory/products/<id>/`, narrowed to what the variant picker reads.
  *
- * ```ts
- * export async function listOrders(page: number, filters: OrderQueueFilters) {
- *   const response = (await api.get<OrderAdminRow[]>("/orders/admin/", {
- *     params: toQuery(listParams({ page, pageSize: 20, filters })),
- *   })) as ApiResponse<OrderAdminRow[]>;
- *   return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
- * }
- * ```
+ * The full shape is `ProductAdminDetail` over in `catalogue/products`. It is
+ * restated rather than imported: this pair of functions is a stand-in until
+ * that module exports its own picker (see `searchProducts` below), and a
+ * cross-module type import would outlive the stand-in.
+ */
+interface ProductDetailResponse {
+  name: string;
+  variants: {
+    id: string;
+    sku: string;
+    name_suffix: string;
+    price: string;
+    stock_cached: number;
+  }[];
+}
+
+/**
+ * `GET /orders/admin/` — **paginated, newest first, no sort param.**
  *
  * `listParams` is not optional: `page_size` only reaches the wire through
  * `filters`, because `createResourceApi`'s `pageSize` is a name this backend
@@ -61,34 +76,20 @@ export async function listOrders(
   pageSize: number,
   filters: OrderQueueFilters,
 ): Promise<{ rows: OrderAdminRow[]; total: number }> {
-  // Built here even under fixtures, so the shape that reaches the wire at the
-  // cutover is the shape this module has been exercising all along.
-  const params = listParams({ page, pageSize, filters: { ...filters } });
-  return fixtures.listOrders(params);
+  const response = (await api.get<OrderAdminRow[]>("/orders/admin/", {
+    params: toQuery(listParams({ page, pageSize, filters: { ...filters } })),
+  })) as ApiResponse<OrderAdminRow[]>;
+  return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
 }
 
-/**
- * `GET /orders/admin/<id>/`
- *
- * ```ts
- * const { data } = await api.get<OrderAdminDetail>(`/orders/admin/${id}/`);
- * return data;
- * ```
- */
+/** `GET /orders/admin/<id>/` */
 export async function getOrder(id: string): Promise<OrderAdminDetail> {
-  return fixtures.getOrder(id);
+  const { data } = await api.get<OrderAdminDetail>(`/orders/admin/${id}/`);
+  return data;
 }
 
 /**
  * `POST /orders/admin/<id>/transition/` — **returns the full refreshed order.**
- *
- * ```ts
- * const { data } = await api.post<OrderAdminDetail>(
- *   `/orders/admin/${id}/transition/`,
- *   input,
- * );
- * return data;
- * ```
  *
  * Only the edges in `TRANSITIONS` are accepted.
  * `ORDERS_ORDER_TRANSITION_INVALID` means the edge is not allowed **or the
@@ -99,19 +100,15 @@ export async function transitionOrder(
   id: string,
   input: TransitionInput,
 ): Promise<OrderAdminDetail> {
-  return fixtures.transitionOrder(id, input);
+  const { data } = await api.post<OrderAdminDetail>(
+    `/orders/admin/${id}/transition/`,
+    input,
+  );
+  return data;
 }
 
 /**
  * `PATCH /orders/admin/<id>/` — **returns the full refreshed order.**
- *
- * ```ts
- * const { data } = await api.patch<OrderAdminDetail>(
- *   `/orders/admin/${id}/`,
- *   input,
- * );
- * return data;
- * ```
  *
  * Settable **only while `pending` or `confirmed`**
  * (`ORDERS_ORDER_FEE_LOCKED` after), re-settable as often as needed until then,
@@ -122,19 +119,15 @@ export async function setDeliveryFee(
   id: string,
   input: FeeInput,
 ): Promise<OrderAdminDetail> {
-  return fixtures.setDeliveryFee(id, input);
+  const { data } = await api.patch<OrderAdminDetail>(
+    `/orders/admin/${id}/`,
+    input,
+  );
+  return data;
 }
 
 /**
  * `POST /orders/admin/<id>/payments/` → **201, and only the record.**
- *
- * ```ts
- * const { data } = await api.post<PaymentRecord>(
- *   `/orders/admin/${id}/payments/`,
- *   input,
- * );
- * return data;
- * ```
  *
  * **Append-only and permanent** — no edit, no delete. A correction is a
  * compensating record. **A negative `amount` is a refund.** Any status accepts
@@ -146,16 +139,15 @@ export async function addPayment(
   id: string,
   input: PaymentInput,
 ): Promise<PaymentRecord> {
-  return fixtures.addPayment(id, input);
+  const { data } = await api.post<PaymentRecord>(
+    `/orders/admin/${id}/payments/`,
+    input,
+  );
+  return data;
 }
 
 /**
  * `POST /orders/admin/` → **201** with the order at `pending`.
- *
- * ```ts
- * const { data } = await api.post<OrderAdminDetail>("/orders/admin/", input);
- * return data;
- * ```
  *
  * `channel` must be `phone` or `walk_in` — **`online` is checkout-only**. Runs
  * the same one-transaction core as checkout: the order number, the price and
@@ -168,19 +160,13 @@ export async function addPayment(
  * created.
  */
 export async function placeOrder(input: PlaceInput): Promise<OrderAdminDetail> {
-  return fixtures.placeOrder(input);
+  const { data } = await api.post<OrderAdminDetail>("/orders/admin/", input);
+  return data;
 }
 
 /**
- * The customer picker's search — **`customers`' endpoint, not this app's.**
- *
- * ```ts
- * // GET /customers/admin/?q=… — paginated, so this is a server search.
- * const response = (await api.get("/customers/admin/", {
- *   params: toQuery(listParams({ page: 1, pageSize: 20, filters: { q } })),
- * })) as ApiResponse<CustomerAdminList[]>;
- * return (response.data ?? []).map(toOption);
- * ```
+ * The customer picker's search — `GET /customers/admin/?q=…`, **`customers`'
+ * endpoint, not this app's.**
  *
  * A server search rather than a client filter over one page: the shop will have
  * more customers than a page holds, and `?q=` covers **name, email and phone**
@@ -188,14 +174,23 @@ export async function placeOrder(input: PlaceInput): Promise<OrderAdminDetail> {
  *
  * Phase 6 builds the real `customers` module on this endpoint. This function is
  * replaced by its export then — it lives here now only so the placement form is
- * not blocked on a phase that has not run.
+ * not blocked on a phase that has not run. The row carries more fields than the
+ * picker needs, so it is narrowed to `CustomerOption` here.
  */
 export async function searchCustomers(q: string): Promise<CustomerOption[]> {
-  return fixtures.searchCustomers(q);
+  const response = (await api.get<CustomerOption[]>("/customers/admin/", {
+    params: toQuery(listParams({ page: 1, pageSize: 20, filters: { q } })),
+  })) as ApiResponse<CustomerOption[]>;
+  return (response.data ?? []).map(({ id, name, email, phone }) => ({
+    id,
+    name,
+    email,
+    phone,
+  }));
 }
 
 /**
- * The add-item modal's product search.
+ * The add-item modal's product search — `GET /inventory/products/?q=`.
  *
  * > **This is deliberately two calls, and the contract is why.**
  * > `GET /inventory/products/?q=` searches name **or variant SKU** but returns
@@ -204,21 +199,40 @@ export async function searchCustomers(q: string): Promise<CustomerOption[]> {
  * > control that picks a variant, and pretending otherwise would mean fetching a
  * > detail per search result.
  *
- * ```ts
- * const list = await api.get("/inventory/products/", { params: { q } });
- * // …then, on selection only:
- * const detail = await api.get(`/inventory/products/${id}/`);
- * ```
+ * `listVariantsForProduct` below is the second call, made on selection only.
  */
 export async function searchProducts(
   q: string,
 ): Promise<{ id: string; name: string; variant_count: number }[]> {
-  return fixtures.searchProducts(q);
+  const { data } = await api.get<
+    { id: string; name: string; variant_count: number }[]
+  >("/inventory/products/", { params: { q } });
+  return (data ?? []).map(({ id, name, variant_count }) => ({
+    id,
+    name,
+    variant_count,
+  }));
 }
 
-/** The second half of that pair: one product's purchasable variants. */
+/**
+ * The second half of that pair: one product's purchasable variants, from
+ * `GET /inventory/products/<id>/`.
+ *
+ * The path is the one `searchProducts`' own note names — this function's
+ * docblock never spelled out a method of its own.
+ */
 export async function listVariantsForProduct(
   productId: string,
 ): Promise<VariantOption[]> {
-  return fixtures.listVariantsForProduct(productId);
+  const { data } = await api.get<ProductDetailResponse>(
+    `/inventory/products/${productId}/`,
+  );
+  return (data.variants ?? []).map((variant) => ({
+    variant: variant.id,
+    product_name: data.name,
+    variant_suffix: variant.name_suffix,
+    sku: variant.sku,
+    unit_price: variant.price,
+    stock_cached: variant.stock_cached,
+  }));
 }

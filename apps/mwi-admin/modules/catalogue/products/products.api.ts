@@ -1,13 +1,14 @@
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
 import { toMoneyString } from "@/lib/money";
 import {
   isPageOutOfRange,
   listParams,
+  toQuery,
   type PageRequest,
 } from "@/lib/pagination";
 
-import * as fixtures from "./products.fixtures";
 import { productsErrorCode } from "./products.constants";
-import type { VariantWriteInput } from "./products.fixtures";
 import {
   axisValuesToIds,
   facetValuesToIds,
@@ -31,15 +32,14 @@ import type {
 
 /**
  * Products' API layer — the same shape as `taxonomy.api.ts`: real signatures,
- * stubbed bodies. **Delete `products.fixtures.ts` in the same commit that
- * swaps these bodies** (Phase 10).
+ * real calls against `@/lib/api`.
  *
- * **Every function names its method, its path and its error codes.** A full
- * `api.*` snippet is written out only where the call shape is not obvious from
- * that — the paginated list and its params, the multipart image `POST`, the
- * two collection-replacing `PUT`s. Spelling out
- * `api.delete("/inventory/products/<id>/")` eighteen times would be
- * boilerplate that hides the four that are worth reading.
+ * **Every function's docblock still names its method, its path and its error
+ * codes** — the codes especially, since nothing in a body reveals them. The
+ * `api.*` examples those docblocks carried while the bodies were stubs are
+ * gone: the four that were worth reading — the paginated list and its params,
+ * the multipart image `POST`, the two collection-replacing `PUT`s — are now
+ * the code directly below the prose that explains them.
  *
  * ## Three mappings this layer owns, so no component sees them
  *
@@ -58,8 +58,7 @@ import type {
 /**
  * The shape of `?status=` / `?category=` / `?brand=` / `?q=` / `?featured=`.
  * Documentation only — `DataTableShell`'s own `FilterState` is a generic
- * `Record<string, unknown>`, so `listProducts` accepts that and narrows per
- * key in `products.fixtures.ts`, the same way the real client would send
+ * `Record<string, unknown>`, so `listProducts` accepts that and sends
  * whatever the toolbar collected straight through as query params.
  *
  * `featured` is a **string** (`"true"` or absent) — `inventory` §3: any
@@ -76,24 +75,18 @@ export interface ProductListFilters {
 
 /**
  * `GET /inventory/products/` — **paginated**, `?page_size=` via
- * `listParams()` (this backend wants `page_size`, not `pageSize`).
- *
- * ```ts
- * const { data, meta } = await api.get<ProductAdminRow[]>("/inventory/products/", {
- *   params: listParams({ page, pageSize, filters }).filters,
- * });
- * return { rows: data, total: meta.count };
- * ```
+ * `listParams()` (this backend wants `page_size`, not `pageSize`), flattened
+ * onto the query by `toQuery()`.
  */
 export async function listProducts(
   request: PageRequest,
 ): Promise<{ rows: ProductAdminRow[]; total: number }> {
-  const params = listParams(request);
   try {
-    return await fixtures.listProducts({
-      page: params.page,
-      filters: params.filters,
-    });
+    const response = (await api.get<ProductAdminRow[]>("/inventory/products/", {
+      params: toQuery(listParams(request)),
+    })) as ApiResponse<ProductAdminRow[]>;
+    const rows = response.data ?? [];
+    return { rows, total: response.meta?.count ?? rows.length };
   } catch (error) {
     // The 404-on-out-of-range-page absorbed here — see the module docblock.
     if (isPageOutOfRange(fixtureStatus(error), request.page)) {
@@ -105,24 +98,21 @@ export async function listProducts(
 
 /** `GET /inventory/products/<id>/`. */
 export async function getProduct(id: string): Promise<ProductAdminDetail> {
-  return fixtures.getProduct(id);
+  const { data } = await api.get<ProductAdminDetail>(
+    `/inventory/products/${id}/`,
+  );
+  return data;
 }
 
-/**
- * `POST /inventory/products/` → **201**, a draft.
- *
- * ```ts
- * const { data } = await api.post<ProductAdminDetail>(
- *   "/inventory/products/",
- *   values,
- * );
- * return data;
- * ```
- */
+/** `POST /inventory/products/` → **201**, a draft. */
 export async function createProduct(
   values: ProductNewFormValues,
 ): Promise<ProductAdminDetail> {
-  return fixtures.createProduct(values);
+  const { data } = await api.post<ProductAdminDetail>(
+    "/inventory/products/",
+    values,
+  );
+  return data;
 }
 
 /**
@@ -135,7 +125,11 @@ export async function updateProduct(
   id: string,
   values: ProductBasicsFormValues,
 ): Promise<ProductAdminDetail> {
-  return fixtures.updateProduct(id, values);
+  const { data } = await api.patch<ProductAdminDetail>(
+    `/inventory/products/${id}/`,
+    values,
+  );
+  return data;
 }
 
 /**
@@ -144,17 +138,23 @@ export async function updateProduct(
  * published, and free of stock movements anywhere on its variants.
  */
 export async function removeProduct(id: string): Promise<void> {
-  return fixtures.removeProduct(id);
+  await api.delete(`/inventory/products/${id}/`);
 }
 
 /** `POST /inventory/products/<id>/publish/`. `INVENTORY_PRODUCT_PUBLISH_BLOCKED` (400). */
 export async function publishProduct(id: string): Promise<ProductAdminDetail> {
-  return fixtures.publishProduct(id);
+  const { data } = await api.post<ProductAdminDetail>(
+    `/inventory/products/${id}/publish/`,
+  );
+  return data;
 }
 
 /** `POST /inventory/products/<id>/archive/`. `INVENTORY_PRODUCT_STATUS_INVALID` (400). */
 export async function archiveProduct(id: string): Promise<ProductAdminDetail> {
-  return fixtures.archiveProduct(id);
+  const { data } = await api.post<ProductAdminDetail>(
+    `/inventory/products/${id}/archive/`,
+  );
+  return data;
 }
 
 // ─── Specifications ──────────────────────────────────────────────────────
@@ -162,20 +162,16 @@ export async function archiveProduct(id: string): Promise<ProductAdminDetail> {
 /**
  * `PUT /inventory/products/<id>/specifications/` — replaces wholesale.
  * Sends a **bare array**; `display_order` comes from position.
- *
- * ```ts
- * const { data } = await api.put<SpecificationRow[]>(
- *   `/inventory/products/${id}/specifications/`,
- *   specGroupsToRows(groups),
- * );
- * return data;
- * ```
  */
 export async function replaceSpecifications(
   id: string,
   groups: SpecGroupFormValue[],
 ): Promise<SpecificationRow[]> {
-  return fixtures.replaceSpecifications(id, specGroupsToRows(groups));
+  const { data } = await api.put<SpecificationRow[]>(
+    `/inventory/products/${id}/specifications/`,
+    specGroupsToRows(groups),
+  );
+  return data;
 }
 
 // ─── Attributes ──────────────────────────────────────────────────────────
@@ -194,7 +190,11 @@ export async function replaceAttributes(
   const payload: AttributeValueIdsPayload = {
     attribute_value_ids: facetValuesToIds(facetValues),
   };
-  return fixtures.replaceAttributes(id, payload.attribute_value_ids);
+  const { data } = await api.put<ProductAttributeLink[]>(
+    `/inventory/products/${id}/attributes/`,
+    payload,
+  );
+  return data;
 }
 
 // ─── Variants ────────────────────────────────────────────────────────────
@@ -207,7 +207,11 @@ export async function createVariant(
   productId: string,
   values: VariantFormValues,
 ): Promise<VariantAdmin> {
-  return fixtures.createVariant(productId, toVariantWriteInput(values));
+  const { data } = await api.post<VariantAdmin>(
+    `/inventory/products/${productId}/variants/`,
+    toVariantWriteInput(values),
+  );
+  return data;
 }
 
 /** `PATCH /inventory/variants/<id>/`. Sending `attribute_value_ids` replaces the set wholesale. */
@@ -215,7 +219,30 @@ export async function updateVariant(
   id: string,
   values: VariantFormValues,
 ): Promise<VariantAdmin> {
-  return fixtures.updateVariant(id, toVariantWriteInput(values));
+  const { data } = await api.patch<VariantAdmin>(
+    `/inventory/variants/${id}/`,
+    toVariantWriteInput(values),
+  );
+  return data;
+}
+
+/**
+ * What a variant write actually puts on the wire. Lived in
+ * `products.fixtures.ts` until the cutover deleted it; it is the api layer's
+ * type, and `toVariantWriteInput` below is its only producer.
+ */
+interface VariantWriteInput {
+  sku: string;
+  name_suffix: string;
+  attribute_value_ids: string[];
+  price: string;
+  compare_at_price: string | null;
+  cost_price: string | null;
+  low_stock_threshold: number;
+  is_default: boolean;
+  is_active: boolean;
+  barcode: string;
+  weight_grams: number | null;
 }
 
 /** Money as strings on the wire (`inventory` §9) — never a native float. */
@@ -241,7 +268,7 @@ function toVariantWriteInput(values: VariantFormValues): VariantWriteInput {
 
 /** `DELETE /inventory/variants/<id>/` — **superadmin**. `INVENTORY_VARIANT_DELETE_BLOCKED` is **409**. */
 export async function removeVariant(id: string): Promise<void> {
-  return fixtures.removeVariant(id);
+  await api.delete(`/inventory/variants/${id}/`);
 }
 
 /**
@@ -254,7 +281,10 @@ export async function setVariantActive(
   id: string,
   isActive: boolean,
 ): Promise<VariantAdmin> {
-  return fixtures.setVariantActive(id, isActive);
+  const { data } = await api.patch<VariantAdmin>(`/inventory/variants/${id}/`, {
+    is_active: isActive,
+  });
+  return data;
 }
 
 // ─── Images ──────────────────────────────────────────────────────────────
@@ -270,23 +300,29 @@ export interface ImageUploadInput {
 /**
  * `POST /inventory/products/<id>/images/` — multipart.
  *
- * ```ts
- * const form = new FormData();
- * form.append("image", input.file);
- * form.append("alt_text", input.alt_text);
- * if (input.variant) form.append("variant", input.variant);
- * const { data } = await api.post<Image>(
- *   `/inventory/products/${productId}/images/`,
- *   form,
- * );
- * return data;
- * ```
+ * No `Content-Type` header is set by hand: the multipart boundary is
+ * generated with the `FormData` body, and a header written here would omit
+ * it, so the request arrives unparseable and every field is rejected at once.
  */
 export async function uploadImage(
   productId: string,
   input: ImageUploadInput,
 ): Promise<Image> {
-  return fixtures.uploadImage(productId, input);
+  const form = new FormData();
+  form.append("image", input.file);
+  form.append("alt_text", input.alt_text);
+  if (input.variant) form.append("variant", input.variant);
+  if (input.display_order !== undefined) {
+    form.append("display_order", String(input.display_order));
+  }
+  if (input.is_primary !== undefined) {
+    form.append("is_primary", String(input.is_primary));
+  }
+  const { data } = await api.post<Image>(
+    `/inventory/products/${productId}/images/`,
+    form,
+  );
+  return data;
 }
 
 /**
@@ -297,7 +333,8 @@ export async function updateImage(
   id: string,
   values: { alt_text?: string; display_order?: number; is_primary?: boolean },
 ): Promise<Image> {
-  return fixtures.updateImage(id, values);
+  const { data } = await api.patch<Image>(`/inventory/images/${id}/`, values);
+  return data;
 }
 
 /**
@@ -306,7 +343,7 @@ export async function updateImage(
  * `INVENTORY_PRODUCT_PUBLISH_BLOCKED`.
  */
 export async function removeImage(id: string): Promise<void> {
-  return fixtures.removeImage(id);
+  await api.delete(`/inventory/images/${id}/`);
 }
 
 // ─── Related ─────────────────────────────────────────────────────────────
@@ -316,7 +353,11 @@ export async function createRelated(
   productId: string,
   values: RelatedFormValues,
 ): Promise<RelatedProductRef> {
-  return fixtures.createRelated(productId, values);
+  const { data } = await api.post<RelatedProductRef>(
+    `/inventory/products/${productId}/related/`,
+    values,
+  );
+  return data;
 }
 
 /**
@@ -324,7 +365,7 @@ export async function createRelated(
  * product's. Admin-available, not superadmin-gated.
  */
 export async function removeRelated(linkId: string): Promise<void> {
-  return fixtures.removeRelated(linkId);
+  await api.delete(`/inventory/related/${linkId}/`);
 }
 
 // ─── Shared ──────────────────────────────────────────────────────────────

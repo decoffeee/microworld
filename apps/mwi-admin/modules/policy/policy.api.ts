@@ -1,4 +1,8 @@
-import * as fixtures from "./policy.fixtures";
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
+import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
+
+import { policyErrorStatus } from "./policy.constants";
 import type {
   PolicyApplication,
   PolicyApplicationDetail,
@@ -10,11 +14,9 @@ import type {
 } from "./policy.types";
 
 /**
- * The registry's API layer — and its integration seam.
+ * The registry's API layer.
  *
- * Real signatures, stubbed bodies. Nothing above this file knows the data is
- * fabricated. **Delete `policy.fixtures.ts` in the same commit that swaps
- * these bodies** (Phase 10).
+ * Real signatures over real requests.
  *
  * ## All seven endpoints, all read-only
  *
@@ -45,32 +47,22 @@ import type {
 
 /**
  * `GET /policy/apps/` — paginated.
- *
- * ```ts
- * import { isPageOutOfRange, listParams } from "@/lib/pagination";
- * import { policyErrorStatus } from "./policy.constants";
- *
- * export async function listApplications(page: number, pageSize: number) {
- *   try {
- *     const { data, meta } = await api.get<PolicyApplication[]>(
- *       "/policy/apps/",
- *       { params: listParams({ page, pageSize }) },
- *     );
- *     return { rows: data, total: meta.count ?? 0 };
- *   } catch (error) {
- *     if (isPageOutOfRange(policyErrorStatus(error), page)) {
- *       return { rows: [], total: 0 };
- *     }
- *     throw error;
- *   }
- * }
- * ```
  */
 export async function listApplications(
   page: number,
   pageSize: number,
 ): Promise<{ rows: PolicyApplication[]; total: number }> {
-  return fixtures.listApplications(page, pageSize);
+  try {
+    const response = (await api.get<PolicyApplication[]>("/policy/apps/", {
+      params: toQuery(listParams({ page, pageSize })),
+    })) as ApiResponse<PolicyApplication[]>;
+    return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
+  } catch (error) {
+    if (isPageOutOfRange(policyErrorStatus(error), page)) {
+      return { rows: [], total: 0 };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -78,18 +70,14 @@ export async function listApplications(
  *
  * `NOT_FOUND` (404) for an unregistered `app_key` — the caller shows "not
  * registered", not a crash (`policy_engine_flows.md`, step 4).
- *
- * ```ts
- * const { data } = await api.get<PolicyApplicationDetail>(
- *   `/policy/apps/${appKey}/`,
- * );
- * return data;
- * ```
  */
 export async function getApplication(
   appKey: string,
 ): Promise<PolicyApplicationDetail> {
-  return fixtures.getApplication(appKey);
+  const { data } = await api.get<PolicyApplicationDetail>(
+    `/policy/apps/${appKey}/`,
+  );
+  return data;
 }
 
 // ─── The permission tree ──────────────────────────────────────────────────────
@@ -103,20 +91,21 @@ export async function getApplication(
  * UI-visible category mapping is silently absent here though it still exists
  * in the registry. Never present a count from this response as the endpoint
  * total.
- *
- * ```ts
- * const { data } = await api.get<PermissionTreeApp[]>(
- *   "/policy/permissions/tree/",
- *   { params: { app: appKey, include_inactive: includeInactive || undefined } },
- * );
- * return data;
- * ```
  */
 export async function getPermissionTree(
   appKey: string | null,
   includeInactive: boolean,
 ): Promise<PermissionTreeApp[]> {
-  return fixtures.getPermissionTree(appKey, includeInactive);
+  const { data } = await api.get<PermissionTreeApp[]>(
+    "/policy/permissions/tree/",
+    {
+      params: {
+        app: appKey ?? undefined,
+        include_inactive: includeInactive || undefined,
+      },
+    },
+  );
+  return data;
 }
 
 // ─── One endpoint ─────────────────────────────────────────────────────────────
@@ -128,19 +117,15 @@ export async function getPermissionTree(
  * deprecation, never deletion, so a 404 here means a typo or a key from
  * another environment. When `is_deprecated` is true, `sunset_at` and
  * `replaced_by_permission_key` drive the retirement banner.
- *
- * ```ts
- * // permissionKey is one raw URL segment — never encodeURIComponent'd.
- * const { data } = await api.get<PolicyEndpoint>(
- *   `/policy/endpoints/${permissionKey}/`,
- * );
- * return data;
- * ```
  */
 export async function getEndpoint(
   permissionKey: string,
 ): Promise<PolicyEndpoint> {
-  return fixtures.getEndpoint(permissionKey);
+  // `permissionKey` is one raw URL segment — never `encodeURIComponent`'d.
+  const { data } = await api.get<PolicyEndpoint>(
+    `/policy/endpoints/${permissionKey}/`,
+  );
+  return data;
 }
 
 /**
@@ -149,18 +134,15 @@ export async function getEndpoint(
  * **The response is `{ forward, backward }`, an object, not an array.**
  * `forward` = what this endpoint requires; `backward` = what would break if it
  * were removed — §"A UI revoking a permission should warn using `backward`."
- *
- * ```ts
- * const { data } = await api.get<PolicyDependencies>(
- *   `/policy/endpoints/${permissionKey}/dependencies/`,
- * );
- * return data;
- * ```
  */
 export async function getEndpointDependencies(
   permissionKey: string,
 ): Promise<PolicyDependencies> {
-  return fixtures.getEndpointDependencies(permissionKey);
+  // `permissionKey` is one raw URL segment — never `encodeURIComponent`'d.
+  const { data } = await api.get<PolicyDependencies>(
+    `/policy/endpoints/${permissionKey}/dependencies/`,
+  );
+  return data;
 }
 
 /**
@@ -168,43 +150,37 @@ export async function getEndpointDependencies(
  *
  * Most-recent-first, never deleted, exactly one `is_current: true` — derived
  * server-side from `version === endpoint.current_version`, not stored.
- *
- * ```ts
- * const { data } = await api.get<PolicyEndpointVersion[]>(
- *   `/policy/endpoints/${permissionKey}/versions/`,
- * );
- * return data;
- * ```
  */
 export async function getEndpointVersions(
   permissionKey: string,
 ): Promise<PolicyEndpointVersion[]> {
-  return fixtures.getEndpointVersions(permissionKey);
+  // `permissionKey` is one raw URL segment — never `encodeURIComponent`'d.
+  const { data } = await api.get<PolicyEndpointVersion[]>(
+    `/policy/endpoints/${permissionKey}/versions/`,
+  );
+  return data;
 }
 
 /**
  * `GET /policy/endpoints/<permission_key>/changelog/` — the only paginated
  * sub-resource, append-only.
- *
- * ```ts
- * try {
- *   const { data, meta } = await api.get<PolicyChangeLog[]>(
- *     `/policy/endpoints/${permissionKey}/changelog/`,
- *     { params: listParams({ page, pageSize }) },
- *   );
- *   return { rows: data, total: meta.count ?? 0 };
- * } catch (error) {
- *   if (isPageOutOfRange(policyErrorStatus(error), page)) {
- *     return { rows: [], total: 0 };
- *   }
- *   throw error;
- * }
- * ```
  */
 export async function getEndpointChangelog(
   permissionKey: string,
   page: number,
   pageSize: number,
 ): Promise<{ rows: PolicyChangeLog[]; total: number }> {
-  return fixtures.getEndpointChangelog(permissionKey, page, pageSize);
+  try {
+    // `permissionKey` is one raw URL segment — never `encodeURIComponent`'d.
+    const response = (await api.get<PolicyChangeLog[]>(
+      `/policy/endpoints/${permissionKey}/changelog/`,
+      { params: toQuery(listParams({ page, pageSize })) },
+    )) as ApiResponse<PolicyChangeLog[]>;
+    return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
+  } catch (error) {
+    if (isPageOutOfRange(policyErrorStatus(error), page)) {
+      return { rows: [], total: 0 };
+    }
+    throw error;
+  }
 }

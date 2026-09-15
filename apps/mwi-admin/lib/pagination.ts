@@ -113,3 +113,32 @@ export function isPageOutOfRange(
 ): boolean {
   return status === 404 && (page ?? 1) > 1;
 }
+
+/**
+ * A `ListParams` flattened into the query object the wire wants.
+ *
+ * `createResourceApi` does this internally with a private `toQuery` that the
+ * package does not export, and **every list docblock in this app's `*.api.ts`
+ * files calls it by that name** — so it exists here, once, rather than being
+ * re-improvised in each of eleven files during the cutover.
+ *
+ * Two jobs, both load-bearing:
+ *
+ * 1. **`filters` is flattened up.** `{ page: 2, filters: { status: "x" } }`
+ *    becomes `{ page: 2, status: "x" }`. A nested object would be serialised as
+ *    `filters[status]=x` and the backend would ignore it.
+ * 2. **`null` and `undefined` are dropped.** An unset filter must be absent,
+ *    not sent empty — `?status=` is a *value* to DRF, and on the customer list
+ *    an unrecognised one silently means "all", which reads as a broken filter
+ *    rather than an error.
+ */
+export function toQuery(params: ListParams): Record<string, unknown> {
+  const { filters, ...rest } = params;
+  const merged: Record<string, unknown> = { ...rest, ...filters };
+
+  for (const key of Object.keys(merged)) {
+    if (merged[key] === null || merged[key] === undefined) delete merged[key];
+  }
+
+  return merged;
+}

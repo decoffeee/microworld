@@ -1,4 +1,5 @@
-import * as fixtures from "./taxonomy.fixtures";
+import { api } from "@/lib/api";
+
 import type {
   Attribute,
   AttributeFormValues,
@@ -18,8 +19,8 @@ import type {
  * The taxonomy's API layer — and its integration seam.
  *
  * Real signatures, stubbed bodies. Nothing above this file knows the data is
- * fabricated. **Delete `taxonomy.fixtures.ts` in the same commit that swaps
- * these bodies** (Phase 10).
+ * All twenty-five functions now call the real API. `taxonomy.fixtures.ts` was
+ * deleted at the Phase 10 cutover.
  *
  * ## Why this is not six `createResourceApi` calls
  *
@@ -58,23 +59,21 @@ import type {
 
 // ─── Departments ─────────────────────────────────────────────────────────────
 
-/**
- * `GET /inventory/departments/` — **unpaginated, all statuses.**
- *
- * ```ts
- * const { data } = await api.get<Department[]>("/inventory/departments/");
- * return data;
- * ```
- */
+/** `GET /inventory/departments/` — **unpaginated, all statuses.** */
 export async function listDepartments(): Promise<Department[]> {
-  return fixtures.listDepartments();
+  const { data } = await api.get<Department[]>("/inventory/departments/");
+  return data ?? [];
 }
 
 /** `POST /inventory/departments/` → **201**. */
 export async function createDepartment(
   values: DepartmentFormValues,
 ): Promise<Department> {
-  return fixtures.createDepartment(values);
+  const { data } = await api.post<Department>(
+    "/inventory/departments/",
+    values,
+  );
+  return data;
 }
 
 /** `PATCH /inventory/departments/<id>/` → 200. */
@@ -82,7 +81,11 @@ export async function updateDepartment(
   id: string,
   values: DepartmentFormValues,
 ): Promise<Department> {
-  return fixtures.updateDepartment(id, values);
+  const { data } = await api.patch<Department>(
+    `/inventory/departments/${id}/`,
+    values,
+  );
+  return data;
 }
 
 /**
@@ -92,7 +95,7 @@ export async function updateDepartment(
  * `INVENTORY_DEPARTMENT_IN_USE` (**409**) while categories reference it.
  */
 export async function removeDepartment(id: string): Promise<void> {
-  return fixtures.removeDepartment(id);
+  await api.delete(`/inventory/departments/${id}/`);
 }
 
 // ─── Categories ──────────────────────────────────────────────────────────────
@@ -104,25 +107,25 @@ export async function removeDepartment(id: string): Promise<void> {
  * `taxonomy.utils.ts` does it.
  */
 export async function listCategories(): Promise<Category[]> {
-  return fixtures.listCategories();
+  const { data } = await api.get<Category[]>("/inventory/categories/");
+  return data ?? [];
 }
 
 /**
  * `POST /inventory/categories/` → **201**.
  *
- * ```ts
- * const { data } = await api.post<Category>("/inventory/categories/", {
- *   ...values,
- *   // A Select cannot hold null, and "" is not the same as absent.
- *   parent: values.parent || null,
- *   product_type: values.product_type || null,
- * });
- * ```
+ * A `Select` cannot hold null, and `""` is not the same as absent — so `parent`
+ * and `product_type` are mapped to `null` here rather than in the form.
  */
 export async function createCategory(
   values: CategoryFormValues,
 ): Promise<Category> {
-  return fixtures.createCategory(values);
+  const { data } = await api.post<Category>("/inventory/categories/", {
+    ...values,
+    parent: values.parent || null,
+    product_type: values.product_type || null,
+  });
+  return data;
 }
 
 /** `PATCH /inventory/categories/<id>/` → 200. Same null mapping. */
@@ -130,7 +133,12 @@ export async function updateCategory(
   id: string,
   values: CategoryFormValues,
 ): Promise<Category> {
-  return fixtures.updateCategory(id, values);
+  const { data } = await api.patch<Category>(`/inventory/categories/${id}/`, {
+    ...values,
+    parent: values.parent || null,
+    product_type: values.product_type || null,
+  });
+  return data;
 }
 
 /**
@@ -146,37 +154,66 @@ export async function reorderCategory(
   id: string,
   input: { parent: string | null; display_order: number },
 ): Promise<Category> {
-  return fixtures.reorderCategory(id, input);
+  const { data } = await api.patch<Category>(
+    `/inventory/categories/${id}/`,
+    input,
+  );
+  return data;
 }
 
 /** `DELETE /inventory/categories/<id>/` — **superadmin only.** 409 `_IN_USE`. */
 export async function removeCategory(id: string): Promise<void> {
-  return fixtures.removeCategory(id);
+  await api.delete(`/inventory/categories/${id}/`);
 }
 
 // ─── Brands ──────────────────────────────────────────────────────────────────
 
+/**
+ * `multipart/form-data` for a brand, used only when a logo file is present.
+ *
+ * **No hand-written `Content-Type`.** The multipart boundary is generated with
+ * the body; setting the header by hand omits it and every field fails at once.
+ */
+function toFormData(values: BrandFormValues): FormData {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null || value === undefined) continue;
+    body.append(key, value instanceof File ? value : String(value));
+  }
+  return body;
+}
+
+/** The same values with `logo` dropped — an unchanged logo is never sent. */
+function withoutLogo(values: BrandFormValues): Record<string, unknown> {
+  const rest: Record<string, unknown> = { ...values };
+  delete rest.logo;
+  return rest;
+}
+
+/**
+ * `GET /inventory/brands/` — unpaginated, active **and** inactive.
+ *
+ * `inventory` §"The six taxonomy resources": every one of the six has exactly
+ * four methods and **no single-record GET — the list is the read surface**, so
+ * an edit form is populated from the row already in hand. `is_active` is a
+ * field to render and filter on client-side, never a server filter.
+ */
 export async function listBrands(): Promise<Brand[]> {
-  return fixtures.listBrands();
+  const { data } = await api.get<Brand[]>("/inventory/brands/");
+  return data ?? [];
 }
 
 /**
  * `POST /inventory/brands/` → **201**. Multipart when a logo is attached.
  *
- * ```ts
- * export async function createBrand(values: BrandFormValues) {
- *   const { data } = values.logo
- *     ? await api.post<Brand>("/inventory/brands/", toFormData(values))
- *     : await api.post<Brand>("/inventory/brands/", withoutLogo(values));
- *   return data;
- * }
- * ```
- *
  * **Only send the file when there is one.** `logo: null` means *unchanged*; the
  * API has no way to clear a logo, so an empty field is at best a no-op.
  */
 export async function createBrand(values: BrandFormValues): Promise<Brand> {
-  return fixtures.createBrand(values);
+  const { data } = values.logo
+    ? await api.post<Brand>("/inventory/brands/", toFormData(values))
+    : await api.post<Brand>("/inventory/brands/", withoutLogo(values));
+  return data;
 }
 
 /** `PATCH /inventory/brands/<id>/` → 200. Same multipart rule. */
@@ -184,32 +221,50 @@ export async function updateBrand(
   id: string,
   values: BrandFormValues,
 ): Promise<Brand> {
-  return fixtures.updateBrand(id, values);
+  const { data } = values.logo
+    ? await api.patch<Brand>(`/inventory/brands/${id}/`, toFormData(values))
+    : await api.patch<Brand>(`/inventory/brands/${id}/`, withoutLogo(values));
+  return data;
 }
 
 /** `DELETE /inventory/brands/<id>/` — **superadmin only.** 409 `_IN_USE`. */
 export async function removeBrand(id: string): Promise<void> {
-  return fixtures.removeBrand(id);
+  await api.delete(`/inventory/brands/${id}/`);
 }
 
 // ─── Product types ───────────────────────────────────────────────────────────
 
 /** `GET /inventory/product-types/` — admin-facing only, never on the storefront. */
 export async function listProductTypes(): Promise<ProductType[]> {
-  return fixtures.listProductTypes();
+  const { data } = await api.get<ProductType[]>("/inventory/product-types/");
+  return data ?? [];
 }
 
+/**
+ * `POST /inventory/product-types/` → **201**.
+ *
+ * Only `name` and `description` are writable (§"The six taxonomy resources").
+ */
 export async function createProductType(
   values: ProductTypeFormValues,
 ): Promise<ProductType> {
-  return fixtures.createProductType(values);
+  const { data } = await api.post<ProductType>(
+    "/inventory/product-types/",
+    values,
+  );
+  return data;
 }
 
+/** `PATCH /inventory/product-types/<id>/` → 200. */
 export async function updateProductType(
   id: string,
   values: ProductTypeFormValues,
 ): Promise<ProductType> {
-  return fixtures.updateProductType(id, values);
+  const { data } = await api.patch<ProductType>(
+    `/inventory/product-types/${id}/`,
+    values,
+  );
+  return data;
 }
 
 /**
@@ -220,7 +275,7 @@ export async function updateProductType(
  * which.
  */
 export async function removeProductType(id: string): Promise<void> {
-  return fixtures.removeProductType(id);
+  await api.delete(`/inventory/product-types/${id}/`);
 }
 
 // ─── Attributes ──────────────────────────────────────────────────────────────
@@ -229,13 +284,23 @@ export async function removeProductType(id: string): Promise<void> {
 export async function listAttributes(
   productTypeId: string,
 ): Promise<Attribute[]> {
-  return fixtures.listAttributes(productTypeId);
+  const { data } = await api.get<Attribute[]>("/inventory/attributes/", {
+    params: { product_type: productTypeId },
+  });
+  return data ?? [];
 }
 
+/**
+ * `POST /inventory/attributes/` → **201**.
+ *
+ * `product_type` is part of the body, not the path — an attribute belongs to a
+ * type but is created against the collection.
+ */
 export async function createAttribute(
   values: AttributeFormValues,
 ): Promise<Attribute> {
-  return fixtures.createAttribute(values);
+  const { data } = await api.post<Attribute>("/inventory/attributes/", values);
+  return data;
 }
 
 /**
@@ -249,12 +314,16 @@ export async function updateAttribute(
   id: string,
   values: AttributeFormValues,
 ): Promise<Attribute> {
-  return fixtures.updateAttribute(id, values);
+  const { data } = await api.patch<Attribute>(
+    `/inventory/attributes/${id}/`,
+    values,
+  );
+  return data;
 }
 
 /** `DELETE /inventory/attributes/<id>/` — **superadmin only.** 409 `_IN_USE`. */
 export async function removeAttribute(id: string): Promise<void> {
-  return fixtures.removeAttribute(id);
+  await api.delete(`/inventory/attributes/${id}/`);
 }
 
 // ─── Attribute values ────────────────────────────────────────────────────────
@@ -263,7 +332,11 @@ export async function removeAttribute(id: string): Promise<void> {
 export async function listAttributeValues(
   attributeId: string,
 ): Promise<AttributeValue[]> {
-  return fixtures.listAttributeValues(attributeId);
+  const { data } = await api.get<AttributeValue[]>(
+    "/inventory/attribute-values/",
+    { params: { attribute: attributeId } },
+  );
+  return data ?? [];
 }
 
 /**
@@ -276,17 +349,26 @@ export async function listAttributeValues(
 export async function createAttributeValue(
   values: AttributeValueFormValues,
 ): Promise<AttributeValue> {
-  return fixtures.createAttributeValue(values);
+  const { data } = await api.post<AttributeValue>(
+    "/inventory/attribute-values/",
+    values,
+  );
+  return data;
 }
 
+/** `PATCH /inventory/attribute-values/<id>/` → 200. */
 export async function updateAttributeValue(
   id: string,
   values: AttributeValueFormValues,
 ): Promise<AttributeValue> {
-  return fixtures.updateAttributeValue(id, values);
+  const { data } = await api.patch<AttributeValue>(
+    `/inventory/attribute-values/${id}/`,
+    values,
+  );
+  return data;
 }
 
 /** `DELETE /inventory/attribute-values/<id>/` — **superadmin only.** 409 `_IN_USE`. */
 export async function removeAttributeValue(id: string): Promise<void> {
-  return fixtures.removeAttributeValue(id);
+  await api.delete(`/inventory/attribute-values/${id}/`);
 }

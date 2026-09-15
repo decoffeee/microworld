@@ -1,21 +1,16 @@
+import { api } from "@/lib/api";
+
 import type {
   BusinessHour,
   CompanyAdmin,
   ProfileUpdateInput,
 } from "./company.types";
-import {
-  getProfileFixture,
-  listHoursFixture,
-  setHoursFixture,
-  updateProfileFixture,
-} from "./company.fixtures";
 
 /**
  * The API seam for `/company`.
  *
- * Real signatures, stubbed bodies, and the call each one becomes written into
- * its own docblock. Phase 10 replaces the bodies and deletes
- * `company.fixtures.ts`; nothing above this file changes.
+ * Real signatures over real requests, and the call each one makes named in its
+ * own docblock.
  *
  * Three endpoints and one media route (`company` "Endpoints"). There is no
  * create, no delete and no list — the profile is an enforced singleton created
@@ -23,46 +18,23 @@ import {
  */
 
 /**
- * The profile, including `pan_number`.
- *
- * ```ts
- * const { data } = await api.get<CompanyAdmin>("/company/admin/profile/");
- * return data;
- * ```
+ * `GET /company/admin/profile/` — the profile, including `pan_number`.
  *
  * Any `is_staff` account may read this, PAN included. The concept's
  * staff-read-only / admin-write split **cannot be expressed** against this
  * contract (open question 3), so there is no second permission to check.
  */
 export async function getProfile(): Promise<CompanyAdmin> {
-  return getProfileFixture();
+  const { data } = await api.get<CompanyAdmin>("/company/admin/profile/");
+  return data;
 }
 
 /**
- * Patch the profile, with or without new image bytes.
+ * `PATCH /company/admin/profile/` — with or without new image bytes.
  *
- * Two shapes on one endpoint, because the contract takes both:
- *
- * ```ts
- * // Fields only — plain JSON.
- * const { data } = await api.patch<CompanyAdmin>(
- *   "/company/admin/profile/",
- *   input.fields,
- * );
- *
- * // With files — multipart, because JPEG bytes are not JSON.
- * const form = new FormData();
- * for (const [key, value] of Object.entries(input.fields)) {
- *   form.append(key, value == null ? "" : String(value));
- * }
- * for (const [field, file] of Object.entries(input.files ?? {})) {
- *   form.append(field, file);
- * }
- * const { data } = await api.patch<CompanyAdmin>(
- *   "/company/admin/profile/",
- *   form,
- * );
- * ```
+ * Two shapes on one endpoint, because the contract takes both: fields only
+ * goes as plain JSON, and anything carrying files goes as
+ * `multipart/form-data`, because JPEG bytes are not JSON.
  *
  * **Do not set `Content-Type` by hand on the multipart call.** The boundary is
  * generated with the body, and a hand-written header omits it — the request
@@ -76,37 +48,52 @@ export async function getProfile(): Promise<CompanyAdmin> {
 export async function updateProfile(
   input: ProfileUpdateInput,
 ): Promise<CompanyAdmin> {
-  return updateProfileFixture(input);
+  const files = Object.entries(input.files ?? {}).filter(
+    (entry): entry is [string, File] => entry[1] !== undefined,
+  );
+
+  if (files.length === 0) {
+    const { data } = await api.patch<CompanyAdmin>(
+      "/company/admin/profile/",
+      input.fields,
+    );
+    return data;
+  }
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries(input.fields)) {
+    form.append(key, value == null ? "" : String(value));
+  }
+  for (const [field, file] of files) {
+    form.append(field, file);
+  }
+
+  // No `Content-Type` here on purpose — see the docblock above.
+  const { data } = await api.patch<CompanyAdmin>(
+    "/company/admin/profile/",
+    form,
+  );
+  return data;
 }
 
 /**
- * The week, weekday-ordered.
- *
- * ```ts
- * const { data } = await api.get<BusinessHour[]>("/company/admin/hours/");
- * return data;
- * ```
+ * `GET /company/admin/hours/` — the week, weekday-ordered.
  *
  * A bare array, not an envelope of one — the same asymmetry the `PUT` has.
  */
 export async function listHours(): Promise<BusinessHour[]> {
-  return listHoursFixture();
+  const { data } = await api.get<BusinessHour[]>("/company/admin/hours/");
+  return data;
 }
 
 /**
- * Replace the whole week.
- *
- * ```ts
- * const { data } = await api.put<BusinessHour[]>(
- *   "/company/admin/hours/",
- *   rows,
- * );
- * ```
+ * `PUT /company/admin/hours/` — replace the whole week.
  *
  * **`rows` is a bare JSON array of exactly seven, not an object wrapping one** —
- * `company` "Business hours" is explicit, and an object body is refused. One row
- * per `weekday` 0–6, each exactly once, and there is no per-day update: this
- * replaces wholesale, and re-submitting the same week is fully supported.
+ * `company` "Business hours" is explicit, and an object body is refused, so the
+ * array is passed straight through as the request body. One row per `weekday`
+ * 0–6, each exactly once, and there is no per-day update: this replaces
+ * wholesale, and re-submitting the same week is fully supported.
  *
  * `COMPANY_HOURS_INVALID` comes back when the weekdays are not exactly 0–6 once
  * each, an open row is missing a time, or close is not after open — and its
@@ -114,5 +101,6 @@ export async function listHours(): Promise<BusinessHour[]> {
  * reworded (`companyRefusalFor`).
  */
 export async function setHours(rows: BusinessHour[]): Promise<BusinessHour[]> {
-  return setHoursFixture(rows);
+  const { data } = await api.put<BusinessHour[]>("/company/admin/hours/", rows);
+  return data;
 }

@@ -1,7 +1,8 @@
-import { isPageOutOfRange, listParams } from "@/lib/pagination";
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
+import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
 
 import { auditErrorStatus } from "./audit.constants";
-import * as fixtures from "./audit.fixtures";
 import type {
   AuditEvent,
   AuditEventQueryFilters,
@@ -9,22 +10,14 @@ import type {
 } from "./audit.types";
 
 /**
- * The `audit` module's API layer — and its integration seam.
+ * The `audit` module's API layer.
  *
- * Real signatures, stubbed bodies, the real `api.*` call in each docblock
- * (`audit` §"Endpoints" — base path `/api/v1/audit/`). **Delete
- * `audit.fixtures.ts` in the same commit that swaps these bodies** (Phase 10).
+ * Real signatures over real requests, the `api.*` call each one makes named in
+ * its own docblock (`audit` §"Endpoints" — base path `/api/v1/audit/`).
  */
 
 /**
  * `GET /audit/events/` — paginated, newest first by default.
- *
- * ```ts
- * const { data, meta } = await api.get<AuditEvent[]>("/audit/events/", {
- *   params: listParams({ page, pageSize, filters }),
- * });
- * return { rows: data, total: meta.count };
- * ```
  *
  * `filters` is sent **verbatim** — every key here is already the parameter
  * name `audit` §Filters documents (`app`, `action`, `entity_type`,
@@ -45,7 +38,10 @@ export async function listAuditEvents(input: {
     filters: { ...input.filters },
   });
   try {
-    return await fixtures.listAuditEvents(params);
+    const response = (await api.get<AuditEvent[]>("/audit/events/", {
+      params: toQuery(params),
+    })) as ApiResponse<AuditEvent[]>;
+    return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
   } catch (error) {
     if (isPageOutOfRange(auditErrorStatus(error), input.page)) {
       return { rows: [], total: 0 };
@@ -57,25 +53,17 @@ export async function listAuditEvents(input: {
 /**
  * `GET /audit/events/<id>/`
  *
- * ```ts
- * const { data } = await api.get<AuditEvent>(`/audit/events/${id}/`);
- * return data;
- * ```
- *
  * A missing event is `AUDIT_EVENT_NOT_FOUND` (404) — a specific code, not the
  * generic `NOT_FOUND` (`audit` §"Deviations from the global conventions").
  */
 export async function getAuditEvent(id: string): Promise<AuditEvent> {
-  return fixtures.getAuditEvent(id);
+  const { data } = await api.get<AuditEvent>(`/audit/events/${id}/`);
+  return data;
 }
 
 /**
- * `GET /audit/events/facets/` — one object, **not paginated**, not a list.
- *
- * ```ts
- * const { data } = await api.get<AuditFacets>("/audit/events/facets/");
- * return data;
- * ```
+ * `GET /audit/events/facets/` — one object, **not paginated**, not a list, and
+ * a call of its own rather than anything the event list returns.
  *
  * Drives every filter dropdown on the list page. `audit` §"The facets
  * endpoint drives every dropdown": cheap to call but not free — it scans
@@ -84,5 +72,6 @@ export async function getAuditEvent(id: string): Promise<AuditEvent> {
  * window focus.
  */
 export async function getAuditFacets(): Promise<AuditFacets> {
-  return fixtures.getAuditFacets();
+  const { data } = await api.get<AuditFacets>("/audit/events/facets/");
+  return data;
 }

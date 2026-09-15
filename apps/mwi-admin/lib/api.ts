@@ -1,5 +1,4 @@
 import { configureApiClient, getApiErrorMessage } from "@peppermint/api-client";
-import { configureAppMutations } from "@peppermint/admin";
 
 import { authTokens, useAuthStore } from "@/stores/authStore";
 
@@ -7,6 +6,18 @@ import { authTokens, useAuthStore } from "@/stores/authStore";
 // the mutation defaults below use, without importing the package directly —
 // the ESLint rule that keeps `@peppermint/api-client` out of components holds.
 export { getApiErrorMessage };
+
+/**
+ * The unwrapped response shape, re-exported for the same reason.
+ *
+ * Every paginated `*.api.ts` needs it to read `meta.count` off a list response,
+ * and `no-restricted-imports` bans `@peppermint/api-client` across
+ * `modules/**` — the base rule, so `import type` is banned too. Re-exporting
+ * here is the pattern the rule's own message prescribes ("import … from
+ * @/lib/api"), and it keeps the one place that knows about the package the one
+ * place that names it.
+ */
+export type { ApiResponse } from "@peppermint/api-client";
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -26,10 +37,24 @@ if (!baseURL) {
  * single-flight 401 refresh all live in this one call; importing the package
  * directly bypasses every one of them. The app's ESLint config enforces it.
  *
- * Nothing calls it yet: every module is fixtures-backed until the Phase 10
- * cutover (`.todo/implementation-admin.md`). It is configured at boot
- * regardless, so swapping a stubbed `*.api.ts` body for a real request is a
- * one-line change rather than a wiring exercise.
+ * ## This module must stay server-safe
+ *
+ * Since the cutover, **every `*.api.ts` imports `api` from here**, and several
+ * module barrels re-export those functions for the dashboard — so Next now
+ * evaluates this file in the *server* graph while collecting page data. That
+ * makes it a hard rule: nothing at module scope here may touch a `"use client"`
+ * export. `configureAppMutations` did, and moved to `app-providers.tsx`, which
+ * is the client boundary; the build failed with *"Attempted to call
+ * configureAppMutations() from the server"* until it did.
+ *
+ * `configureApiClient` below is safe — it builds an Axios instance and touches
+ * no React.
+ *
+ * **Every module calls it.** The Phase 10 cutover replaced all 98 stubbed
+ * `*.api.ts` bodies with real requests and deleted every `*.fixtures.ts` —
+ * with one exception, recorded in `catalogue/stock/stock.api.ts`:
+ * `getVariantSummary` has no endpoint in the contract (open question 43) and
+ * is still fixture-backed.
  *
  * ## `baseURL` carries the `/v1`
  *
@@ -97,47 +122,4 @@ export const api = configureApiClient({
       window.location.href = "/sign-in";
     }
   },
-});
-
-/**
- * Mutation defaults for the whole app, registered once at import time.
- *
- * `AppProviders` imports this module for exactly this side effect, so the
- * defaults are in place before any module can fire a mutation.
- *
- * ## This is a fallback, not the error handler
- *
- * `core-INTEGRATION.md` §3, verbatim:
- *
- * > **An app may replace a global code with its own — do not write a single
- * > global handler and assume it fires.** Check each app's `INTEGRATION.md` §3
- * > for the codes it actually emits, and branch on `error.code` **per app**
- * > rather than globally.
- *
- * The contract makes good on that warning. `authenticate` returns 403 as
- * `AUTH_INVALID_AUTHORITY` and `AUTH_MFA_MANDATORY` rather than as a bare
- * `PERMISSION_DENIED`, and it answers an out-of-authority *target* with a 404
- * `AUTH_USER_NOT_FOUND` rather than a 403. `inventory` splits its own codes
- * across 400 and 409 by meaning. `audit` has its own
- * `AUDIT_EVENT_NOT_FOUND`. The same status means different things per app, and
- * the same failure carries a different code per app.
- *
- * So what is registered here is only the **last resort**: a readable sentence
- * for a rejection no screen claimed. Everything that matters — an inline field
- * error, a blocking dialog naming what still references a record, a deep link
- * to the tab that blocked a publish — is passed as `errorMessage` at the call
- * site, or handled in the mutation's own `onError`, by code, by the module that
- * knows what the code means.
- *
- * Each domain's codes are tabulated in its digest under **Error codes**
- * (`docs/api-contracts/<domain>.md`).
- *
- * `getApiErrorMessage` resolves the envelope's `error.message`, which
- * `core-INTEGRATION.md` §3 calls *"informative, never contractual"*. Fine for a
- * fallback; never the basis of a branch.
- */
-configureAppMutations({
-  getErrorMessage: (error) => getApiErrorMessage(error),
-  errorTitle: "Couldn't complete that",
-  successTitle: "Done",
 });

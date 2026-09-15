@@ -1,7 +1,8 @@
-import { isPageOutOfRange } from "@/lib/pagination";
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/lib/api";
+import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
 
 import { reviewsErrorStatus } from "./reviews.constants";
-import * as fixtures from "./reviews.fixtures";
 import type {
   ModerateReviewInput,
   ReviewModeration,
@@ -9,11 +10,10 @@ import type {
 } from "./reviews.types";
 
 /**
- * The reviews module's API layer — and its integration seam.
+ * The reviews module's API layer.
  *
- * Real signatures, stubbed bodies, same shape as `catalogue/stock/stock.api.ts`
- * and `orders/orders.api.ts`. Delete `reviews.fixtures.ts` in the same commit
- * that swaps these bodies (Phase 10).
+ * Real signatures over real requests, the same shape as
+ * `catalogue/stock/stock.api.ts` and `orders/orders.api.ts`.
  *
  * ## The out-of-range page, translated here and only here
  *
@@ -37,15 +37,8 @@ import type {
  * being invented client-side — `customers` "The two `?status=` filters
  * behave differently" is explicit that a bad value here is a
  * `VALIDATION_ERROR`, not a silent fallback, so this layer never guesses
- * one on the caller's behalf.
- *
- * ```ts
- * const { data, meta } = await api.get<ReviewModeration[]>(
- *   "/customers/admin/reviews/",
- *   { params: listParams({ page, pageSize, filters: { status } }) },
- * );
- * return { rows: data, total: meta.count };
- * ```
+ * one on the caller's behalf. `toQuery` drops the key entirely when it is
+ * unset, because `?status=` is itself a value to DRF.
  */
 export async function listReviews(input: {
   page?: number;
@@ -53,7 +46,16 @@ export async function listReviews(input: {
   status?: ReviewStatus;
 }): Promise<{ rows: ReviewModeration[]; total: number }> {
   try {
-    return await fixtures.listReviews(input);
+    const params = listParams({
+      page: input.page,
+      pageSize: input.pageSize,
+      filters: { status: input.status },
+    });
+    const response = (await api.get<ReviewModeration[]>(
+      "/customers/admin/reviews/",
+      { params: toQuery(params) },
+    )) as ApiResponse<ReviewModeration[]>;
+    return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
   } catch (error) {
     if (isPageOutOfRange(reviewsErrorStatus(error), input.page)) {
       return { rows: [], total: 0 };
@@ -73,18 +75,14 @@ export async function listReviews(input: {
  * entirely when blank rather than sent as an empty string (a `Textarea`
  * left untouched should not read as "the operator explicitly wrote
  * nothing").
- *
- * ```ts
- * const { data } = await api.post<ReviewModeration>(
- *   `/customers/admin/reviews/${reviewId}/moderate/`,
- *   { approve: input.approve, note: input.note || undefined },
- * );
- * return data;
- * ```
  */
 export async function moderateReview(
   reviewId: string,
   input: ModerateReviewInput,
 ): Promise<ReviewModeration> {
-  return fixtures.moderateReview(reviewId, input);
+  const { data } = await api.post<ReviewModeration>(
+    `/customers/admin/reviews/${reviewId}/moderate/`,
+    { approve: input.approve, note: input.note || undefined },
+  );
+  return data;
 }
