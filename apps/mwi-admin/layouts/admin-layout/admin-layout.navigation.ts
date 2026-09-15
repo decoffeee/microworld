@@ -3,6 +3,7 @@ import type { AdminShellNavSection } from "@peppermint/admin";
 import {
   GaugeIcon,
   LockKeyIcon,
+  PackageIcon,
   TreeStructureIcon,
 } from "@peppermint/ui/icons";
 
@@ -61,6 +62,12 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
     key: "catalogue",
     label: "Catalogue",
     items: [
+      {
+        key: "products",
+        label: "Products",
+        href: "/catalogue/products",
+        icon: createElement(PackageIcon, { size: ICON_SIZE }),
+      },
       {
         key: "structure",
         // "Structure", not "Taxonomy". Nobody behind a counter says taxonomy.

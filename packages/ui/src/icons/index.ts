@@ -80,6 +80,7 @@ export { CaretCircleDownIcon } from "@phosphor-icons/react/CaretCircleDown";
 export { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
 export { CaretLeftIcon } from "@phosphor-icons/react/CaretLeft";
 export { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
+export { CaretUpIcon } from "@phosphor-icons/react/CaretUp";
 export { CaretUpDownIcon } from "@phosphor-icons/react/CaretUpDown";
 export { ChartBarIcon } from "@phosphor-icons/react/ChartBar";
 export { ChartDonutIcon } from "@phosphor-icons/react/ChartDonut";

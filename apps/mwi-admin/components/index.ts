@@ -10,6 +10,7 @@
  * squares; nothing about them is Brief-shaped any more.
  */
 
+export * from "./authed-image";
 export * from "./bit-columns";
 export * from "./bit-spark";
 export * from "./bit-split";
