@@ -1,7 +1,11 @@
 import { createElement } from "react";
 import type { AdminShellNavSection } from "@peppermint/admin";
 import {
+  BuildingsIcon,
+  ClockCounterClockwiseIcon,
   GaugeIcon,
+  IdentificationCardIcon,
+  KeyIcon,
   LockKeyIcon,
   PackageIcon,
   ReceiptIcon,
@@ -115,9 +119,39 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
     ],
   },
   {
+    key: "store",
+    label: "Store",
+    items: [
+      {
+        key: "company",
+        label: "Company profile",
+        href: "/company",
+        icon: createElement(BuildingsIcon, { size: ICON_SIZE }),
+      },
+    ],
+  },
+  {
     key: "platform",
     label: "Platform",
     items: [
+      {
+        key: "accounts",
+        label: "Accounts",
+        href: "/accounts",
+        icon: createElement(IdentificationCardIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "audit",
+        label: "Audit log",
+        href: "/audit",
+        icon: createElement(ClockCounterClockwiseIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "policy",
+        label: "Policy registry",
+        href: "/policy",
+        icon: createElement(KeyIcon, { size: ICON_SIZE }),
+      },
       {
         key: "security",
         label: "Security",
@@ -127,3 +161,30 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
     ],
   },
 ];
+
+/**
+ * The rows only a superadmin may see, by `key`.
+ *
+ * **Hidden, not disabled.** `/accounts` is superadmin-only, and a greyed row
+ * an `admin` can see but never open tells them the console has a room they are
+ * locked out of — which is both a worse experience and a small disclosure. The
+ * module still refuses the route on its own, because a hidden row is not a
+ * guard: the URL can be typed, and it is the route that has to say no.
+ */
+const SUPERADMIN_ONLY = new Set(["accounts"]);
+
+/**
+ * The rail this account actually gets.
+ *
+ * A function rather than a second constant, so there is one navigation and one
+ * place that decides who sees what. A section that empties out is dropped
+ * whole — a "Platform" heading over nothing is furniture.
+ */
+export function navigationFor(isSuperadmin: boolean): AdminShellNavSection[] {
+  if (isSuperadmin) return ADMIN_NAVIGATION;
+
+  return ADMIN_NAVIGATION.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !SUPERADMIN_ONLY.has(item.key)),
+  })).filter((section) => section.items.length > 0);
+}

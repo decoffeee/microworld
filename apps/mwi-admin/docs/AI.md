@@ -37,9 +37,14 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 
 ### What exists today
 
-**Phases 0–6.** The scaffold, the contract intake, identity, the catalogue's
+**Phases 0–7.** The scaffold, the contract intake, identity, the catalogue's
 structure, products and stock, the order queue, customer oversight and review
-moderation.
+moderation, and the four governance surfaces — the company profile, staff
+accounts, the audit log and the policy registry.
+
+**Every one of the 94 endpoints this app owns now has a screen behind it.**
+`docs/backend/_project/COVERAGE.md` has no unmapped rows left. What remains is
+the dashboard (Phase 8), the chrome (Phase 9), and the live cutover (Phase 10).
 
 Identity is built against the real `authenticate` contract: `device_id`, the
 in-place MFA step, both forced gates, boot-time session restore, and
@@ -58,8 +63,14 @@ Customer oversight is **read-only by contract** — there is no admin edit of a
 profile, and no admin view of a customer's wishlist or reviews (`customers` §9).
 The only writes are block and restore.
 
-The navigation rail carries eight rows, and **a row is added in the same phase as
-the route it points at.** A rail listing eleven sections where five of them 404
+**The rail is authority-aware from Phase 7 on.** `navigationFor(isSuperadmin)`
+drops `/accounts` for an `admin` — hidden, not disabled, because a greyed row
+nobody can open advertises a room they are locked out of. A section left empty
+is dropped whole. That is **not** the guard: both accounts routes refuse on
+their own, because a URL can be typed and only the route can say no.
+
+The navigation rail carries thirteen rows in five groups, and **a row is added in
+the same phase as the route it points at.** A rail listing eleven sections where five of them 404
 teaches the operator that the navigation lies.
 
 ## Read by task type
@@ -104,6 +115,13 @@ Every route below is `app/(admin)/…` unless the Layout column says otherwise.
 | `/customers`                   | `ModuleCustomers`           | `app/(admin)/layout.tsx`            |
 | `/customers/[id]`              | `ModuleCustomerView`        | `app/(admin)/layout.tsx`            |
 | `/reviews`                     | `ModuleReviews`             | `app/(admin)/layout.tsx`            |
+| `/company`                     | `ModuleCompany`             | `app/(admin)/layout.tsx`            |
+| `/accounts`                    | `ModuleAccounts`            | `app/(admin)/layout.tsx`            |
+| `/accounts/[id]`               | `ModuleAccountView`         | `app/(admin)/layout.tsx`            |
+| `/audit`                       | `ModuleAudit`               | `app/(admin)/layout.tsx`            |
+| `/audit/[id]`                  | `ModuleAuditView`           | `app/(admin)/layout.tsx`            |
+| `/policy`                      | `ModulePolicy`              | `app/(admin)/layout.tsx`            |
+| `/policy/[permissionKey]`      | `ModulePolicyDetail`        | `app/(admin)/layout.tsx`            |
 | `/security`                    | `ModuleSecurity`            | `app/(admin)/layout.tsx`            |
 
 **`/orders` reads `?q=` off the address** and seeds the search box with it, because
@@ -182,6 +200,10 @@ reload bounces a signed-in operator to the door.
 | Orders    | `modules/orders`             | `[MULTI_PAGE]`    | `/orders` ·`/new` ·`/[id]`                          | `modules/orders/docs/AI.md`             |
 | Customers | `modules/customers`          | `[MULTI_PAGE]`    | `/customers` ·`/[id]`                               | `modules/customers/docs/AI.md`          |
 | Reviews   | `modules/reviews`            | `[CONTAINED]`     | `/reviews`                                          | `modules/reviews/docs/AI.md`            |
+| Company   | `modules/company`            | `[CUSTOM]`        | `/company`                                          | `modules/company/docs/AI.md`            |
+| Accounts  | `modules/accounts`           | `[MULTI_PAGE]`    | `/accounts` ·`/[id]` — **superadmin only**          | `modules/accounts/docs/AI.md`           |
+| Audit     | `modules/audit`              | `[MULTI_PAGE]`    | `/audit` ·`/[id]`                                   | `modules/audit/docs/AI.md`              |
+| Policy    | `modules/policy`             | `[CUSTOM]`        | `/policy` ·`/[permissionKey]`                       | `modules/policy/docs/AI.md`             |
 | Overview  | `modules/overview`           | `[NOT_CONTAINED]` | `/`                                                 | —                                       |
 
 `modules/catalogue/` carries a group barrel (`modules/catalogue/index.ts`) because

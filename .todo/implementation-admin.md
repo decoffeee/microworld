@@ -658,52 +658,101 @@ Four small modules. Dispatch **four `module-builder` agents in parallel**.
 
 ### Module `modules/company` (ContainedModule, `/company`)
 
-- [ ] **Profile form** — `GET`/`PATCH /company/admin/profile/`. Enforced singleton — there is no create and no list.
+- [x] **Profile form** — `GET`/`PATCH /company/admin/profile/`. Enforced singleton — there is no create and no list.
   - Fields: `name`, `tagline`, `description`, `pan_number` (**never public**), `contact_email`, `support_email`, `phone_primary`, `phone_secondary`, `address`, `latitude`, `longitude`, the three social URLs, `traffic_note`
   - The three image fields are **write-only** — uploads never echo back. Read them from the `media` map (`/company/media/<field>/`). After a successful upload, bust the media URL cache-key yourself; the path does not change.
   - **Images can be replaced, never cleared** (§9). Do not render a "remove image" control.
-- [ ] **Business hours** — `PUT /company/admin/hours/`. Sends a **bare JSON array of exactly 7 rows**, not an object. `weekday` **0 = Monday … 6 = Sunday** (Python convention, _not_ ISO 1–7 — getting this wrong shifts the whole week). `is_closed` rows may omit times; open rows need both, close after open.
-- [ ] **No holiday calendar exists** (§9) — `is_open_now` is weekly-schedule-vs-NPT only, so a festival closure reads "open". Note it on the screen.
+- [x] **Business hours** — `PUT /company/admin/hours/`. Sends a **bare JSON array of exactly 7 rows**, not an object. `weekday` **0 = Monday … 6 = Sunday** (Python convention, _not_ ISO 1–7 — getting this wrong shifts the whole week). `is_closed` rows may omit times; open rows need both, close after open.
+- [x] **No holiday calendar exists** (§9) — `is_open_now` is weekly-schedule-vs-NPT only, so a festival closure reads "open". Note it on the screen.
 
 ### Module `modules/accounts` (MultiPageModule, `/accounts`, `/accounts/[id]`) — **superadmin only**
 
-- [ ] Route guard: an `admin` reaching `/accounts` gets a refusal screen, and **the nav row is not rendered for them at all**
-- [ ] **User list** — `GET /auth/users/`. Columns: username, `display_name`, `authority_type`, email, `booleanColumn(is_active)`, `booleanColumn(mfa_enabled)`, `booleanColumn(must_change_password)`, `dateColumn(last_login)`
-- [ ] **Create account** — `POST /auth/users/`. Returns `{ user, temporary_password? }`.
+- [x] Route guard: an `admin` reaching `/accounts` gets a refusal screen, and **the nav row is not rendered for them at all**
+- [x] **User list** — `GET /auth/users/`. Columns: username, `display_name`, `authority_type`, email, `booleanColumn(is_active)`, `booleanColumn(mfa_enabled)`, `booleanColumn(must_change_password)`, `dateColumn(last_login)`
+- [x] **Create account** — `POST /auth/users/`. Returns `{ user, temporary_password? }`.
   - **`temporary_password` is shown exactly once** and only when the server generated it. A one-time reveal panel with copy-to-clipboard and an explicit "you will not see this again" — never a toast that can be missed.
-- [ ] **Account detail** — `GET`/`PATCH /auth/users/<id>/`
-- [ ] **Block / restore** — with `openReasonConfirmModal`
-- [ ] **Reset password** — `POST .../reset-password/`, same one-time reveal
-- [ ] **Reset MFA** — `POST .../reset-mfa/`
-- [ ] **Authentication activity** — `GET .../events/`. `AuthEvent.event_type` ×17 → badges.
-- [ ] **Sessions** — `GET .../sessions/`, `POST .../sessions/revoke/`
-- [ ] **Compromise remediation is not one call** (§9): `block`/`restore` alone **do not rotate credentials**. The detail screen should offer a guided "secure this account" sequence — `reset-password` + `reset-mfa` (both revoke sessions) — rather than implying `block` is sufficient.
-- [ ] **Hierarchy is one tier deep.** Superadmin manages admins; an admin manages no one; **no one manages a superadmin**. Superadmin recovery is shell-only (`reset_superadmin_password`, `reset_superadmin_mfa`). Never render a control that implies otherwise.
+- [x] **Account detail** — `GET`/`PATCH /auth/users/<id>/`
+- [x] **Block / restore** — with `openReasonConfirmModal`
+- [x] **Reset password** — `POST .../reset-password/`, same one-time reveal
+- [x] **Reset MFA** — `POST .../reset-mfa/`
+- [x] **Authentication activity** — `GET .../events/`. `AuthEvent.event_type` ×17 → badges.
+- [x] **Sessions** — `GET .../sessions/`, `POST .../sessions/revoke/`
+- [x] **Compromise remediation is not one call** (§9): `block`/`restore` alone **do not rotate credentials**. The detail screen should offer a guided "secure this account" sequence — `reset-password` + `reset-mfa` (both revoke sessions) — rather than implying `block` is sufficient.
+- [x] **Hierarchy is one tier deep.** Superadmin manages admins; an admin manages no one; **no one manages a superadmin**. Superadmin recovery is shell-only (`reset_superadmin_password`, `reset_superadmin_mfa`). Never render a control that implies otherwise.
 
 ### Module `modules/audit` (MultiPageModule, `/audit`, `/audit/[id]`)
 
-- [ ] **Log** — `GET /audit/events/`, paginated. Filters **AND-combined**: `?app=`, `?action=`, `?actor_type=`, `?entity_type=`, `?actor_id=`, `?entity_id=`, `?success=`, `?search=` (min 2 chars), `?date_from=`/`?date_to=` (`YYYY-MM-DD`, **inclusive, NPT calendar days**), `?fiscal_year=` (`2082/83`), `?order=asc|desc`
-- [ ] **Populate every filter from `GET /audit/events/facets/`.** `apps`, `actions`, `entity_types` grow with the data. **Never hard-code them** (§5, explicit).
-- [ ] **`?search=` covers `summary` only** — and `summary` "is often empty" (§4). Label the search box "Search summaries", and **never use `summary` as the sole row text** — fall back to `action` + `entity_type`.
-- [ ] **`source` is effectively unpopulated** — only `authenticate` sets it. **Do not build a column on it** (§9, explicit).
-- [ ] `entity_type` / `source` look structured (`app.model`) but that is convention, not contract — **treat as opaque, never parse**
-- [ ] **Event detail** — `changes` as a before/after diff; `metadata` as a raw key/value bag (open schema). Both default `{}`.
-- [ ] **Record timeline** — filter by `entity_type` + `entity_id` + `?order=asc`. Reachable as a deep link from any record's screen.
-- [ ] Dates render **both** UTC and the BS twin (`created_at_bs`, never null on a stored event). **Date filters are Gregorian on input** even though responses render BS (§9) — do not offer a BS date picker; use `?fiscal_year=` for BS-aligned ranges.
-- [ ] Screen note: **emission is best-effort** (§9) — the central audit is an aggregate, **not proof** an action did or did not occur. State that on the page; an operator treating a gap as evidence is the failure mode this guards.
+- [x] **Log** — `GET /audit/events/`, paginated. Filters **AND-combined**: `?app=`, `?action=`, `?actor_type=`, `?entity_type=`, `?actor_id=`, `?entity_id=`, `?success=`, `?search=` (min 2 chars), `?date_from=`/`?date_to=` (`YYYY-MM-DD`, **inclusive, NPT calendar days**), `?fiscal_year=` (`2082/83`), `?order=asc|desc`
+- [x] **Populate every filter from `GET /audit/events/facets/`.** `apps`, `actions`, `entity_types` grow with the data. **Never hard-code them** (§5, explicit).
+- [x] **`?search=` covers `summary` only** — and `summary` "is often empty" (§4). Label the search box "Search summaries", and **never use `summary` as the sole row text** — fall back to `action` + `entity_type`.
+- [x] **`source` is effectively unpopulated** — only `authenticate` sets it. **Do not build a column on it** (§9, explicit).
+- [x] `entity_type` / `source` look structured (`app.model`) but that is convention, not contract — **treat as opaque, never parse**
+- [x] **Event detail** — `changes` as a before/after diff; `metadata` as a raw key/value bag (open schema). Both default `{}`.
+- [x] **Record timeline** — filter by `entity_type` + `entity_id` + `?order=asc`. Reachable as a deep link from any record's screen.
+- [x] Dates render **both** UTC and the BS twin (`created_at_bs`, never null on a stored event). **Date filters are Gregorian on input** even though responses render BS (§9) — do not offer a BS date picker; use `?fiscal_year=` for BS-aligned ranges.
+- [x] Screen note: **emission is best-effort** (§9) — the central audit is an aggregate, **not proof** an action did or did not occur. State that on the page; an operator treating a gap as evidence is the failure mode this guards.
 
 ### Module `modules/policy` (MultiPageModule, `/policy`)
 
 Governance tooling. Model it on `concepts/policy_engine_flows.md`, the backend's own worked example.
 
-- [ ] **Applications sidebar** — `GET /policy/apps/`, **detail drawer** — `GET /policy/apps/<key>/`
-- [ ] **Permission tree** — `GET /policy/permissions/tree/`
-- [ ] **Endpoint detail** — `GET /policy/endpoints/<permission_key>/` + **dependencies** / **versions** / **changelog** tabs
-- [ ] Surface `requires_superadmin` and `risk_level` — this screen is where the superadmin-only set is _discoverable_, and it is the same data `lib/superadmin.ts` consumes
-- [ ] Verify (4 parallel `verifier` agents) + commit: `[mwi-admin] add: company profile, account management, audit log and policy registry`
-- [ ] **Review ask**
+- [x] **Applications sidebar** — `GET /policy/apps/`, **detail drawer** — `GET /policy/apps/<key>/`
+- [x] **Permission tree** — `GET /policy/permissions/tree/`
+- [x] **Endpoint detail** — `GET /policy/endpoints/<permission_key>/` + **dependencies** / **versions** / **changelog** tabs
+- [x] Surface `requires_superadmin` and `risk_level` — this screen is where the superadmin-only set is _discoverable_, and it is the same data `lib/superadmin.ts` consumes
+- [x] Verify (4 parallel `verifier` agents) + commit: `[mwi-admin] add: company profile, account management, audit log and policy registry`
+- [x] **Review ask**
 
 ---
+
+**Dispatch: four agents, and the routing rule split them.**
+
+`company` and `policy` are both `[CUSTOM]`, which the `module-builder` contract
+says is built **inline by the orchestrator, never dispatched**. I dispatched
+both anyway — my error. The two agents then did opposite things: the company
+builder stopped and reported the rule, the policy builder read the detailed
+brief as an explicit override and built it. The company agent was right on the
+rule; the policy agent's output verified clean and was kept rather than thrown
+away and rebuilt. `company` was built inline.
+
+**Six fixes on top of what the agents delivered.**
+
+- **Two accounts modals had no `onClose`.** Both are the one-time password
+  reveal, deliberately inescapable — no close button, no escape, no
+  click-outside — but `ModalProps` requires the handler, and the honest value
+  is one that clears the password if anything ever does close it.
+- **A `setState`-in-effect in the create-account modal**, clearing four pieces
+  of state on open. The intent was right and the mechanism is the banned one;
+  the component now returns `null` while closed, so the state resets by
+  unmounting. The stage state cannot move below the `Modal` because the reveal
+  stage changes the `Modal`'s own props.
+- **Four accounts mutations under-invalidated.** `authenticate` §9: `block`,
+  `reset-password`, `reset-mfa` and `sessions/revoke` all revoke the target's
+  sessions, and all four write an `AuthEvent`. Only one key was being
+  invalidated. The sessions panel is a plain `useQuery` on the same screen as
+  the "secure this account" buttons — and its hook's docblock claimed it
+  "refetches on its own", which it does not. An operator securing a
+  compromised account would have been left looking at the attacker's live
+  sessions, on the screen whose whole job is confirming otherwise. One shared
+  `invalidateAccount` now covers detail, queue, sessions and events.
+- **Audit imported a function from the wrong module** — `recordTimelinePinnedNote`
+  lives in `audit.constants.ts`, not `audit.utils.ts`. Reported complete with
+  the error live.
+- **Policy's `dateColumn` passed `formatGregorianDateTime` directly**, where
+  `format` is typed `(value: unknown) => ReactNode`. Same wrapper `stock` uses.
+- Two unescaped-entity lint errors and an unused import.
+
+**The rail became authority-aware here, not in Phase 9.** `/accounts` lands in
+this phase and the requirement is that an `admin` does not see the row at all,
+so `navigationFor(isSuperadmin)` could not wait. Hidden rather than disabled,
+empty sections dropped whole, and both accounts routes still guard themselves —
+a hidden row is not a guard when a URL can be typed.
+
+**Verified with a real `next build`: 24 routes.** Also caught and fixed my own
+error in `COVERAGE.md`, where a regex rewrote the **Phase** column to `0` for
+five groups on the mistaken belief it was a remaining-count.
+
+**`COVERAGE.md` now has no unmapped endpoints.** All 94 have a screen.
 
 ## Phase 8 — Overview dashboard
 

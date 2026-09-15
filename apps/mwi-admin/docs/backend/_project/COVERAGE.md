@@ -151,53 +151,53 @@ never hardcoded** (`lib/superadmin.ts`), and the control is _hidden_ from an
 
 `company` · `store_profile` · **3 endpoints**
 
-| Method  | Route                            | Permission key              | SA  | Screen |
-| ------- | -------------------------------- | --------------------------- | --- | ------ |
-| `PUT`   | `/api/v1/company/admin/hours/`   | `company.business_hour.set` |     | —      |
-| `GET`   | `/api/v1/company/admin/profile/` | `company.profile.read`      |     | —      |
-| `PATCH` | `/api/v1/company/admin/profile/` | `company.profile.update`    |     | —      |
+| Method  | Route                            | Permission key              | SA  | Screen                                                         |
+| ------- | -------------------------------- | --------------------------- | --- | -------------------------------------------------------------- |
+| `PUT`   | `/api/v1/company/admin/hours/`   | `company.business_hour.set` |     | `/company` · Opening hours — the whole week, seven rows        |
+| `GET`   | `/api/v1/company/admin/profile/` | `company.profile.read`      |     | `/company` · Profile — and the `media` map behind the previews |
+| `PATCH` | `/api/v1/company/admin/profile/` | `company.profile.update`    |     | `/company` · Profile — fields as JSON, images as multipart     |
 
 ## Phase 7 — `modules/accounts` (superadmin only)
 
 `authenticate` · `account_management` · **11 endpoints**
 
-| Method  | Route                                           | Permission key                      | SA  | Screen |
-| ------- | ----------------------------------------------- | ----------------------------------- | --- | ------ |
-| `GET`   | `/api/v1/auth/users/`                           | `authenticate.user.list`            |     | —      |
-| `POST`  | `/api/v1/auth/users/`                           | `authenticate.user.create`          |     | —      |
-| `GET`   | `/api/v1/auth/users/<user_id>/`                 | `authenticate.user.read`            |     | —      |
-| `PATCH` | `/api/v1/auth/users/<user_id>/`                 | `authenticate.user.update`          |     | —      |
-| `POST`  | `/api/v1/auth/users/<user_id>/block/`           | `authenticate.user.block`           |     | —      |
-| `GET`   | `/api/v1/auth/users/<user_id>/events/`          | `authenticate.user.list_events`     |     | —      |
-| `POST`  | `/api/v1/auth/users/<user_id>/reset-mfa/`       | `authenticate.user.reset_mfa`       |     | —      |
-| `POST`  | `/api/v1/auth/users/<user_id>/reset-password/`  | `authenticate.user.reset_password`  |     | —      |
-| `POST`  | `/api/v1/auth/users/<user_id>/restore/`         | `authenticate.user.restore`         |     | —      |
-| `GET`   | `/api/v1/auth/users/<user_id>/sessions/`        | `authenticate.user.list_sessions`   |     | —      |
-| `POST`  | `/api/v1/auth/users/<user_id>/sessions/revoke/` | `authenticate.user.revoke_sessions` |     | —      |
+| Method  | Route                                           | Permission key                      | SA  | Screen                                                           |
+| ------- | ----------------------------------------------- | ----------------------------------- | --- | ---------------------------------------------------------------- |
+| `GET`   | `/api/v1/auth/users/`                           | `authenticate.user.list`            |     | `/accounts` · the queue (superadmin only)                        |
+| `POST`  | `/api/v1/auth/users/`                           | `authenticate.user.create`          |     | `/accounts` · CreateAccountModal — one-time password reveal      |
+| `GET`   | `/api/v1/auth/users/<user_id>/`                 | `authenticate.user.read`            |     | `/accounts/[id]` · the profile                                   |
+| `PATCH` | `/api/v1/auth/users/<user_id>/`                 | `authenticate.user.update`          |     | `/accounts/[id]` · AccountProfileForm                            |
+| `POST`  | `/api/v1/auth/users/<user_id>/block/`           | `authenticate.user.block`           |     | `/accounts/[id]` · openReasonConfirmModal — revokes sessions too |
+| `GET`   | `/api/v1/auth/users/<user_id>/events/`          | `authenticate.user.list_events`     |     | `/accounts/[id]` · authentication activity, all 17 event types   |
+| `POST`  | `/api/v1/auth/users/<user_id>/reset-mfa/`       | `authenticate.user.reset_mfa`       |     | `/accounts/[id]` · SecureAccountPanel, step 2                    |
+| `POST`  | `/api/v1/auth/users/<user_id>/reset-password/`  | `authenticate.user.reset_password`  |     | `/accounts/[id]` · SecureAccountPanel, step 1 — one-time reveal  |
+| `POST`  | `/api/v1/auth/users/<user_id>/restore/`         | `authenticate.user.restore`         |     | `/accounts/[id]` · plain confirm, no body to send                |
+| `GET`   | `/api/v1/auth/users/<user_id>/sessions/`        | `authenticate.user.list_sessions`   |     | `/accounts/[id]` · AccountSessionsPanel                          |
+| `POST`  | `/api/v1/auth/users/<user_id>/sessions/revoke/` | `authenticate.user.revoke_sessions` |     | `/accounts/[id]` · revoke one, or all of them                    |
 
 ## Phase 7 — `modules/audit`
 
 `audit` · `audit_review` · **3 endpoints**
 
-| Method | Route                              | Permission key       | SA  | Screen |
-| ------ | ---------------------------------- | -------------------- | --- | ------ |
-| `GET`  | `/api/v1/audit/events/`            | `audit.event.list`   |     | —      |
-| `GET`  | `/api/v1/audit/events/<event_id>/` | `audit.event.read`   |     | —      |
-| `GET`  | `/api/v1/audit/events/facets/`     | `audit.event.facets` |     | —      |
+| Method | Route                              | Permission key       | SA  | Screen                                               |
+| ------ | ---------------------------------- | -------------------- | --- | ---------------------------------------------------- |
+| `GET`  | `/api/v1/audit/events/`            | `audit.event.list`   |     | `/audit` · the log, nine AND-combined filters        |
+| `GET`  | `/api/v1/audit/events/<event_id>/` | `audit.event.read`   |     | `/audit/[id]` · changes as a diff, metadata as a bag |
+| `GET`  | `/api/v1/audit/events/facets/`     | `audit.event.facets` |     | `/audit` · every filter's options — never hard-coded |
 
 ## Phase 7 — `modules/policy`
 
 `policy_engine` · `policy_engine_administration` · **7 endpoints**
 
-| Method | Route                                                     | Permission key                             | SA  | Screen |
-| ------ | --------------------------------------------------------- | ------------------------------------------ | --- | ------ |
-| `GET`  | `/api/v1/policy/apps/`                                    | `policy_engine.application.list`           |     | —      |
-| `GET`  | `/api/v1/policy/apps/<app_key>/`                          | `policy_engine.application.read`           |     | —      |
-| `GET`  | `/api/v1/policy/endpoints/<permission_key>/`              | `policy_engine.endpoint.read`              |     | —      |
-| `GET`  | `/api/v1/policy/endpoints/<permission_key>/changelog/`    | `policy_engine.endpoint.read_changelog`    |     | —      |
-| `GET`  | `/api/v1/policy/endpoints/<permission_key>/dependencies/` | `policy_engine.endpoint.read_dependencies` |     | —      |
-| `GET`  | `/api/v1/policy/endpoints/<permission_key>/versions/`     | `policy_engine.endpoint.read_versions`     |     | —      |
-| `GET`  | `/api/v1/policy/permissions/tree/`                        | `policy_engine.permission.tree`            |     | —      |
+| Method | Route                                                     | Permission key                             | SA  | Screen                                          |
+| ------ | --------------------------------------------------------- | ------------------------------------------ | --- | ----------------------------------------------- |
+| `GET`  | `/api/v1/policy/apps/`                                    | `policy_engine.application.list`           |     | `/policy` · the applications rail               |
+| `GET`  | `/api/v1/policy/apps/<app_key>/`                          | `policy_engine.application.read`           |     | `/policy` · the app detail drawer               |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/`              | `policy_engine.endpoint.read`              |     | `/policy/[permissionKey]` · the endpoint header |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/changelog/`    | `policy_engine.endpoint.read_changelog`    |     | `/policy/[permissionKey]` · Change log tab      |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/dependencies/` | `policy_engine.endpoint.read_dependencies` |     | `/policy/[permissionKey]` · Dependencies tab    |
+| `GET`  | `/api/v1/policy/endpoints/<permission_key>/versions/`     | `policy_engine.endpoint.read_versions`     |     | `/policy/[permissionKey]` · Version history tab |
+| `GET`  | `/api/v1/policy/permissions/tree/`                        | `policy_engine.permission.tree`            |     | `/policy` · the permission tree                 |
 
 ## Shared media routes — Phases 4 and 7
 
@@ -224,7 +224,7 @@ Rendered as an `<img src>`, not fetched by a query. Two notes that decide how:
 | `inventory` · `catalogue_management`             |        41 | 3 / 4 |
 | `inventory` · `stock_management`                 |         3 | 4     |
 | `orders` · `order_fulfilment`                    |         6 | 5     |
-| `customers` · `customer_oversight`               |         7 | 0     |
+| `customers` · `customer_oversight`               |         7 | 6     |
 | `company` · `store_profile`                      |         3 | 7     |
 | `authenticate` · `account_management`            |        11 | 7     |
 | `audit` · `audit_review`                         |         3 | 7     |

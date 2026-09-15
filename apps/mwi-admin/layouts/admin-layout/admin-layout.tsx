@@ -17,10 +17,11 @@ import {
   useSessionUser,
   useSignOut,
 } from "@/modules/core/auth";
+import { useIsSuperadmin } from "@/lib/superadmin";
 import { useAuthStore } from "@/stores/authStore";
 
 import { useAdminBreadcrumbs } from "./admin-layout.hooks";
-import { ADMIN_NAVIGATION } from "./admin-layout.navigation";
+import { navigationFor } from "./admin-layout.navigation";
 import type { LayoutAdminProps } from "./admin-layout.types";
 
 /**
@@ -106,6 +107,7 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
   // The address is part of the trail on the root page — see
   // `useAdminBreadcrumbs` for why it appends there and nowhere else.
   const breadcrumbs = useAdminBreadcrumbs(pathname, user?.email);
+  const isSuperadmin = useIsSuperadmin();
 
   const restoring = restore !== "settled";
   const needsSignIn = !restoring && !accessToken;
@@ -123,6 +125,20 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
   // is the one failure this whole layout exists to prevent, so it does not
   // depend on a store's write order.
   const userUnknown = !restoring && Boolean(accessToken) && !user;
+
+  /**
+   * The rail this account gets. `/accounts` is superadmin-only and is **not
+   * rendered at all** for an `admin` — hidden rather than disabled, because a
+   * greyed row nobody can open advertises a room they are locked out of.
+   *
+   * This is not the guard. The route refuses on its own, because a URL can be
+   * typed and only the route can say no.
+   *
+   * `useIsSuperadmin` rather than reading `authority_type` here: the helper's
+   * own docblock asks for tier-named checks to be few and findable, since every
+   * one of them is a line to revisit when the real per-app split arrives.
+   */
+  const navigation = navigationFor(isSuperadmin);
 
   useEffect(() => {
     if (needsSignIn) router.replace(SIGN_IN_PATH);
@@ -172,7 +188,7 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
       }
       breadcrumbs={breadcrumbs}
       linkComponent={Link}
-      navigation={ADMIN_NAVIGATION}
+      navigation={navigation}
       pathname={pathname}
       persistKey="mwi-admin"
       // The app's paper, in place of the shell's own neutral. It goes on the
