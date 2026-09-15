@@ -30,10 +30,16 @@ import type {
 } from "./products.types";
 
 /**
- * Products' API layer — the same shape as `taxonomy.api.ts`: real
- * signatures, stubbed bodies, the real `api.*` call in each docblock.
- * **Delete `products.fixtures.ts` in the same commit that swaps these
- * bodies** (Phase 10).
+ * Products' API layer — the same shape as `taxonomy.api.ts`: real signatures,
+ * stubbed bodies. **Delete `products.fixtures.ts` in the same commit that
+ * swaps these bodies** (Phase 10).
+ *
+ * **Every function names its method, its path and its error codes.** A full
+ * `api.*` snippet is written out only where the call shape is not obvious from
+ * that — the paginated list and its params, the multipart image `POST`, the
+ * two collection-replacing `PUT`s. Spelling out
+ * `api.delete("/inventory/products/<id>/")` eighteen times would be
+ * boilerplate that hides the four that are worth reading.
  *
  * ## Three mappings this layer owns, so no component sees them
  *

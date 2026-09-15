@@ -26,19 +26,19 @@ on first touch.
 
 ## Files
 
-| File                         | Holds                                                                                         |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| `company.types.ts`           | `CompanyAdmin`, `MediaMap`, `BusinessHour`, the two form shapes, and `ProfilePatch`           |
-| `company.constants.ts`       | **`WEEKDAYS`** — the one weekday conversion — the three media slots, the notes, error helpers |
-| `company.schema.ts`          | `profileSchema`, `hoursSchema` — the per-row week validation that names the day               |
-| `company.keys.ts`            | Two keys, neither parameterised: there is one profile and one week                            |
-| `company.api.ts`             | The API seam. Real signatures, stubbed bodies, the `api` call in each docblock                |
-| `company.fixtures.ts`        | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live           |
-| `company.hooks.ts`           | The two reads, the two writes, and the four wire⇄form converters                              |
-| `company.tsx`                | `ModuleCompany` — the tab set and both panels                                                 |
-| `components/profile-fields/` | The profile's six sections, in risk order                                                     |
-| `components/media-slot/`     | One write-only image slot, previewed on the ground it is _for_                                |
-| `components/hours-grid/`     | The seven-row week, and "Copy Monday"                                                         |
+| File                         | Holds                                                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `company.types.ts`           | `CompanyAdmin`, `MediaMap`, `BusinessHour`, the two form shapes, and `ProfilePatch`                                                                      |
+| `company.constants.ts`       | **`WEEKDAYS`** — the one weekday conversion — the three media slots, the notes, error helpers                                                            |
+| `company.schema.ts`          | `profileSchema`, `hoursSchema` — the per-row week validation that names the day                                                                          |
+| `company.keys.ts`            | Two keys, neither parameterised: there is one profile and one week                                                                                       |
+| `company.api.ts`             | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
+| `company.fixtures.ts`        | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                                                      |
+| `company.hooks.ts`           | The two reads, the two writes, and the four wire⇄form converters                                                                                         |
+| `company.tsx`                | `ModuleCompany` — the tab set and both panels                                                                                                            |
+| `components/profile-fields/` | The profile's six sections, in risk order                                                                                                                |
+| `components/media-slot/`     | One write-only image slot, previewed on the ground it is _for_                                                                                           |
+| `components/hours-grid/`     | The seven-row week, and "Copy Monday"                                                                                                                    |
 
 ## Risks and the reasoning behind them
 

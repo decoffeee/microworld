@@ -986,12 +986,55 @@ own docblocks** rather than broken code.
 
 ## Phase 10 — Live cutover
 
+> ### ⛔ Blocked, and not by anything in this app
+>
+> **There is no reachable backend.** Something answers on `:8000`, but it is
+> Python's `http.server` (`Server: SimpleHTTP/0.6`) serving a directory
+> listing — `POST /api/v1/auth/login/` returns **501 Unsupported method**, and
+> there is no `manage.py` anywhere in the repo. So the two preconditions below
+> are both unmet: no base URL to point at, and no superadmin to bootstrap.
+>
+> **This phase was deliberately not executed.** Swapping the `*.api.ts` bodies
+> and deleting the fixtures without a server to test against would replace the
+> only working data path in the app with untested code, and there would be no
+> way to tell a correct swap from a broken one. The flow-doc walkthrough below
+> — 20-odd flows across seven domains — is the actual verification, and none of
+> it can run.
+>
+> **What is needed:** a reachable API base URL, CORS allowing the admin origin,
+> and `python backend/manage.py bootstrap_superadmin --username <name>` run by
+> whoever owns the backend.
+
+### Readiness audit — done, so the cutover is mechanical when it can run
+
+- [x] **Every named screen exists.** All 20 screens in the backend's own
+      inventory below have a route, plus four this build added beyond it
+      (`/`, `/catalogue/products/new`, `/catalogue/stock/[variantId]`,
+      `/policy/[permissionKey]`). No gaps to report.
+- [x] **Every `*.api.ts` function names its method, path and error codes.**
+      Checked function by function across all eleven seams. Full `api.*`
+      snippets are present where the call shape is not obvious; the header
+      docblocks that over-claimed "in each docblock" have been corrected to say
+      what is actually there.
+- [x] **`COVERAGE.md` has no unmapped endpoints.** All 94 have a screen.
+- [x] **One function has nothing to swap in.** `stock.api.ts`'s
+      `getVariantSummary` — open question 43, no documented endpoint. It needs
+      an endpoint or a different data path before the ledger's header can come
+      off fixtures.
+
 Runs when the backend is reachable and a superadmin has been bootstrapped.
 
 - [ ] Obtain the base URL; set `NEXT_PUBLIC_API_URL`
 - [ ] Confirm CORS allows the admin origin (**deployment config, not contract** — `inventory` §9)
 - [ ] Backend operator runs `python backend/manage.py bootstrap_superadmin --username <name>`
-- [ ] Replace every `*.api.ts` stubbed body with its `api.*` call (snippets are in each file's docblocks)
+- [ ] Replace every `*.api.ts` stubbed body with its real call. **Every
+      function names its method, its path and its error codes**; a full `api.*`
+      snippet is written out where the call shape is not obvious from that (the
+      paginated lists and their params, the multipart uploads, the
+      collection-replacing `PUT`s). `taxonomy.api.ts`'s 24 functions collapse
+      into six `createResourceApi` calls — the pattern is in its header.
+      **`stock.api.ts`'s `getVariantSummary` has no call to swap in** (open
+      question 43) and needs an endpoint or a different data path first.
 - [ ] **Delete every `*.fixtures.ts` in the same commit** as the body swap
 - [ ] Walk each backend flow doc end to end against the live API:
   - [ ] `authenticate_flows.md` — 8 flows

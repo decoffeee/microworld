@@ -54,24 +54,24 @@ guess.
 
 ## Files
 
-| File                                | Holds                                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `taxonomy.tsx`                      | The `Tabs` host. `keepMounted={false}` on every panel                                                              |
-| `taxonomy.types.ts`                 | The six resources, the four form shapes, `CategoryNode`                                                            |
-| `taxonomy.constants.ts`             | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `TAXONOMY_ERROR`, `IN_USE_BLOCKERS` |
-| `taxonomy.keys.ts`                  | `createQueryKeys` × 6 — **array form only**                                                                        |
-| `taxonomy.api.ts`                   | The API seam. Real signatures, stubbed bodies, the `api` call in each docblock                                     |
-| `taxonomy.fixtures.ts`              | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                |
-| `taxonomy.hooks.ts`                 | Queries for all six; mutations for **only** the three the shells do not own                                        |
-| `taxonomy.utils.ts`                 | `buildCategoryTree`, `flattenTree`, `slugify`, `isLeaf`, `depthUnder`, `MAX_CATEGORY_DEPTH`                        |
-| `components/category-tree/`         | The tree, its drag-and-drop, and its only CSS module                                                               |
-| `components/category-form/`         | The structural-vs-leaf decision, and the depth-filtered parent picker                                              |
-| `components/attribute-panel/`       | A type's attributes, values inline behind a twisty                                                                 |
-| `components/attribute-form/`        | The two switches the storefront depends on                                                                         |
-| `components/attribute-value-list/`  | Inline add; two buttons for a boolean                                                                              |
-| `components/slug-field/`            | A slug with a one-press derivation                                                                                 |
-| `components/delete-blocked-dialog/` | What a `*_IN_USE` 409 looks like                                                                                   |
-| `components/types-tab/`             | The master list (cards) + its hand-rolled modal                                                                    |
+| File                                | Holds                                                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taxonomy.tsx`                      | The `Tabs` host. `keepMounted={false}` on every panel                                                                                                    |
+| `taxonomy.types.ts`                 | The six resources, the four form shapes, `CategoryNode`                                                                                                  |
+| `taxonomy.constants.ts`             | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `TAXONOMY_ERROR`, `IN_USE_BLOCKERS`                                       |
+| `taxonomy.keys.ts`                  | `createQueryKeys` × 6 — **array form only**                                                                                                              |
+| `taxonomy.api.ts`                   | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
+| `taxonomy.fixtures.ts`              | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                                                      |
+| `taxonomy.hooks.ts`                 | Queries for all six; mutations for **only** the three the shells do not own                                                                              |
+| `taxonomy.utils.ts`                 | `buildCategoryTree`, `flattenTree`, `slugify`, `isLeaf`, `depthUnder`, `MAX_CATEGORY_DEPTH`                                                              |
+| `components/category-tree/`         | The tree, its drag-and-drop, and its only CSS module                                                                                                     |
+| `components/category-form/`         | The structural-vs-leaf decision, and the depth-filtered parent picker                                                                                    |
+| `components/attribute-panel/`       | A type's attributes, values inline behind a twisty                                                                                                       |
+| `components/attribute-form/`        | The two switches the storefront depends on                                                                                                               |
+| `components/attribute-value-list/`  | Inline add; two buttons for a boolean                                                                                                                    |
+| `components/slug-field/`            | A slug with a one-press derivation                                                                                                                       |
+| `components/delete-blocked-dialog/` | What a `*_IN_USE` 409 looks like                                                                                                                         |
+| `components/types-tab/`             | The master list (cards) + its hand-rolled modal                                                                                                          |
 
 ## Known risks — read before editing
 

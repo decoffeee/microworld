@@ -27,27 +27,27 @@ neither should be able to scroll away from the other.
 
 ## Files
 
-| File                             | Holds                                                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `orders.types.ts`                | `OrderAdminRow`, `OrderAdminDetail`, `OrderItem`, `PaymentRecord`, `TimelineEntry`, the eight statuses    |
-| `orders.constants.ts`            | **`TRANSITIONS` — the whole status machine**, the consequence strings, `isTerminal`, `ordersRefusalFor`   |
-| `orders.keys.ts`                 | `createQueryKeys` × 3 — orders, order customers, order variants                                           |
-| `orders.api.ts`                  | The API seam. Real signatures, stubbed bodies, the `api` call in each docblock                            |
-| `orders.fixtures.ts`             | The stand-in server. Enforces the machine and recomputes money. Delete on go-live                         |
-| `orders.hooks.ts`                | `useOrderQueue`, `useOrder`, `useTransitionOrder`, `useSetDeliveryFee`, `useAddPayment`, the two searches |
-| `orders.columns.tsx`             | The queue's columns                                                                                       |
-| `orders.module.css`              | The two-column layout and the sticky rail                                                                 |
-| `orders.tsx`                     | `/orders` — `ModuleOrders`                                                                                |
-| `pages/new/order-new.tsx`        | `/orders/new` — `ModuleOrderNew`                                                                          |
-| `pages/view/order-view.tsx`      | `/orders/[id]` — `ModuleOrderView`                                                                        |
-| `components/transition-panel/`   | The status machine's buttons and their confirmations                                                      |
-| `components/payment-panel/`      | Recording a payment or a refund                                                                           |
-| `components/delivery-fee-panel/` | The one editable money field on an order                                                                  |
-| `components/order-items/`        | The lines, read-only after placement                                                                      |
-| `components/order-timeline/`     | Who moved it, when, and what they said                                                                    |
-| `components/money-block/`        | One amount with its label, in the mono face                                                               |
-| `components/customer-picker/`    | The server-side customer search, used only by `/orders/new`                                               |
-| `components/add-item-modal/`     | The product → variant → quantity line builder                                                             |
+| File                             | Holds                                                                                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orders.types.ts`                | `OrderAdminRow`, `OrderAdminDetail`, `OrderItem`, `PaymentRecord`, `TimelineEntry`, the eight statuses                                                   |
+| `orders.constants.ts`            | **`TRANSITIONS` — the whole status machine**, the consequence strings, `isTerminal`, `ordersRefusalFor`                                                  |
+| `orders.keys.ts`                 | `createQueryKeys` × 3 — orders, order customers, order variants                                                                                          |
+| `orders.api.ts`                  | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
+| `orders.fixtures.ts`             | The stand-in server. Enforces the machine and recomputes money. Delete on go-live                                                                        |
+| `orders.hooks.ts`                | `useOrderQueue`, `useOrder`, `useTransitionOrder`, `useSetDeliveryFee`, `useAddPayment`, the two searches                                                |
+| `orders.columns.tsx`             | The queue's columns                                                                                                                                      |
+| `orders.module.css`              | The two-column layout and the sticky rail                                                                                                                |
+| `orders.tsx`                     | `/orders` — `ModuleOrders`                                                                                                                               |
+| `pages/new/order-new.tsx`        | `/orders/new` — `ModuleOrderNew`                                                                                                                         |
+| `pages/view/order-view.tsx`      | `/orders/[id]` — `ModuleOrderView`                                                                                                                       |
+| `components/transition-panel/`   | The status machine's buttons and their confirmations                                                                                                     |
+| `components/payment-panel/`      | Recording a payment or a refund                                                                                                                          |
+| `components/delivery-fee-panel/` | The one editable money field on an order                                                                                                                 |
+| `components/order-items/`        | The lines, read-only after placement                                                                                                                     |
+| `components/order-timeline/`     | Who moved it, when, and what they said                                                                                                                   |
+| `components/money-block/`        | One amount with its label, in the mono face                                                                                                              |
+| `components/customer-picker/`    | The server-side customer search, used only by `/orders/new`                                                                                              |
+| `components/add-item-modal/`     | The product → variant → quantity line builder                                                                                                            |
 
 ## Risks and the reasoning behind them
 

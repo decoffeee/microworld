@@ -26,20 +26,20 @@ another."_
 
 ## Files
 
-| File                                | Holds                                                                                                                                               |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stock.types.ts`                    | `StockMovement`, `StockReason`/`WritableStockReason`, `LowStockVariant`, the movement form values                                                   |
-| `stock.constants.ts`                | Every explainer, the tone maps, `StockErrorCode`, `stockErrorCode`/`Details`/`Status`, `STOCK_ERROR`, `stockRefusalFor`, `insufficientStockMessage` |
-| `stock.keys.ts`                     | `createQueryKeys` × 2 — array form only                                                                                                             |
-| `stock.utils.ts`                    | `signedQuantity` — the one place the movement's sign is computed                                                                                    |
-| `stock.api.ts`                      | The API seam. Real signatures, stubbed bodies, the `api` call in each docblock                                                                      |
-| `stock.fixtures.ts`                 | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                                                 |
-| `stock.hooks.ts`                    | `useVariantSummary`, `useCreateStockMovement` — the paginated reads live in each page's own `queryGetFn`                                            |
-| `stock.columns.tsx`                 | Both column sets — the queue's and the ledger's                                                                                                     |
-| `stock.tsx`                         | `/catalogue/stock` — `ModuleStock`                                                                                                                  |
-| `pages/ledger/stock-ledger.tsx`     | `/catalogue/stock/[variantId]` — `ModuleStockLedger`                                                                                                |
-| `components/record-movement-modal/` | The four-reason form, the direction control, the inline insufficient-stock message                                                                  |
-| `components/page-range-guard/`      | Recovers from a translated out-of-range page — see risk 4                                                                                           |
+| File                                | Holds                                                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stock.types.ts`                    | `StockMovement`, `StockReason`/`WritableStockReason`, `LowStockVariant`, the movement form values                                                        |
+| `stock.constants.ts`                | Every explainer, the tone maps, `StockErrorCode`, `stockErrorCode`/`Details`/`Status`, `STOCK_ERROR`, `stockRefusalFor`, `insufficientStockMessage`      |
+| `stock.keys.ts`                     | `createQueryKeys` × 2 — array form only                                                                                                                  |
+| `stock.utils.ts`                    | `signedQuantity` — the one place the movement's sign is computed                                                                                         |
+| `stock.api.ts`                      | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
+| `stock.fixtures.ts`                 | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                                                      |
+| `stock.hooks.ts`                    | `useVariantSummary`, `useCreateStockMovement` — the paginated reads live in each page's own `queryGetFn`                                                 |
+| `stock.columns.tsx`                 | Both column sets — the queue's and the ledger's                                                                                                          |
+| `stock.tsx`                         | `/catalogue/stock` — `ModuleStock`                                                                                                                       |
+| `pages/ledger/stock-ledger.tsx`     | `/catalogue/stock/[variantId]` — `ModuleStockLedger`                                                                                                     |
+| `components/record-movement-modal/` | The four-reason form, the direction control, the inline insufficient-stock message                                                                       |
+| `components/page-range-guard/`      | Recovers from a translated out-of-range page — see risk 4                                                                                                |
 
 ## Known risks — read before editing
 
