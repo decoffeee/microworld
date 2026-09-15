@@ -73,6 +73,29 @@ const notoDevanagari = Noto_Sans_Devanagari({
  * hydrates and applies the stored colour scheme; without it the page paints
  * light and then swaps, which every dark-mode user sees as a flash.
  *
+ * ## `next dev` warns about this line. The warning is a false alarm — leave it
+ *
+ * > *Encountered a script tag while rendering React component. Scripts inside
+ * > React components are never executed when rendering on the client.*
+ *
+ * Mantine marks `ColorSchemeScript` `"use client"` in its own source
+ * (`@mantine/core@9.5.1`), so React sees a client component emitting an inline
+ * `<script>` and gives its generic advice. The advice is about a **client
+ * re-render**, and this component never has one: it renders once, on the
+ * server pass, into `<head>`, where the browser executes the script the normal
+ * way.
+ *
+ * Verified against a real `next start`, not assumed — the served HTML carries
+ * the script at roughly byte 3.4k of 45k, inside `<head>` and ahead of all
+ * page content, reading `mantine-color-scheme-value` and setting the attribute
+ * before paint. **Do not "fix" this by moving the script, wrapping it in
+ * `next/script`, or hand-inlining Mantine's snippet** — all three would break
+ * a mechanism that currently works, to silence a dev-only diagnostic that
+ * does not appear in a production build.
+ *
+ * `apps/mojito-app/layouts/root-layout/root-layout.tsx` has the identical
+ * line and the identical warning.
+ *
  * The two `<html>` attributes are Mantine's `mantineHtmlProps`, written out
  * literally. That export is plain data rather than a component, so importing it
  * from a `"use client"` package into this Server Component would yield a
