@@ -114,12 +114,22 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
   const forcedRoute =
     !needsSignIn && user && landingFor(user) !== "/" ? landingFor(user) : null;
 
+  // A token with no user yet. Unreachable today — `useSessionStart` and
+  // `useSessionRestore` both write the token and the user in one `set`, and
+  // neither settles `restore` until that write lands — but the gate has to hold
+  // whether or not that stays true. Without this term a token-without-user
+  // renders the console **with every forced gate skipped**, because
+  // `forcedRoute` is `null` on an unknown user and cannot say otherwise. That
+  // is the one failure this whole layout exists to prevent, so it does not
+  // depend on a store's write order.
+  const userUnknown = !restoring && Boolean(accessToken) && !user;
+
   useEffect(() => {
     if (needsSignIn) router.replace(SIGN_IN_PATH);
     else if (forcedRoute) router.replace(forcedRoute);
   }, [forcedRoute, needsSignIn, router]);
 
-  if (restoring || needsSignIn || forcedRoute) {
+  if (restoring || needsSignIn || userUnknown || forcedRoute) {
     // The brand rather than a spinner. On the common path this frame is on
     // screen for as long as it takes to read a token out of memory and call
     // `replace` — a spinner sized for a network wait, on a wait there is no

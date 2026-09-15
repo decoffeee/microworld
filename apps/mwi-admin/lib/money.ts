@@ -121,6 +121,70 @@ export function toMoneyString(value: number | string): string {
 }
 
 /**
+ * Money arithmetic, done in paisa.
+ *
+ * ## Why this exists at all
+ *
+ * Every amount on the wire is server-computed, so the app almost never needs to
+ * *do* arithmetic — it formats. The exception is a draft: while an order is
+ * being keyed in, there is no server total yet, and a screen that lists lines
+ * without adding them up makes the operator add them by hand.
+ *
+ * ## Why paisa and not `Number`
+ *
+ * `1999.99 * 3` is `5999.969999999999` in binary floating point. Two decimals
+ * hide that at the moment it is rendered and stop hiding it the moment a total
+ * is compared to the server's, or a third line is added, or the value is
+ * stringified for a payload. Integers of paisa have none of that: the rounding
+ * happens once, at the parse, where the input is known to be a two-place
+ * decimal string.
+ *
+ * These return **strings**, like everything else about money here, so a caller
+ * cannot accidentally keep doing sums in floats downstream.
+ */
+function toPaisa(amount: string | null | undefined): number {
+  const value = toNumber(amount);
+  return value === null ? 0 : Math.round(value * 100);
+}
+
+function fromPaisa(paisa: number): string {
+  const sign = paisa < 0 ? "-" : "";
+  const absolute = Math.abs(paisa);
+  return `${sign}${Math.trunc(absolute / 100)}.${String(absolute % 100).padStart(2, "0")}`;
+}
+
+/** One line's total. A quantity is a count, so it is exact as an integer. */
+export function multiplyMoney(
+  amount: string | null | undefined,
+  quantity: number,
+): string {
+  return fromPaisa(toPaisa(amount) * Math.round(quantity));
+}
+
+/** Adds amounts exactly. An unparseable or missing amount contributes nothing. */
+export function sumMoney(amounts: Array<string | null | undefined>): string {
+  return fromPaisa(
+    amounts.reduce<number>((total, amount) => total + toPaisa(amount), 0),
+  );
+}
+
+/**
+ * Orders two amounts. Negative, zero, positive — `Array.sort`'s convention.
+ *
+ * Comparing money as floats is the same hazard as adding it: `0.1 + 0.2 < 0.3`
+ * is true. `payment_status` turns on exactly this comparison (`orders` §5:
+ * paid when the net reaches the total, partial below it), so a paisa-exact
+ * compare is the difference between "paid" and "partial" on an order that is
+ * settled to the paisa.
+ */
+export function compareMoney(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): number {
+  return toPaisa(a) - toPaisa(b);
+}
+
+/**
  * The single parse, and the only `Number()` on money in the app.
  *
  * Returns `null` for null, undefined, an empty string, and anything

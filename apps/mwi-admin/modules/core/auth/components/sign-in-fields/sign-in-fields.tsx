@@ -16,6 +16,7 @@ import {
 import { LockKeyIcon, UserIcon } from "@peppermint/ui/icons";
 
 import { NO_SELF_SERVICE_RESET } from "../../auth.constants";
+import { mfaCodeSchema } from "../../auth.schema";
 import type { SignInValues } from "../../auth.types";
 import { CodeField } from "../code-field";
 import { RefusalAlert } from "../refusal-alert";
@@ -102,10 +103,48 @@ export function SignInFields({
 
   useRememberedUsername(() => onRememberChange(true));
 
+  /**
+   * Submit, with the code checked here rather than in the schema.
+   *
+   * `signInSchema` cannot enforce the code, because it has to accept an empty
+   * one on the first submit — every account without MFA sends nothing there —
+   * and `FormWrapper` captures `validation` once at mount, so it cannot be
+   * swapped for a stricter schema when the step appears. That leaves this
+   * component, which is the only place that has both the form instance and the
+   * two submit paths.
+   *
+   * Without the check, a blank or half-typed code posts, the server answers
+   * `AUTH_MFA_REQUIRED` a second time, and the screen sets a flag that is
+   * already set — nothing moves and nothing is said. A person who hits Enter
+   * one field early gets a button that appears dead.
+   *
+   * Only the length is checked, not the characters: `CodeField` is a
+   * `PinInput type="number"`, which filters non-digits out of both typing and
+   * paste, so the value is already digits-only by the time it gets here. The
+   * schema's space-stripping transform has nothing to strip on this path, and
+   * writing a normalised value back with `setFieldValue` before calling
+   * `handleSubmit` in the same tick would submit the stale one anyway.
+   */
+  const submit = () => {
+    if (mfaRequired) {
+      const parsed = mfaCodeSchema.safeParse({ code: form.values.otpCode });
+      if (!parsed.success) {
+        form.setFieldError(
+          "otpCode",
+          parsed.error.issues[0]?.message ??
+            "Enter the six digits from your authenticator app.",
+        );
+        return;
+      }
+    }
+
+    handleSubmit();
+  };
+
   // Enter submits from any field. A form this short that needs the pointer to
   // finish is slower than the credential is worth.
   const submitOnEnter = (event: KeyboardEvent) => {
-    if (event.key === "Enter") handleSubmit();
+    if (event.key === "Enter") submit();
   };
 
   return (
@@ -177,7 +216,7 @@ export function SignInFields({
       <Button
         fullWidth
         loading={isLoading}
-        onClick={() => handleSubmit()}
+        onClick={submit}
         size={FIELD_SIZE}
         type="button"
       >

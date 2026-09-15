@@ -68,6 +68,20 @@ export function AddItemModal({
   const products = useProductSearch(debounced);
   const variants = useProductVariants(productId);
 
+  // The product that was picked, held across later searches. `products.data`
+  // only ever holds the current term's results, so a product would drop out of
+  // the options the moment the operator retypes — leaving the field blank above
+  // a variant list that is still correctly loaded for it. The shape is read off
+  // the hook rather than restated, so it cannot drift from the endpoint.
+  const [pickedProduct, setPickedProduct] =
+    useState<NonNullable<typeof products.data>[number]>();
+
+  const found = products.data ?? [];
+  const productOptions =
+    pickedProduct && !found.some((row) => row.id === pickedProduct.id)
+      ? [...found, pickedProduct]
+      : found;
+
   const available = (variants.data ?? []).filter(
     (row) => !takenVariants.includes(row.variant),
   );
@@ -76,6 +90,7 @@ export function AddItemModal({
   const reset = () => {
     setTerm("");
     setProductId(null);
+    setPickedProduct(undefined);
     setVariantId(null);
     setQuantity(1);
   };
@@ -93,7 +108,7 @@ export function AddItemModal({
           restored on a wrapper here. */}
       <Stack gap="sm" p="md">
         <Select
-          data={(products.data ?? []).map((product) => ({
+          data={productOptions.map((product) => ({
             value: product.id,
             label: `${product.name} · ${product.variant_count} variant${
               product.variant_count === 1 ? "" : "s"
@@ -106,6 +121,7 @@ export function AddItemModal({
           }
           onChange={(next) => {
             setProductId(next);
+            setPickedProduct(productOptions.find((row) => row.id === next));
             // A variant from the previous product would be nonsense against
             // the new one.
             setVariantId(null);

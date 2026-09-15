@@ -29,7 +29,7 @@ import { InfoIcon, PlusIcon, TrashIcon } from "@peppermint/ui/icons";
 import { z } from "zod";
 
 import { fieldValue } from "@/lib/types";
-import { formatAmount } from "@/lib/money";
+import { formatAmount, multiplyMoney, sumMoney } from "@/lib/money";
 
 import {
   MAX_LINE_QUANTITY,
@@ -195,9 +195,11 @@ function PlacementFields({
   const [adding, setAdding] = useState(false);
 
   const items = form.values.items;
-  const subtotal = items.reduce(
-    (sum, item) => sum + Number(item.unit_price) * item.quantity,
-    0,
+  // Exact, in paisa. The server computes the real subtotal at placement; this
+  // is the draft's own sum, and it has to agree with that one to the paisa or
+  // the operator is reading a number that changes under them.
+  const subtotal = sumMoney(
+    items.map((item) => multiplyMoney(item.unit_price, item.quantity)),
   );
 
   return (
@@ -307,7 +309,7 @@ function PlacementFields({
                     <Table.Td align="right" w={120}>
                       <Text ff="var(--font-mono)" fz="xs">
                         {formatAmount(
-                          String(Number(item.unit_price) * item.quantity),
+                          multiplyMoney(item.unit_price, item.quantity),
                         )}
                       </Text>
                     </Table.Td>
@@ -335,7 +337,7 @@ function PlacementFields({
                 Subtotal
               </Text>
               <Text ff="var(--font-mono)" fz="sm">
-                {formatAmount(String(subtotal))}
+                {formatAmount(subtotal)}
               </Text>
             </Group>
           ) : null}

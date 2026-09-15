@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Select, Stack, Text, useDebouncedValue } from "@peppermint/ui";
 
 import { useCustomerSearch } from "../../orders.hooks";
+import type { CustomerOption } from "../../orders.types";
 import type { CustomerPickerProps } from "./customer-picker.types";
 
 /**
@@ -26,6 +27,16 @@ import type { CustomerPickerProps } from "./customer-picker.types";
  * the operator needs to read the details back to catch the wrong Sita *before*
  * the order exists — afterwards there is no way to move an order between
  * customers.
+ *
+ * ## The chosen customer is held, not looked up
+ *
+ * `rows` only ever holds the current search's results, so a customer found by
+ * one search is gone from it as soon as the operator types another — and the
+ * second search is the *likely* one, because checking a second Sita is exactly
+ * what this control is for. Reading the selection out of `rows` would therefore
+ * blank the read-back line and the dropdown's own label at the moment they
+ * matter most, while the form quietly kept the id. So the chosen row is kept in
+ * state and kept in `data`, and the search underneath it can move freely.
  */
 export function CustomerPicker({
   value,
@@ -37,13 +48,25 @@ export function CustomerPicker({
   const [debounced] = useDebouncedValue(term, 300);
   const customers = useCustomerSearch(debounced);
 
+  // The row the operator actually picked, kept across later searches.
+  const [chosen, setChosen] = useState<CustomerOption>();
+
   const rows = customers.data ?? [];
-  const selected = rows.find((row) => row.id === value);
+  const selected =
+    rows.find((row) => row.id === value) ??
+    (chosen?.id === value ? chosen : undefined);
+
+  // The selection stays in the options even once the search has moved past it;
+  // a Mantine `Select` renders no label for a value absent from `data`.
+  const options =
+    selected && !rows.some((row) => row.id === selected.id)
+      ? [...rows, selected]
+      : rows;
 
   return (
     <Stack gap={4}>
       <Select
-        data={rows.map((row) => ({
+        data={options.map((row) => ({
           value: row.id,
           // The email is in the label as well as the read-back, because two
           // customers can share a name and the dropdown has to be usable
@@ -57,12 +80,11 @@ export function CustomerPicker({
         nothingFoundMessage={
           customers.isPending ? "Searching…" : "No customer matches that."
         }
-        onChange={(next) =>
-          onChange(
-            next ?? "",
-            rows.find((row) => row.id === next),
-          )
-        }
+        onChange={(next) => {
+          const row = options.find((option) => option.id === next);
+          setChosen(row);
+          onChange(next ?? "", row);
+        }}
         onSearchChange={setTerm}
         searchable
         searchValue={term}

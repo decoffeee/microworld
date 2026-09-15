@@ -1,5 +1,12 @@
 import type { ListParams } from "@peppermint/admin";
 
+import {
+  compareMoney,
+  multiplyMoney,
+  sumMoney,
+  toMoneyString,
+} from "@/lib/money";
+
 import { ORDERS_ERROR, TRANSITIONS } from "./orders.constants";
 import type {
   CustomerOption,
@@ -74,7 +81,12 @@ const bs = (day: number) => ({
 const money = (value: number) => value.toFixed(2);
 
 /** The 13/113 extraction, exactly as §3 describes it. */
-const vatOf = (subtotal: number) => money((subtotal * 13) / 113);
+/**
+ * The informational 13/113 share of the subtotal (§4) — a share, not a sum, so
+ * it is the one money value here that genuinely divides. Rounded to two places
+ * at the end, which is what the backend serialises.
+ */
+const vatOf = (subtotal: string) => money((Number(subtotal) * 13) / 113);
 
 // ─── Seed ────────────────────────────────────────────────────────────────────
 
@@ -185,15 +197,12 @@ function seedOrder(input: {
       sku: variant.sku,
       unit_price: variant.unit_price,
       quantity: line.quantity,
-      line_total: money(Number(variant.unit_price) * line.quantity),
+      line_total: multiplyMoney(variant.unit_price, line.quantity),
     };
   });
 
-  const subtotal = items.reduce(
-    (sum, item) => sum + Number(item.line_total),
-    0,
-  );
-  const fee = Number(input.delivery_fee ?? "0.00");
+  const subtotal = sumMoney(items.map((item) => item.line_total));
+  const fee = input.delivery_fee ?? "0.00";
   const payments = input.payments ?? [];
 
   const order: OrderAdminDetail = {
@@ -201,7 +210,7 @@ function seedOrder(input: {
     order_number: input.number,
     status: input.status,
     payment_status: "unpaid",
-    grand_total: money(subtotal + fee),
+    grand_total: sumMoney([subtotal, fee]),
     item_count: items.length,
     placed_at: `2026-09-${String(input.day).padStart(2, "0")}T04:30:00Z`,
     placed_at_bs: bs(input.day - 13),
@@ -211,9 +220,9 @@ function seedOrder(input: {
     channel: input.channel,
     shipping_address: ADDRESS,
     billing_address: null,
-    subtotal: money(subtotal),
+    subtotal,
     vat_amount: vatOf(subtotal),
-    delivery_fee: money(fee),
+    delivery_fee: toMoneyString(fee),
     customer_note: "",
     delivered_at: null,
     delivered_at_bs: null,
@@ -234,7 +243,7 @@ function seedOrder(input: {
         created_at_bs: bs(input.day - 13),
       },
     ],
-    amount_paid: money(payments.reduce((sum, p) => sum + Number(p.amount), 0)),
+    amount_paid: sumMoney(payments.map((payment) => payment.amount)),
     staff_note: input.staff_note ?? "",
     placed_by_username: input.placed_by ?? null,
     payments,
@@ -320,27 +329,22 @@ state.orders = [
 
 /** §5's four rules, in order. The order matters. */
 function derivePaymentStatus(order: OrderAdminDetail): PaymentStatus {
-  const net = order.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-  const total = Number(order.grand_total);
+  const net = sumMoney(order.payments.map((payment) => payment.amount));
   const closed = order.status === "cancelled" || order.status === "returned";
+  const nothingNet = compareMoney(net, "0.00") <= 0;
 
-  if (net <= 0 && order.payments.length > 0 && closed) return "refunded";
-  if (net <= 0) return "unpaid";
-  if (net < total) return "partial";
+  if (nothingNet && order.payments.length > 0 && closed) return "refunded";
+  if (nothingNet) return "unpaid";
+  if (compareMoney(net, order.grand_total) < 0) return "partial";
   return "paid";
 }
 
 function recompute(order: OrderAdminDetail): void {
-  const subtotal = order.items.reduce(
-    (sum, item) => sum + Number(item.line_total),
-    0,
-  );
-  order.subtotal = money(subtotal);
+  const subtotal = sumMoney(order.items.map((item) => item.line_total));
+  order.subtotal = subtotal;
   order.vat_amount = vatOf(subtotal);
-  order.grand_total = money(subtotal + Number(order.delivery_fee));
-  order.amount_paid = money(
-    order.payments.reduce((sum, p) => sum + Number(p.amount), 0),
-  );
+  order.grand_total = sumMoney([subtotal, order.delivery_fee]);
+  order.amount_paid = sumMoney(order.payments.map((payment) => payment.amount));
   order.payment_status = derivePaymentStatus(order);
 }
 
@@ -350,9 +354,32 @@ function require(id: string): OrderAdminDetail {
   return order;
 }
 
+/**
+ * Narrow a stored order to exactly what `GET /orders/` returns.
+ *
+ * The fields are listed out rather than spread. `{ ...order }` would satisfy
+ * the return type — `OrderAdminDetail` extends `OrderAdminRow` — while handing
+ * the queue every detail-only field as well: addresses, payments, the timeline.
+ * Nothing could *read* them without a type error, but the fixture would be
+ * quietly more generous than the endpoint, and the one job of this layer is to
+ * behave like the endpoint. A queue that renders from a field the real list
+ * response does not carry should break here, not at the Phase 10 cutover.
+ */
 function toRow(order: OrderAdminDetail): OrderAdminRow {
-  const { ...row } = order;
-  return row;
+  return {
+    id: order.id,
+    order_number: order.order_number,
+    status: order.status,
+    payment_status: order.payment_status,
+    grand_total: order.grand_total,
+    item_count: order.item_count,
+    placed_at: order.placed_at,
+    placed_at_bs: order.placed_at_bs,
+    customer: order.customer,
+    customer_email: order.customer_email,
+    customer_name: order.customer_name,
+    channel: order.channel,
+  };
 }
 
 function appendTimeline(
@@ -459,13 +486,13 @@ export function setDeliveryFee(id: string, input: FeeInput): OrderAdminDetail {
   if (order.status !== "pending" && order.status !== "confirmed") {
     throw ORDERS_ERROR("ORDERS_ORDER_FEE_LOCKED");
   }
-  if (Number(input.delivery_fee) < 0) {
+  if (compareMoney(input.delivery_fee, "0.00") < 0) {
     throw ORDERS_ERROR("VALIDATION_ERROR", {
       delivery_fee: ["A delivery fee cannot be negative."],
     });
   }
 
-  order.delivery_fee = Number(input.delivery_fee).toFixed(2);
+  order.delivery_fee = toMoneyString(input.delivery_fee);
 
   // A fee change appears as a timeline row whose from and to are the same —
   // the row the UI must render as a fee event and not a transition.
@@ -486,13 +513,13 @@ export function setDeliveryFee(id: string, input: FeeInput): OrderAdminDetail {
 export function addPayment(id: string, input: PaymentInput): PaymentRecord {
   const order = require(id);
 
-  if (Number(input.amount) === 0) {
+  if (compareMoney(input.amount, "0.00") === 0) {
     throw ORDERS_ERROR("ORDERS_PAYMENT_AMOUNT_INVALID");
   }
 
   const record: PaymentRecord = {
     id: uuid(),
-    amount: Number(input.amount).toFixed(2),
+    amount: toMoneyString(input.amount),
     method: input.method,
     reference: input.reference ?? "",
     recorded_by_username: "ram",

@@ -23,10 +23,14 @@ export const signInSchema = z.object({
   /**
    * Not required here, on purpose.
    *
-   * The field is empty on the first attempt and only becomes required once the
-   * server has said `AUTH_MFA_REQUIRED` — at which point the screen enforces it
-   * with `mfaCodeSchema` instead. Marking it required in this schema would block
-   * the first submit of every account that has no MFA at all.
+   * The field is empty on the first attempt, and marking it required in this
+   * schema would block the first submit of every account that has no MFA at
+   * all. It only becomes required once the server has said
+   * `AUTH_MFA_REQUIRED`, and **that requirement is enforced in
+   * `SignInFields.submit`, not here** — `FormWrapper` captures `validation`
+   * once at mount, so there is no swapping this schema for a stricter one when
+   * the step appears. `mfaCodeSchema` below is what that guard parses with, so
+   * the six-digit rule still lives in one place.
    */
   otpCode: z.string().optional(),
 });

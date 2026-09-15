@@ -241,7 +241,7 @@ export const TRANSITIONS: Partial<Record<OrderStatus, TransitionEdge[]>> = {
  * declaration — the table reads better with the edges in machine order.
  */
 function STOCK_RESTORED_CONSEQUENCE(): string {
-  return "Every line goes back onto the shelf in the stock ledger, and the payment status is worked out again. The customer sees this on their order.";
+  return "Every line goes back onto the shelf in the stock ledger, the payment status is worked out again, and the order closes for good — the closing date is stamped now and there is no transition back out. The customer sees this on their order.";
 }
 
 /** Whether an order has reached a state nothing can be driven from. */

@@ -3,6 +3,7 @@
 import { useAppMutation } from "@peppermint/admin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { isRefund } from "@/lib/money";
 import { isPageOutOfRange } from "@/lib/pagination";
 
 import * as api from "./orders.api";
@@ -158,7 +159,7 @@ export function useAddPayment(id: string) {
   return useAppMutation({
     mutationFn: (input: PaymentInput) => api.addPayment(id, input),
     successMessage: (record) =>
-      Number(record.amount) < 0 ? "Refund recorded." : "Payment recorded.",
+      isRefund(record.amount) ? "Refund recorded." : "Payment recorded.",
     errorMessage: ordersRefusalFor,
     invalidateKeys: [orderKeys.lists()],
     onSuccess: () => {
