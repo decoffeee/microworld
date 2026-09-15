@@ -28,7 +28,7 @@ not the requirements document — each phase produces one through
 4. **The rail is objects, not roles.** Rows are renamed to the Mintwater
    vocabulary in Phase 1 (§3); role only sets the landing page and default sorts.
 5. **Every phase:** `.todo` checkboxes → build → `pnpm format && check-types &&
-   lint && build --filter mojito-app` → `/design-check` on the new surfaces →
+lint && build --filter mojito-app` → `/design-check` on the new surfaces →
    commit in repo format → the review ask → fixes → merge to `main` and push.
 6. **Parallel dispatch** inside a phase for sibling modules (`module-builder`
    per folder); the orchestrator owns barrels, `app/` routes, the parent AI
@@ -42,29 +42,29 @@ not the requirements document — each phase produces one through
 
 ## 2. Module map
 
-| Module folder | Type | Routes | Screens | Rail row | Primitives | Depends on |
-| --- | --- | --- | --- | --- | --- | --- |
-| `_shared` (not a module) | — | — | vocabulary: stance, claim tiers, confidence, carrier ladder, source class, collection state | — | — | — |
-| `components/` (app level) | — | — | UX Spec B1–B2 atoms and molecules | — | bit language | design tokens ✔ |
-| `layouts/admin-layout` | — | — | context bar, evidence drawer host, ⌘K, hotkeys | — | `AdminShell`, `Drawer`, `Spotlight`, `useHotkeys` | components |
-| `brief` → **Today** | Contained | `/` | C1 | Brief → **Today** | bit atoms | shell |
-| `evidence` | Contained | `/evidence` | C21 | Search → **Evidence** | `DataTableShell`-style results, ledger panel | shell |
-| `conversations` | MultiPage | `/conversations`, `/conversations/[id]` | C11, C12 | new row **Conversations** (loop block) | `DataTableShell`, `SegmentedControl`, virtualised tree, `FilterRail`, `CorrectionPopover` | stories (a conversation belongs to a story) |
-| `findings` | MultiPage | `/findings`, `/findings/[id]` | C16, C17 | new row **Findings** (analysis block) | `DataTableShell`, `AlternativeExplanationBlock` | conversations |
-| `stories` (reshape) | MultiPage | `/stories`, `/stories/[id]`, `/stories/[id]/flow` | C7, C8, C15 | Stories | `Figure` lead, `TimelineStrip`, outlet groups | evidence |
-| `watches` (reshape) | MultiPage | `/watches` ×4 | C2, C3, C26 (subject setup as the form, `ProposalRow`) | Watches | `FormShell`, `TripwireMeter`, velocity `StepChart` | components |
-| `alerts` | MultiPage | `/alerts`, `/alerts/rules`, `/alerts/rules/[id]` | C24, C28 | Signals → **Alerts** | `DataTableShell`, `TripwireMeter`, `FormShell` with history preview | watches |
-| `cases` | MultiPage | `/cases`, `/cases/new`, `/cases/[id]`, `/cases/[id]/edit` | C4, C5, C6 | new row **Cases** (subjects block) | `DataTableShell`, `FormShell`, two-column verified/unverified, `TimelineStrip` | watches, stories, findings |
-| `narratives` | MultiPage | `/narratives`, `/narratives/[id]` | C9, C10 | Narratives | board with drag-merge / inline rename, `NarrativeCard`, `MomentumSparkline` | stories |
-| `actors` | MultiPage | `/actors`, `/actors/[id]` | C13, C14 | Entities → **Actors** | `DataTableShell` (default sort lead-time), `CarrierBadge` | narratives |
-| `datasets` | MultiPage | `/datasets`, `/datasets/[id]`, `/datasets/[id]/records/[recordId]` | C18, C19, C20 | new row **Datasets** (new block **Data**) | virtualised `DatasetTable`, `ContradictionFlag`, export | evidence |
-| `reports` | MultiPage | `/reports`, `/reports/[id]` | C22 | Assessments → **Reports** | `ReportOutline`, `GapMarker`, export | findings, narratives, cases |
-| `ask` | Contained | `/ask` | C23 | new row **Ask** (loop block) | prose with `Figure`/`ClaimChip`, constructed-view links | evidence + every object route |
-| `predictions` | MultiPage | `/predictions`, `/predictions/[id]` | forecast ledger (Module Map M9.8, no C-number) | Predictions | `DataTableShell`, `ConfidenceBand`, resolve action | cases |
-| `setup` | MultiPage | `/setup`, `/setup/sources`, `/setup/sources/[id]`, `/setup/knowledge-pack`, `/setup/users` | C25, C27, C29, C30 | Sources + Coverage fold in; new row **Setup** | `DataTableShell`, `FormShell`, `ProposalRow`, completeness meter | alerts (rules live at `/alerts/rules`) |
-| `coverage` | Contained | `/coverage` | the ledger view (M1.9, M1.10) | Coverage | `DataTableShell`, `CollectionStatusLine` | evidence |
-| shell overlay | — | — | C31 ⌘K | — | `Spotlight` | shell |
-| `auth` | exists | `/sign-in`, `/forgot-password` | C32 (+ workspace switcher later) | — | — | — |
+| Module folder             | Type      | Routes                                                                                     | Screens                                                                                     | Rail row                                      | Primitives                                                                                | Depends on                                  |
+| ------------------------- | --------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `_shared` (not a module)  | —         | —                                                                                          | vocabulary: stance, claim tiers, confidence, carrier ladder, source class, collection state | —                                             | —                                                                                         | —                                           |
+| `components/` (app level) | —         | —                                                                                          | UX Spec B1–B2 atoms and molecules                                                           | —                                             | bit language                                                                              | design tokens ✔                             |
+| `layouts/admin-layout`    | —         | —                                                                                          | context bar, evidence drawer host, ⌘K, hotkeys                                              | —                                             | `AdminShell`, `Drawer`, `Spotlight`, `useHotkeys`                                         | components                                  |
+| `brief` → **Today**       | Contained | `/`                                                                                        | C1                                                                                          | Brief → **Today**                             | bit atoms                                                                                 | shell                                       |
+| `evidence`                | Contained | `/evidence`                                                                                | C21                                                                                         | Search → **Evidence**                         | `DataTableShell`-style results, ledger panel                                              | shell                                       |
+| `conversations`           | MultiPage | `/conversations`, `/conversations/[id]`                                                    | C11, C12                                                                                    | new row **Conversations** (loop block)        | `DataTableShell`, `SegmentedControl`, virtualised tree, `FilterRail`, `CorrectionPopover` | stories (a conversation belongs to a story) |
+| `findings`                | MultiPage | `/findings`, `/findings/[id]`                                                              | C16, C17                                                                                    | new row **Findings** (analysis block)         | `DataTableShell`, `AlternativeExplanationBlock`                                           | conversations                               |
+| `stories` (reshape)       | MultiPage | `/stories`, `/stories/[id]`, `/stories/[id]/flow`                                          | C7, C8, C15                                                                                 | Stories                                       | `Figure` lead, `TimelineStrip`, outlet groups                                             | evidence                                    |
+| `watches` (reshape)       | MultiPage | `/watches` ×4                                                                              | C2, C3, C26 (subject setup as the form, `ProposalRow`)                                      | Watches                                       | `FormShell`, `TripwireMeter`, velocity `StepChart`                                        | components                                  |
+| `alerts`                  | MultiPage | `/alerts`, `/alerts/rules`, `/alerts/rules/[id]`                                           | C24, C28                                                                                    | Signals → **Alerts**                          | `DataTableShell`, `TripwireMeter`, `FormShell` with history preview                       | watches                                     |
+| `cases`                   | MultiPage | `/cases`, `/cases/new`, `/cases/[id]`, `/cases/[id]/edit`                                  | C4, C5, C6                                                                                  | new row **Cases** (subjects block)            | `DataTableShell`, `FormShell`, two-column verified/unverified, `TimelineStrip`            | watches, stories, findings                  |
+| `narratives`              | MultiPage | `/narratives`, `/narratives/[id]`                                                          | C9, C10                                                                                     | Narratives                                    | board with drag-merge / inline rename, `NarrativeCard`, `MomentumSparkline`               | stories                                     |
+| `actors`                  | MultiPage | `/actors`, `/actors/[id]`                                                                  | C13, C14                                                                                    | Entities → **Actors**                         | `DataTableShell` (default sort lead-time), `CarrierBadge`                                 | narratives                                  |
+| `datasets`                | MultiPage | `/datasets`, `/datasets/[id]`, `/datasets/[id]/records/[recordId]`                         | C18, C19, C20                                                                               | new row **Datasets** (new block **Data**)     | virtualised `DatasetTable`, `ContradictionFlag`, export                                   | evidence                                    |
+| `reports`                 | MultiPage | `/reports`, `/reports/[id]`                                                                | C22                                                                                         | Assessments → **Reports**                     | `ReportOutline`, `GapMarker`, export                                                      | findings, narratives, cases                 |
+| `ask`                     | Contained | `/ask`                                                                                     | C23                                                                                         | new row **Ask** (loop block)                  | prose with `Figure`/`ClaimChip`, constructed-view links                                   | evidence + every object route               |
+| `predictions`             | MultiPage | `/predictions`, `/predictions/[id]`                                                        | forecast ledger (Module Map M9.8, no C-number)                                              | Predictions                                   | `DataTableShell`, `ConfidenceBand`, resolve action                                        | cases                                       |
+| `setup`                   | MultiPage | `/setup`, `/setup/sources`, `/setup/sources/[id]`, `/setup/knowledge-pack`, `/setup/users` | C25, C27, C29, C30                                                                          | Sources + Coverage fold in; new row **Setup** | `DataTableShell`, `FormShell`, `ProposalRow`, completeness meter                          | alerts (rules live at `/alerts/rules`)      |
+| `coverage`                | Contained | `/coverage`                                                                                | the ledger view (M1.9, M1.10)                                                               | Coverage                                      | `DataTableShell`, `CollectionStatusLine`                                                  | evidence                                    |
+| shell overlay             | —         | —                                                                                          | C31 ⌘K                                                                                      | —                                             | `Spotlight`                                                                               | shell                                       |
+| `auth`                    | exists    | `/sign-in`, `/forgot-password`                                                             | C32 (+ workspace switcher later)                                                            | —                                             | —                                                                                         | —                                           |
 
 Mobile (UX Spec D5): Today, Alerts, a story summary and a finding summary
 render read-only below `sm`; every other module renders a one-sentence
@@ -221,20 +221,20 @@ in UX Spec D10 (evidence-drawer usage above all).
 
 ## 5. What each phase costs and what it needs from you
 
-| Phase | Builders | Your calls before it starts |
-| --- | --- | --- |
-| 0 | 1–2 | none — the atoms are specified |
-| 1 | 1 | rail renames (§3) |
-| 2 | 1 | none |
-| 3 | 1 | thread summarisation ceiling stays open; fixtures at 3,000 nodes |
-| 4 | 1 | none |
-| 5 | 1 | net sentiment moves to the stat strip (confirmed) |
-| 6 | 3 in parallel | none |
-| 7 | 1 | multi-workspace: one workspace for now |
-| 8 | 2 in parallel | none |
-| 9 | 1 | which record types ship as fixtures |
-| 10 | 4–5 in parallel | Nepali chrome (no, for now); report export format; does Ask get write access |
-| 11 | 1 | none |
+| Phase | Builders        | Your calls before it starts                                                  |
+| ----- | --------------- | ---------------------------------------------------------------------------- |
+| 0     | 1–2             | none — the atoms are specified                                               |
+| 1     | 1               | rail renames (§3)                                                            |
+| 2     | 1               | none                                                                         |
+| 3     | 1               | thread summarisation ceiling stays open; fixtures at 3,000 nodes             |
+| 4     | 1               | none                                                                         |
+| 5     | 1               | net sentiment moves to the stat strip (confirmed)                            |
+| 6     | 3 in parallel   | none                                                                         |
+| 7     | 1               | multi-workspace: one workspace for now                                       |
+| 8     | 2 in parallel   | none                                                                         |
+| 9     | 1               | which record types ship as fixtures                                          |
+| 10    | 4–5 in parallel | Nepali chrome (no, for now); report export format; does Ask get write access |
+| 11    | 1               | none                                                                         |
 
 Each phase runs `/design-decisions` first for its pages, fields and columns,
 then the tuner, then the builders. The whole path is a `.todo` at the repo root

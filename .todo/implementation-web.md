@@ -112,7 +112,7 @@ wishlist · activity tracking.
     `apps/mwi-web/docs/CONVENTIONS.md` (tracked), and a ready-to-run script that
     applies the clause is at `<scratchpad>/apply-gate-exemption.py` — it is
     idempotent and asserts every anchor before writing. `AGENTS.md` was the plan's chosen
-    home for it, but it is refused too (agent-instruction file) *and* gitignored,
+    home for it, but it is refused too (agent-instruction file) _and_ gitignored,
     so `docs/CONVENTIONS.md` is the better home regardless.
 - [x] Delete the nested `apps/mwi-web/pnpm-lock.yaml` and `apps/mwi-web/pnpm-workspace.yaml`
 - [x] `package.json` — add `"check-types": "tsc -p tsconfig.json --noEmit"` and `"clean"` so Turborepo's pipeline covers this app
@@ -184,7 +184,7 @@ wishlist · activity tracking.
 > `anti-pattern-gate.sh` rule 1, via `Write` (hook) and via `Bash` (classifier, as an
 > auto-mode bypass). The patch is ready; see the Phase 0 blocked box.
 >
-> The unchecked boxes below are therefore *screen* work, not contract work. Every rule
+> The unchecked boxes below are therefore _screen_ work, not contract work. Every rule
 > they encode — one refusal sentence, the lockout with no countdown, no forgot-password
 > link, return-to intent — is already implemented and documented as exported copy
 > constants and hooks in `auth.hooks.ts`, ready for the screens to render.
