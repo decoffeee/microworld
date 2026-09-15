@@ -869,7 +869,7 @@ surviving RED needing a backend aggregate.
 
 ## Phase 9 — Chrome, navigation and the AI map
 
-- [ ] `layouts/admin-layout/*.navigation.ts` — the rail. **Authority-aware**: `/accounts` renders for `superadmin` only.
+- [x] `layouts/admin-layout/*.navigation.ts` — the rail. **Authority-aware**: `/accounts` renders for `superadmin` only.
 
   | Group     | Rows                                                             |
   | --------- | ---------------------------------------------------------------- |
@@ -879,15 +879,55 @@ surviving RED needing a backend aggregate.
   | Store     | Company profile                                                  |
   | Platform  | Accounts _(superadmin)_ · Audit log · Policy registry · Security |
 
-- [ ] `AdminShell` `persistKey="mwi-admin"`, `surface={ADMIN_SURFACE}`
-- [ ] Command palette over products / orders / customers (`?q=` on each list)
-- [ ] `app/(admin)/loading.tsx` → `BrandSplash` re-export
-- [ ] Every `app/` file is **one named import + one `export default`**. Nothing else.
-- [ ] `/update-ai-map` — `apps/mwi-admin/docs/AI.md` + one `docs/AI.md` per module
-- [ ] `/design-check`
-- [ ] Verify + commit: `[mwi-admin] add: navigation, command palette and AI maps`
+- [x] `AdminShell` `persistKey="mwi-admin"`, `surface={ADMIN_SURFACE}`
+- [x] Command palette over products / orders / customers (`?q=` on each list)
+- [x] `app/(admin)/loading.tsx` → `BrandSplash` re-export
+- [x] Every `app/` file is **one named import + one `export default`**. Nothing else.
+- [x] `/update-ai-map` — `apps/mwi-admin/docs/AI.md` + one `docs/AI.md` per module
+- [x] `/design-check`
+- [x] Verify + commit: `[mwi-admin] add: navigation, command palette and AI maps`
 
 ---
+
+**Most of this phase had already landed in the phases that needed it**, which
+is the rail rule working as intended: a row is added with the route it points
+at, so by the time Phase 9 arrived the rail was complete and authority-aware
+(Phase 7), `persistKey`/`surface` were set in Phase 2, `loading.tsx` has
+re-exported `BrandSplash` since Phase 0, and every module's `docs/AI.md` was
+written in its own phase. All thirteen are present.
+
+**The real work was the command palette.** `@mantine/spotlight` is already
+re-exported by `@peppermint/ui` and its stylesheet is already in the base
+sheet, so no new dependency and no new import.
+
+It searches the same `?q=` the three list screens do — products (name or
+variant SKU), orders (order number, customer email, customer name), customers
+(name, email, phone) — three requests run together, **no new endpoint and no
+client-side index**. Anything the palette appears to know, a list screen knows
+too, so a hit is always reproducible there.
+
+Three decisions worth keeping:
+
+- **Each search fails silently and alone.** A palette is a shortcut, not a
+  screen: if the customer search is down, products and orders still list, and
+  the missing group is the right amount of noise. An error banner inside a
+  control the operator opened to go somewhere would be a dead end.
+- **Below two characters it offers destinations, not results.** A
+  one-character query matches most of the shop. That also makes the palette
+  usable as navigation rather than only as search.
+- **`/accounts` is deliberately not in the destination list.** It is
+  superadmin-only and the rail already hides it; listing it for everybody would
+  make the palette the way an `admin` discovers a screen they cannot open.
+
+**Design check, run as greps rather than by eye:** no `color="green"`, no `sx`,
+no direct `@mantine/*` or `@phosphor-icons/*` imports, no raw hex outside
+`config/theme/theme.mantine.ts` (where the palette is _defined_), no
+`light-dark()` in any `.module.css` (every hit is a comment explaining the
+rule), and none of the 18 `useEffect`s in the app fetches anything.
+
+**`/visual-review` has not been run.** Nothing here has been seen rendered —
+the layout, the palette's result list and the dashboard's chart are verified by
+type, lint and build only.
 
 ## Phase 10 — Live cutover
 

@@ -21,6 +21,7 @@ import { useIsSuperadmin } from "@/lib/superadmin";
 import { useAuthStore } from "@/stores/authStore";
 
 import { useAdminBreadcrumbs } from "./admin-layout.hooks";
+import { CommandPalette } from "./components/command-palette";
 import { navigationFor } from "./admin-layout.navigation";
 import type { LayoutAdminProps } from "./admin-layout.types";
 
@@ -214,6 +215,7 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
         ],
       }}
     >
+      <CommandPalette />
       {children}
     </AdminShell>
   );

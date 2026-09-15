@@ -44,3 +44,6 @@ export type {
   PreferredChannel,
   RestoreInput,
 } from "./customers.types";
+
+/** Exposed for the command palette, which searches customers by `?q=`. */
+export { listCustomers } from "./customers.api";
