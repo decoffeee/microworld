@@ -4,6 +4,8 @@ import {
   GaugeIcon,
   LockKeyIcon,
   PackageIcon,
+  ReceiptIcon,
+  StackIcon,
   TreeStructureIcon,
 } from "@peppermint/ui/icons";
 
@@ -69,12 +71,30 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         icon: createElement(PackageIcon, { size: ICON_SIZE }),
       },
       {
+        key: "stock",
+        label: "Stock",
+        href: "/catalogue/stock",
+        icon: createElement(StackIcon, { size: ICON_SIZE }),
+      },
+      {
         key: "structure",
         // "Structure", not "Taxonomy". Nobody behind a counter says taxonomy.
         label: "Structure",
         href: "/catalogue",
         icon: createElement(TreeStructureIcon, { size: ICON_SIZE }),
         matchExact: true,
+      },
+    ],
+  },
+  {
+    key: "sales",
+    label: "Sales",
+    items: [
+      {
+        key: "orders",
+        label: "Orders",
+        href: "/orders",
+        icon: createElement(ReceiptIcon, { size: ICON_SIZE }),
       },
     ],
   },

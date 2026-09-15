@@ -114,24 +114,24 @@ never hardcoded** (`lib/superadmin.ts`), and the control is _hidden_ from an
 
 `inventory` · `stock_management` · **3 endpoints**
 
-| Method | Route                                              | Permission key                    | SA  | Screen |
-| ------ | -------------------------------------------------- | --------------------------------- | --- | ------ |
-| `GET`  | `/api/v1/inventory/variants/<pk>/stock-movements/` | `inventory.stock_movement.list`   |     | —      |
-| `POST` | `/api/v1/inventory/variants/<pk>/stock-movements/` | `inventory.stock_movement.create` |     | —      |
-| `GET`  | `/api/v1/inventory/variants/low-stock/`            | `inventory.variant.low_stock`     |     | —      |
+| Method | Route                                              | Permission key                    | SA  | Screen                                                                   |
+| ------ | -------------------------------------------------- | --------------------------------- | --- | ------------------------------------------------------------------------ |
+| `GET`  | `/api/v1/inventory/variants/<pk>/stock-movements/` | `inventory.stock_movement.list`   |     | `/catalogue/stock/[variantId]` · the ledger                              |
+| `POST` | `/api/v1/inventory/variants/<pk>/stock-movements/` | `inventory.stock_movement.create` |     | `/catalogue/stock/[variantId]` · RecordMovementModal — four reasons only |
+| `GET`  | `/api/v1/inventory/variants/low-stock/`            | `inventory.variant.low_stock`     |     | `/catalogue/stock` · the low-stock queue                                 |
 
 ## Phase 5 — `modules/orders`
 
 `orders` · `order_fulfilment` · **6 endpoints**
 
-| Method  | Route                                   | Permission key                 | SA  | Screen |
-| ------- | --------------------------------------- | ------------------------------ | --- | ------ |
-| `GET`   | `/api/v1/orders/admin/`                 | `orders.order.list`            |     | —      |
-| `POST`  | `/api/v1/orders/admin/`                 | `orders.order.place`           |     | —      |
-| `GET`   | `/api/v1/orders/admin/<pk>/`            | `orders.order.read`            |     | —      |
-| `PATCH` | `/api/v1/orders/admin/<pk>/`            | `orders.order.set_fee`         |     | —      |
-| `POST`  | `/api/v1/orders/admin/<pk>/payments/`   | `orders.payment_record.create` |     | —      |
-| `POST`  | `/api/v1/orders/admin/<pk>/transition/` | `orders.order.transition`      |     | —      |
+| Method  | Route                                   | Permission key                 | SA  | Screen                                                                                             |
+| ------- | --------------------------------------- | ------------------------------ | --- | -------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/v1/orders/admin/`                 | `orders.order.list`            |     | `/orders` · the queue, status tabs over all 8                                                      |
+| `POST`  | `/api/v1/orders/admin/`                 | `orders.order.place`           |     | `/orders/new` · ModuleOrderNew                                                                     |
+| `GET`   | `/api/v1/orders/admin/<pk>/`            | `orders.order.read`            |     | `/orders/[id]` · ModuleOrderView                                                                   |
+| `PATCH` | `/api/v1/orders/admin/<pk>/`            | `orders.order.set_fee`         |     | `/orders/[id]` · DeliveryFeePanel — pending/confirmed only                                         |
+| `POST`  | `/api/v1/orders/admin/<pk>/payments/`   | `orders.payment_record.create` |     | `/orders/[id]` · PaymentPanel — append-only; **invalidates the detail**, unlike fee and transition |
+| `POST`  | `/api/v1/orders/admin/<pk>/transition/` | `orders.order.transition`      |     | `/orders/[id]` · TransitionPanel — only reachable edges render                                     |
 
 ## Phase 6 — `modules/customers` + `modules/reviews`
 

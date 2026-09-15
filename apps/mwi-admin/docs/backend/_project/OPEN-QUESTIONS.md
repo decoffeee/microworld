@@ -276,3 +276,36 @@ or confirm the sequence is still accurate.
 
 **⟶ our stand:** the flow file is read for screen sequence; every field name
 comes from `INTEGRATION.md` §4.
+
+**43. There is no single-variant GET, and the stock ledger route needs one.**
+Found while building Phase 4. `inventory` §8 lists exactly three stock
+endpoints and none of them reads one variant, yet
+`/catalogue/stock/<variantId>` is a deep-link surface — the screen one operator
+sends another — and it has to render its header (product, suffix, SKU, on hand,
+threshold, availability) from nothing but the id in the URL.
+
+`GET /variants/low-stock/` cannot stand in for it: **a variant leaves that list
+the moment a movement brings its stock back above the threshold**, which is
+exactly the state a shared link is most likely to be opened in. So the one
+source that exists is missing the variant precisely when it is needed.
+
+Is a single-variant read endpoint planned — `GET /inventory/variants/<id>/`?
+
+**⟶ our stand:** `stock.api.ts` carries a `getVariantSummary` whose docblock
+says plainly that nothing is behind it, and the ledger renders a reduced header
+when it returns nothing rather than pretending. The gap is visible in the code
+instead of hidden behind a plausible-looking call, and Phase 10 cannot close it
+without either a new endpoint or a different data path.
+
+**44. `VariantAdmin` has no product back-reference.**
+Both stock screens need the product's name beside a variant — a queue row of
+bare suffixes and SKUs is unreadable, and the ledger header is about a product
+somebody can name. §4's `VariantAdmin` carries neither `product` nor
+`product_name`.
+
+Could the low-stock list include them? It is the one list where a variant is
+shown entirely out of its product's context.
+
+**⟶ our stand:** the module types a `LowStockVariant` that adds
+`product_id`/`product_name`, marked in place as **added by us, not by the
+contract**, so the cutover knows it is an assumption rather than a field.

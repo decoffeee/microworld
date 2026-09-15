@@ -420,49 +420,49 @@ The largest surface in the build. Dispatch **two `module-builder` agents in para
 
 Routes: `/catalogue/products`, `/catalogue/products/new`, `/catalogue/products/[id]`
 
-- [ ] `products.types.ts` — `ProductAdminRow`, `ProductAdminDetail`, `VariantAdmin`, `Image`, `SpecificationRow`, `RelatedLink`
-- [ ] **Product list** — `DataTableShell`, paginated. Columns: name, brand, category, `statusColumn(status)` (`draft|published|archived`), `booleanColumn(is_featured)`, `variant_count`, `dateColumn(updated_at)`.
+- [x] `products.types.ts` — `ProductAdminRow`, `ProductAdminDetail`, `VariantAdmin`, `Image`, `SpecificationRow`, `RelatedLink`
+- [x] **Product list** — `DataTableShell`, paginated. Columns: name, brand, category, `statusColumn(status)` (`draft|published|archived`), `booleanColumn(is_featured)`, `variant_count`, `dateColumn(updated_at)`.
   - Filters: `?status=`, `?category=<uuid>` (**includes descendants**), `?brand=<uuid>`, `?q=` (name **or variant SKU** substring), `?featured=`
   - Row actions: Edit · Publish · Archive · Delete (**superadmin only**)
-- [ ] **Product editor** — `FormShell` inside `FormWrapper`, **five tabs** exactly as the backend flow doc names them:
+- [x] **Product editor** — `FormShell` inside `FormWrapper`, **five tabs** exactly as the backend flow doc names them:
 
-  - [ ] **Basics** — `POST /products/` then `PATCH /products/<id>/`. `name`, `slug`, `brand`, `category`, `short_description`, `description`, `tags`, `warranty_months`, `warranty_note`, `release_year`, `meta_title`, `meta_description`.
+  - [x] **Basics** — `POST /products/` then `PATCH /products/<id>/`. `name`, `slug`, `brand`, `category`, `short_description`, `description`, `tags`, `warranty_months`, `warranty_note`, `release_year`, `meta_title`, `meta_description`.
     - `product_type` is **auto-copied from the category** — display it, never let it be set
     - Category picker must offer **leaves only**. Failure `INVENTORY_PRODUCT_CATEGORY_INVALID` → blocking dialog: the category is structural.
-  - [ ] **Variants** — `POST /products/<id>/variants/`, `PATCH /variants/<id>/`, `DELETE /variants/<id>/` (superadmin). An editable grid.
+  - [x] **Variants** — `POST /products/<id>/variants/`, `PATCH /variants/<id>/`, `DELETE /variants/<id>/` (superadmin). An editable grid.
     - Fields: `sku`, `name_suffix`, `price`, `compare_at_price`, `cost_price`, `low_stock_threshold`, `is_default`, `is_active`, `barcode`, `weight_grams`, `coordinates`
     - `coordinates` = one value per **variant-axis** attribute of the product's type
     - `stock_cached` and `availability` are **derived and read-only** — never in the form
     - **Axis coverage is not enforced server-side** (`inventory` §9) — a variant may silently omit an axis. **The client must validate completeness**, or the storefront picker breaks. This is the plan's most important client-side guard.
     - First variant becomes default automatically
     - Failures: `INVENTORY_VARIANT_COORDINATES_TAKEN` → inline on the grid row; duplicate SKU → plain `VALIDATION_ERROR` on `sku` (**not** a domain code, §9 "Some declared error codes never fire")
-  - [ ] **Specifications** — `PUT /products/<id>/specifications/`. **Replaces wholesale.** Rows of `{ group, label, value, display_order }`; group as a repeatable section, drag-reorder within.
-  - [ ] **Attributes** — `PUT /products/<id>/attributes/`. **Replaces wholesale.** Product-level facet values only.
+  - [x] **Specifications** — `PUT /products/<id>/specifications/`. **Replaces wholesale.** Rows of `{ group, label, value, display_order }`; group as a repeatable section, drag-reorder within.
+  - [x] **Attributes** — `PUT /products/<id>/attributes/`. **Replaces wholesale.** Product-level facet values only.
     - Failure `INVENTORY_VARIANT_COORDINATES_INVALID` → inline: a **variant-axis** value was sent here; set it on a variant instead. Deep-link to the Variants tab.
-  - [ ] **Images** — `POST /products/<id>/images/` (multipart), `PATCH /images/<id>/` (reorder / `is_primary`), `DELETE /images/<id>/` (**admin may — not superadmin-gated**). `@peppermint/ui/dropzone`.
+  - [x] **Images** — `POST /products/<id>/images/` (multipart), `PATCH /images/<id>/` (reorder / `is_primary`), `DELETE /images/<id>/` (**admin may — not superadmin-gated**). `@peppermint/ui/dropzone`.
     - JPEG/PNG/WEBP ≤ 5 MB. First upload becomes primary.
     - **An `is_staff` token may fetch draft/archived image bytes** — that is what makes editor preview work. Send the bearer token on image requests in the editor.
     - **No derivatives, no thumbnails** (§9) — the stream serves the original. The grid must lazy-load and constrain by CSS.
-  - [ ] **Related products** — `POST /products/<id>/related/`, `DELETE /related/<id>/`. `relation`: `accessory | similar`. Unlink is admin-available.
+  - [x] **Related products** — `POST /products/<id>/related/`, `DELETE /related/<id>/`. `relation`: `accessory | similar`. Unlink is admin-available.
 
-- [ ] **Publish** — `POST /products/<id>/publish/`. Requires **≥1 active variant AND ≥1 image**.
+- [x] **Publish** — `POST /products/<id>/publish/`. Requires **≥1 active variant AND ≥1 image**.
   - Failure `INVENTORY_PRODUCT_PUBLISH_BLOCKED` → blocking dialog **listing the missing pieces and deep-linking to the offending tab**. The flow doc asks for this explicitly.
   - Publishing makes the product appear on **every** storefront surface at once — say so in the confirm
-- [ ] **Archive** — `POST /products/<id>/archive/`, `openReasonConfirmModal`
-- [ ] **Delete** — superadmin only, `openTypedConfirmModal`
+- [x] **Archive** — `POST /products/<id>/archive/`, `openReasonConfirmModal`
+- [x] **Delete** — superadmin only, `openTypedConfirmModal`
 
 ### Module `modules/catalogue/stock` (MultiPageModule, `/catalogue/stock`)
 
-- [ ] **Low-stock queue** — `GET /variants/low-stock/`, paginated. The operational landing: which variants are at or under threshold. Columns: product, variant suffix, SKU, `stock_cached`, `low_stock_threshold`, `statusColumn(availability)`.
-- [ ] **Per-variant ledger** — `GET /variants/<id>/stock-movements/`, paginated, append-only. Columns: `dateColumn(created_at)`, signed `quantity` (use `Delta` — red for negative), `statusColumn(reason)`, `reference`, `note`, `created_by_username`.
+- [x] **Low-stock queue** — `GET /variants/low-stock/`, paginated. The operational landing: which variants are at or under threshold. Columns: product, variant suffix, SKU, `stock_cached`, `low_stock_threshold`, `statusColumn(availability)`.
+- [x] **Per-variant ledger** — `GET /variants/<id>/stock-movements/`, paginated, append-only. Columns: `dateColumn(created_at)`, signed `quantity` (use `Delta` — red for negative), `statusColumn(reason)`, `reference`, `note`, `created_by_username`.
   - `created_by_username` is **null on order-driven (system) rows** — render "System", never blank
   - **No filters exist** on this list (§9): no `?reason=`, no date range. Do not build filter UI that cannot be wired.
-- [ ] **Record movement** — `POST /variants/<id>/stock-movements/`. Modal via `FormWrapper`.
+- [x] **Record movement** — `POST /variants/<id>/stock-movements/`. Modal via `FormWrapper`.
   - `reason` offered: `initial`, `goods_received`, `correction`, `damage` **only**
   - `sale` and `cancellation_return` are **order-driven and rejected on the HTTP API** — never offer them
   - `quantity` is **signed**; `correction` and `damage` take negatives. Make the sign explicit in the control, not a typing accident.
   - `INVENTORY_STOCK_INSUFFICIENT` returns **409**
-- [ ] Verify (parallel `verifier` agents: `check-types`, `lint`, `format`) + commit: `[mwi-admin/catalogue] add: product editor, variants, images and the stock ledger`
+- [x] Verify (parallel `verifier` agents: `check-types`, `lint`, `format`) + commit: `[mwi-admin/catalogue] add: product editor, variants, images and the stock ledger`
 - [ ] **Review ask**
 
 ---
@@ -473,19 +473,19 @@ Routes: `/catalogue/products`, `/catalogue/products/new`, `/catalogue/products/[
 
 Routes: `/orders`, `/orders/new`, `/orders/[id]`
 
-- [ ] `orders.types.ts` — `OrderAdminRow`, `OrderAdminDetail`, `OrderItem`, `TimelineEntry`, `PaymentRecord`
-- [ ] **Order queue** — `DataTableShell`, paginated, newest first (fixed — no sort params).
+- [x] `orders.types.ts` — `OrderAdminRow`, `OrderAdminDetail`, `OrderItem`, `TimelineEntry`, `PaymentRecord`
+- [x] **Order queue** — `DataTableShell`, paginated, newest first (fixed — no sort params).
   - **Status tabs** are the queue: `?status=` over all 8 values. `?payment_status=` over 4. `?q=` (order number / customer email / customer name, typo-tolerant on name).
   - Columns: `order_number`, customer, `statusColumn(status)` ×8, `statusColumn(payment_status)` ×4, `grand_total`, `item_count`, `dateColumn(placed_at)` **with the BS twin**, `channel` (`online|phone|walk_in`)
   - **`order_number` is a search term, not an address** (§9) — no endpoint fetches by it. Row click routes by UUID.
-- [ ] **Order detail** — `GET /orders/admin/<id>/`
+- [x] **Order detail** — `GET /orders/admin/<id>/`
   - Header: number, status, payment status, channel, `placed_by_username` (**null for online orders** → render "Customer")
   - Frozen line items (price snapshots — catalogue edits never touch them)
   - Money block: `subtotal`, `vat_amount`, `delivery_fee`, `grand_total`, `amount_paid`. **Prices are VAT-inclusive**; `vat_amount` is the extracted 13/113 share — an informational invoice line, **not tax accounting**. `grand_total = subtotal + delivery_fee`.
   - `shipping_address` snapshot. `billing_address` is **always null** today (§9) — render "Same as shipping", do not build an editor.
   - `staff_note` — serializes but **has no API write path** (§9). Render read-only with a note that it is set outside the API. Do not build an editor that cannot save.
-- [ ] **Timeline** — `TimelineEntry[]`, oldest first. Opening row has an empty `from_status`. A **delivery-fee change appears as a row where `from_status === to_status`** — render it as a fee event, not a bogus transition. `actor_type`: `customer|staff|system`.
-- [ ] **Transition** — `POST /orders/admin/<id>/transition/` `{ to_status, note? }`. **Offer only the edges the machine allows from the current status:**
+- [x] **Timeline** — `TimelineEntry[]`, oldest first. Opening row has an empty `from_status`. A **delivery-fee change appears as a row where `from_status === to_status`** — render it as a fee event, not a bogus transition. `actor_type`: `customer|staff|system`.
+- [x] **Transition** — `POST /orders/admin/<id>/transition/` `{ to_status, note? }`. **Offer only the edges the machine allows from the current status:**
 
   | From               | Staff may drive                                                                          | Also reachable                               |
   | ------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -498,18 +498,64 @@ Routes: `/orders`, `/orders/new`, `/orders/[id]`
   - `cancelled` / `returned` **restore every line's stock** through `inventory` and re-derive `payment_status`. Say so in the confirm dialog — it is a cross-app side effect the operator cannot see.
   - `note` is **customer-visible** (it lands on the timeline). Label the field so nobody writes an internal remark into it.
 
-- [ ] **Delivery fee** — `PATCH /orders/admin/<id>/` `{ delivery_fee, note? }`. Settable while `pending`/`confirmed` only. Flat staff-entered amount — **no fee table, no zones** (§9). Online shoppers see `0.00` at placement and the total rises afterwards.
-- [ ] **Payment facts** — `POST /orders/admin/<id>/payments/` `{ amount, method, reference? }`. `method`: `cash|bank_transfer|cod|other`.
+- [x] **Delivery fee** — `PATCH /orders/admin/<id>/` `{ delivery_fee, note? }`. Settable while `pending`/`confirmed` only. Flat staff-entered amount — **no fee table, no zones** (§9). Online shoppers see `0.00` at placement and the total rises afterwards.
+- [x] **Payment facts** — `POST /orders/admin/<id>/payments/` `{ amount, method, reference? }`. `method`: `cash|bank_transfer|cod|other`.
   - **Append-only.** A **negative `amount` is a refund**. **Corrections are compensating records, never edits** — there is no edit and no delete. The form must make that irreversibility plain before submit.
   - `payment_status` is **derived server-side, never sent**: net ≤ 0 with prior payments on a cancelled/returned order → `refunded`; net ≤ 0 otherwise → `unpaid`; net < `grand_total` → `partial`; else `paid`.
-- [ ] Transition/fee/payment responses carry the **full refreshed order** — re-render from the response, **no follow-up GET** (§3)
-- [ ] **Staff order placement** `/orders/new` — `POST /orders/admin/` for phone and walk-in
+- [x] Transition/fee/payment responses carry the **full refreshed order** — re-render from the response, **no follow-up GET** (§3)
+- [x] **Staff order placement** `/orders/new` — `POST /orders/admin/` for phone and walk-in
   - `channel` must be `phone` or `walk_in` (**`online` is checkout-only**)
   - `items: [{ variant, quantity }]` — a variant picker over the catalogue
   - `shipping_address` is an **inline snapshot typed by staff** — `{ recipient_name, phone, street, city, district, label?, landmark? }`. **The customer's saved address book is deliberately not consulted.**
   - An out-of-stock line **blocks the whole placement** — no partial, no backorder (§9)
-- [ ] Verify + commit: `[mwi-admin/orders] add: fulfilment queue, status machine, fees and payment facts`
+- [x] Verify + commit: `[mwi-admin/orders] add: fulfilment queue, status machine, fees and payment facts`
 - [ ] **Review ask**
+
+---
+
+### Phase 4–5 notes
+
+**The first stock dispatch failed on a path mistake, not a code one.** The
+prompt mixed one absolute path with a dozen relative ones and the agent's cwd
+was the _other_ checkout — the stale Phase 0 copy still sitting in the main
+worktree — so it reported every prerequisite as missing. Re-dispatched with
+every path absolute. The stale copy is the other session's workspace and was
+left alone.
+
+**Three defects the products agent's report described as done.** Found by
+checking rather than trusting:
+
+- the **axis-completeness guard was not enforced** — `required` on a Mantine
+  `Select` draws an asterisk and does not block a submit, and the schema took an
+  empty `axisValues` record. Now a `superRefine` built from the type's axis ids,
+  pathed per axis, with the form held back until the axes load because
+  `FormWrapper` captures `validation` at mount;
+- **draft image preview was broken by construction** — an `<img src>` cannot
+  carry the staff token that §7 says makes it work. Added
+  `components/authed-image/`;
+- **seven uses of green**, which `design-system.md` §6 forbids outright.
+
+**Two more found while wiring:** `stock`'s movement invalidation used a
+params-object key that is not a prefix of the shell's flat-string key, so a
+recorded movement would not have refreshed the ledger; and both modules
+exported `Availability`, which the parent barrel cannot do twice.
+
+**Three framework facts learned the hard way**, now in the AI maps:
+
+- `DataTableShell` **fetches for itself** via `queryGetFn` + `queryKey` and takes
+  **no children**; it is not a controlled table. A first draft of the order queue
+  passed `records`/`page`/`onPageChange` and none of those props exist.
+- Its `queryKey` is `string | readonly string[]` — a `createQueryKeys` key
+  carrying a params object does not fit. Per-variant scoping is a string
+  segment.
+- Zod 4 replaced `required_error`/`invalid_type_error` with one `error`.
+
+**One confirmed design decision dropped, and recorded.** The queue was to offer
+a one-press open when `?q=` returned an exact order-number match. `DataTableShell`
+exposes its resolved rows only to its own subtree and accepts no children, so
+reading them meant a second copy of the query — for a shortcut that saves one
+click on a row already on screen. The search still finds the order; the
+`order_number` cell is a link.
 
 ---
 

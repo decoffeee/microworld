@@ -37,8 +37,8 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 
 ### What exists today
 
-**Phases 0–3.** The scaffold, the contract intake, identity, and the catalogue's
-structure.
+**Phases 0–5.** The scaffold, the contract intake, identity, the catalogue's
+structure, products and stock, and the order queue.
 
 Identity is built against the real `authenticate` contract: `device_id`, the
 in-place MFA step, both forced gates, boot-time session restore, and
@@ -53,8 +53,8 @@ it is a count taken from a list that does not exist yet.
 depth-3 category tree and a product-type master-detail. It is the phase
 everything else in the catalogue depends on.
 
-The navigation rail carries three rows, and **a row is added in the same phase as
-the route it points at.** A rail listing eleven sections where eight of them 404
+The navigation rail carries six rows, and **a row is added in the same phase as
+the route it points at.** A rail listing eleven sections where five of them 404
 teaches the operator that the navigation lies.
 
 ## Read by task type
