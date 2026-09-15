@@ -8,11 +8,14 @@ import {
   Grid,
   Group,
   Image,
-} from "@mantine/core";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { ArrowLeftIcon } from "@peppermint/ui/icons";
+
 import { useRouter } from "next/navigation";
 
-export function ProductHeader({ product }: { product: any }) {
+import type { ProductHeaderProps } from "./ProductHeader.types";
+
+export function ProductHeader({ product }: ProductHeaderProps) {
   const router = useRouter();
 
   return (
@@ -30,7 +33,7 @@ export function ProductHeader({ product }: { product: any }) {
               Back to Explore
             </Button>
             <Breadcrumbs visibleFrom="lg">
-              {(product.breadcrumbs ?? []).map((crumb: any, i: number) => (
+              {(product.breadcrumbs ?? []).map((crumb, i) => (
                 <Anchor
                   key={i}
                   href={crumb.href}

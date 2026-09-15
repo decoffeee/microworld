@@ -8,8 +8,9 @@ import {
   SimpleGrid,
   Stack,
   Text,
-} from "@mantine/core";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { ArrowUpRightIcon } from "@peppermint/ui/icons";
+
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
 import styles from "./hero.module.css";

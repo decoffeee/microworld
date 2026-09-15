@@ -1,6 +1,6 @@
 "use client";
 
-import { Text } from "@mantine/core";
+import { Text } from "@peppermint/ui";
 import { useEffect, useState } from "react";
 import { SALE } from "@/config/theme/tokens";
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { AspectRatio, Modal } from "@mantine/core";
-
+import { AspectRatio, Modal } from "@peppermint/ui";
 interface VideoModalProps {
   opened: boolean;
   onClose: () => void;

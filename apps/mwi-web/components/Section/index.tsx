@@ -1,7 +1,8 @@
 "use client";
 
-import { Container, Group, Text } from "@mantine/core";
-import type { ContainerProps } from "@mantine/core";
+import { Container, Group, Text } from "@peppermint/ui";
+import type { ContainerProps } from "@peppermint/ui";
+
 import { Reveal } from "@/components/Reveal";
 import { SPACING, TYPE } from "@/config/theme/tokens";
 

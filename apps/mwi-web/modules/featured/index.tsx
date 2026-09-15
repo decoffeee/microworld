@@ -1,7 +1,7 @@
 "use client";
 
-import { Center, Grid, Stack, Text } from "@mantine/core";
-import { useDebouncedValue } from "@mantine/hooks";
+import { Center, Grid, Stack, Text, useDebouncedValue } from "@peppermint/ui";
+
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Section } from "@/components/Section";

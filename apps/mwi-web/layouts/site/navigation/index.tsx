@@ -9,8 +9,9 @@ import {
   Group,
   Text,
   UnstyledButton,
-} from "@mantine/core";
-import { StorefrontIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { StorefrontIcon } from "@peppermint/ui/icons";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_CATEGORIES, NAV_PAGES, STORE_MAP_URL } from "@/config/navigation";

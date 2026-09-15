@@ -1,9 +1,9 @@
 "use client";
 
-import { Grid, Group, Stack, Text } from "@mantine/core";
+import { Grid, Group, Stack, Text, useDebouncedValue } from "@peppermint/ui";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useDebouncedValue } from "@mantine/hooks";
+
 import { Section } from "@/components/Section";
 import { EXPLORE_BRAND_PARAM, EXPLORE_QUERY_PARAM } from "@/config/navigation";
 import { GRID, SPACING, TYPE } from "@/config/theme/tokens";

@@ -8,10 +8,10 @@ import {
   Group,
   Stack,
   Text,
-} from "@mantine/core";
-import { ArrowUpRightIcon, StarIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { ArrowUpRightIcon, StarIcon } from "@peppermint/ui/icons";
+
 import { usePathname } from "next/navigation";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Reveal } from "@/components/Reveal";
 import { Section } from "@/components/Section";
 import { LAYOUT, SPACING } from "@/config/theme/tokens";
@@ -21,9 +21,6 @@ const TERMS_TEXT =
   'Subject to credit approval. The cost of AirPods Pro 3, for purposes of this offer, does not include applicable taxes, fees, or other charges. Offer may be modified at any time and is not available to applicants who have had this card or who have another pending or approved application for the card. New Apple Card account owners who (1) first open a new Apple Card account and (2) then use it to buy AirPods Pro 3 directly from Apple, May 18, 2025, through June 15, 2026 ("Qualifying Period"), will qualify to earn up to $250 total Bonus Daily Cash after meeting the following spend requirements: beginning July 1, 2026, through April 30, 2027 ("Offer Period"), earn $25 Bonus Daily Cash each month when you use your new Apple Card to make a minimum of ten (10) purchases of any dollar amount ("Qualifying Purchases"). AirPods Pro 3 purchases must be made directly from Apple (online or in an Apple Store) using the new Apple Card. Refurbished products, other AirPods models, purchases from third-party retailers, international purchases, and purchases for business purposes such as company bulk orders are excluded. All AirPods Pro 3 payment options from Apple using Apple Card are eligible for this offer including pay in full or financing via Apple Card Monthly Installments, and regardless of whether a trade-in value was applied to reduce the purchase cost. The qualifying AirPods Pro 3 purchase cannot be made entirely with an Apple Gift Card or Apple Account balance. The AirPods Pro 3 purchase does not count toward the ten (10) Qualifying Purchases required in any month during Offer Period. Returning the qualifying AirPods Pro 3 purchase may result in forfeiture of eligibility for this offer.';
 
 export function LayoutSite({ children }: { children: React.ReactNode }) {
-  //Create a client
-  const queryClient = new QueryClient();
-
   /**
    * The home hero runs full-bleed under the fixed nav. Every other page starts
    * with ordinary content, so it reserves the nav's height instead.
@@ -32,7 +29,7 @@ export function LayoutSite({ children }: { children: React.ReactNode }) {
   const isFullBleedTop = pathname === "/";
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
       <Navigation />
 
       {!isFullBleedTop && <Box h={LAYOUT.navHeight} />}
@@ -189,6 +186,6 @@ export function LayoutSite({ children }: { children: React.ReactNode }) {
           </Reveal>
         </Container>
       </footer>
-    </QueryClientProvider>
+    </>
   );
 }

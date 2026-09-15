@@ -9,8 +9,9 @@ import {
   Group,
   Image,
   Text,
-} from "@mantine/core";
-import { ShoppingCartIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { ShoppingCartIcon } from "@peppermint/ui/icons";
+
 import { useState } from "react";
 import { Countdown } from "@/components/Countdown";
 import { SALE } from "@/config/theme/tokens";

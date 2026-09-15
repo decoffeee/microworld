@@ -1,6 +1,6 @@
 "use client";
 
-import { SimpleGrid, Text, Box, Stack } from "@mantine/core";
+import { Box, SimpleGrid, Stack, Text } from "@peppermint/ui";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { Section, SectionHeading } from "@/components/Section";

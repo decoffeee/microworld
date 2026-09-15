@@ -1,13 +1,14 @@
 "use client";
 
-import { Paper, SimpleGrid, Stack, Text, ThemeIcon } from "@mantine/core";
-import type { Icon } from "@phosphor-icons/react";
+import { Paper, SimpleGrid, Stack, Text, ThemeIcon } from "@peppermint/ui";
 import {
   ArrowUUpLeftIcon,
   HeadsetIcon,
   SealCheckIcon,
   TruckIcon,
-} from "@phosphor-icons/react";
+} from "@peppermint/ui/icons";
+import type { Icon } from "@peppermint/ui/icons";
+
 import { Reveal } from "@/components/Reveal";
 import { Section, SectionHeading } from "@/components/Section";
 import { GRID, MEDIA, SPACING } from "@/config/theme/tokens";

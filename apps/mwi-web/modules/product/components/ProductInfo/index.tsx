@@ -9,7 +9,7 @@ import {
   Stack,
   Text,
   Tooltip,
-} from "@mantine/core";
+} from "@peppermint/ui";
 import { useState } from "react";
 import { PropProductData } from "../../types";
 

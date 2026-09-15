@@ -3,23 +3,26 @@
 import {
   Button,
   Container,
+  DateInput,
+  Divider,
+  MantineSize,
+  Menu,
+  Modal,
+  MonthPickerInput,
   MultiSelect,
   NavLink,
   NumberInput,
+  Paper,
   PasswordInput,
   PillsInput,
   Select,
-  TextInput,
-  Textarea,
-  Text,
-  Menu,
-  Modal,
-  MantineSize,
-  Divider,
-  Paper,
   SimpleGrid,
-} from "@mantine/core";
-import { DateInput, MonthPickerInput, YearPickerInput } from "@mantine/dates";
+  Text,
+  Textarea,
+  TextInput,
+  YearPickerInput,
+} from "@peppermint/ui";
+import type { MantineThemeComponents } from "@peppermint/ui";
 
 type propDefaults = {
   fontSize: string;
@@ -49,7 +52,7 @@ const defaultInputStyleProps = {
   },
 };
 
-export const configThemeMantineComponents: any = {
+export const configThemeMantineComponents: MantineThemeComponents = {
   Container: Container.extend({
     defaultProps: {
       size: defaults?.containerSize || "",

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { Box, Container, SimpleGrid, Stack, Text } from "@mantine/core";
+import { Box, Container, SimpleGrid, Stack, Text } from "@peppermint/ui";
 import type { NavCategory } from "@/config/navigation";
 import { LAYOUT, MOTION, TYPE } from "@/config/theme/tokens";
 

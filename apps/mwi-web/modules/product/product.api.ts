@@ -1,7 +1,14 @@
+import type { PropProductData } from "./types";
+
 const IMAGE_URL =
   "https://cdn11.bigcommerce.com/s-8ek7z3h3jn/images/stencil/1280x1280/products/11942/76396/asus-rog-zephyrus-oledg14-gaming-laptop-or-amd-ryzen-9-processor-or-16gb-ram-or-1tb-ssd-or-sga403uh-qs018w__76839.1758252212.png?c=1";
 
-const getProductData: any = (slug: string) => {
+/*
+ * Fixture data, replaced in Phase 3e by GET /inventory/public/products/<slug>/.
+ * The return is `PropProductData | undefined` because an unknown slug has no entry —
+ * which is also what the real endpoint does with a draft or archived product (404).
+ */
+const getProductData = (slug: string): PropProductData | undefined => {
   const x = {
     "asus-rog-zephyrus-g16-2025-gu605": {
       id: "asus-rog-zephyrus-g16-2025-gu605",

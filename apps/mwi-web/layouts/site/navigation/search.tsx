@@ -2,10 +2,10 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ActionIcon } from "@mantine/core";
-import { Spotlight, spotlight } from "@mantine/spotlight";
-import type { SpotlightActionGroupData } from "@mantine/spotlight";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ActionIcon, Spotlight, spotlight } from "@peppermint/ui";
+import type { SpotlightActionGroupData } from "@peppermint/ui";
+import { MagnifyingGlassIcon } from "@peppermint/ui/icons";
+
 import { NAV_CATEGORIES, NAV_PAGES } from "@/config/navigation";
 import { LAYOUT } from "@/config/theme/tokens";
 

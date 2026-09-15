@@ -1,14 +1,14 @@
 "use client";
 
 import {
+  Box,
+  Button,
   Container,
+  Divider,
   Group,
   Stack,
   Text,
-  Button,
-  Divider,
-  Box,
-} from "@mantine/core";
+} from "@peppermint/ui";
 import styles from "./quicklinks.module.css";
 
 const QUICK_LINKS = [

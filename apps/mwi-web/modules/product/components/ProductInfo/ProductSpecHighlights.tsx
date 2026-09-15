@@ -1,7 +1,8 @@
 "use client";
 
-import { Box, Divider, Group, SimpleGrid, Stack, Text } from "@mantine/core";
-import { StarIcon } from "@phosphor-icons/react";
+import { Box, Divider, Group, SimpleGrid, Stack, Text } from "@peppermint/ui";
+import { StarIcon } from "@peppermint/ui/icons";
+
 import type { PropProductData } from "../../types";
 
 export function ProductSpecHighlights({
@@ -18,7 +19,7 @@ export function ProductSpecHighlights({
             Spec Highlights
           </Text>
           <SimpleGrid cols={{ base: 2, lg: 3 }} spacing="xs">
-            {(product.specHighlights ?? []).map((spec: any) => (
+            {(product.specHighlights ?? []).map((spec) => (
               <Box key={spec.label}>
                 <Group gap="xs" wrap="nowrap" align="flex-start">
                   <StarIcon weight="fill" size={14} />

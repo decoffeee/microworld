@@ -6,10 +6,11 @@ import {
   Image,
   Paper,
   SimpleGrid,
-  Text,
   Skeleton,
-} from "@mantine/core";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
+  Text,
+} from "@peppermint/ui";
+import { ArrowUpRightIcon } from "@peppermint/ui/icons";
+
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
 import { Section, SectionHeading } from "@/components/Section";
@@ -91,7 +92,7 @@ export function HomeFeatured() {
         size="statement"
         title={
           <>
-            Check what's featured in our store
+            Check what&rsquo;s featured in our store
             <br /> currently. Good Deals? Good Techs? Yeah we got you covered!
           </>
         }

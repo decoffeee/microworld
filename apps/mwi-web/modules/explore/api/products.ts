@@ -143,7 +143,7 @@ export const DUMMY_PRODUCTS: Product[] = [
 
 async function getProductsList(
   _search?: string,
-  _filters?: Partial<any>,
+  _filters?: Partial<ExploreFilters>,
   _sort?: SortOption,
   _page?: number,
 ): Promise<ProductsListResponse> {
@@ -159,7 +159,7 @@ async function getProductsList(
 
 export function useProductsList(
   search?: string,
-  filters?: Partial<any>,
+  filters?: Partial<ExploreFilters>,
   sort?: SortOption,
   page: number = 1,
 ) {

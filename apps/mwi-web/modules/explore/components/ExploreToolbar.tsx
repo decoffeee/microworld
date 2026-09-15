@@ -1,15 +1,16 @@
 "use client";
 
 import {
-  Grid,
-  TextInput,
-  Menu,
-  Text,
-  Group,
   Badge,
   Button,
-} from "@mantine/core";
-import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+  Grid,
+  Group,
+  Menu,
+  Text,
+  TextInput,
+} from "@peppermint/ui";
+import { CaretDownIcon, MagnifyingGlassIcon } from "@peppermint/ui/icons";
+
 import { GRID, PANEL } from "@/config/theme/tokens";
 import type { SortOption } from "../types";
 import { SORT_OPTIONS } from "../types";

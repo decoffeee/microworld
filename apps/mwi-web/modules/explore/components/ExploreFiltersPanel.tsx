@@ -2,6 +2,7 @@
 
 import {
   Accordion,
+  Badge,
   Button,
   Checkbox,
   ColorSwatch,
@@ -10,9 +11,9 @@ import {
   ScrollArea,
   Stack,
   Text,
-  Badge,
-} from "@mantine/core";
-import { TrashIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { TrashIcon } from "@peppermint/ui/icons";
+
 import { PANEL } from "@/config/theme/tokens";
 import type { ExploreFilters } from "../types";
 import { DEFAULT_FILTERS, FILTER_OPTIONS, PRICE_MAX } from "../types";

@@ -9,8 +9,9 @@ import {
   Skeleton,
   Stack,
   Text,
-} from "@mantine/core";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+} from "@peppermint/ui";
+import { ArrowLeftIcon } from "@peppermint/ui/icons";
+
 import Link from "next/link";
 import { SPACING, TYPE } from "@/config/theme/tokens";
 import type { FeaturedCollection } from "../types";

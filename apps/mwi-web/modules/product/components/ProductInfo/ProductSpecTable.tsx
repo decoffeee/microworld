@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Divider, Grid, Stack, Text } from "@mantine/core";
+import { Box, Divider, Grid, Stack, Text } from "@peppermint/ui";
 import type { PropProductData } from "../../types";
 
 export function ProductSpecTable({ product }: { product: PropProductData }) {

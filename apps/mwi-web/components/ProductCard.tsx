@@ -6,17 +6,20 @@ import {
   Box,
   Button,
   ColorSwatch,
+  Group,
+  Image,
   Paper,
+  Skeleton,
   Stack,
   Text,
-  Image,
-  Group,
-  Skeleton,
-} from "@mantine/core";
-import { useHover, useMediaQuery } from "@mantine/hooks";
+  useHover,
+  useMediaQuery,
+} from "@peppermint/ui";
+import { ArrowUpRightIcon } from "@peppermint/ui/icons";
+
 import { MEDIA, SALE } from "@/config/theme/tokens";
 import { discountPercent } from "@/utils/pricing";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
+
 import Link from "next/link";
 
 const REVEAL_PX = 52;

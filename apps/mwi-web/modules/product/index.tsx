@@ -1,9 +1,18 @@
 "use client";
 
-import { Container, Divider, Button, Grid, SimpleGrid } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import {
+  Button,
+  Container,
+  Divider,
+  Grid,
+  SimpleGrid,
+  useDisclosure,
+} from "@peppermint/ui";
+import { PlayIcon } from "@peppermint/ui/icons";
+
+import { notFound } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { PlayIcon } from "@phosphor-icons/react";
+
 import { ProductHeader } from "./components/ProductHeader";
 import { ProductGallery } from "./components/ProductGallery";
 import { ProductInfo } from "./components/ProductInfo";
@@ -18,18 +27,9 @@ import { GRID, HERO, SPACING } from "@/config/theme/tokens";
 import { youtubeId } from "@/utils/video";
 
 export function ModuleProduct() {
-  const { data, isLoading }: any = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["product", "id"],
     queryFn: () => getProductData("asus-rog-zephyrus-g16-2025-gu605"),
-    initialData: {
-      images: [],
-      breadcrumbs: [],
-      colorOptions: [],
-      ratingEmojis: [],
-      ratingBreakdown: [],
-      specHighlights: [],
-      specifications: [],
-    },
   });
 
   const { data: relatedProducts = [], isLoading: relatedLoading } =
@@ -39,10 +39,24 @@ export function ModuleProduct() {
     useDisclosure(false);
 
   /** Products without their own film fall back to the home hero reel. */
-  const videoId = youtubeId(data.videoUrl) ?? HERO.videoId;
+  const videoId = youtubeId(data?.videoUrl) ?? HERO.videoId;
 
   if (isLoading) {
     return <>Loading ...</>;
+  }
+
+  /*
+   * No product for that slug.
+   *
+   * The `initialData` block that used to sit on the query above hid this case: it
+   * handed every consumer an object with empty arrays and no `shortName`, `price` or
+   * `brand`, so an unknown slug rendered a blank product page that looked like a
+   * styling bug rather than a missing product. Removing it surfaced the real
+   * branch — which is what the live endpoint does too, since it 404s on a draft or
+   * archived product.
+   */
+  if (!data) {
+    notFound();
   }
 
   return (
@@ -110,7 +124,7 @@ export function ModuleProduct() {
             ? Array(GRID.railSkeletonCount)
                 .fill(null)
                 .map((_, idx) => <ProductCard key={idx} isLoading />)
-            : relatedProducts.map((product: any) => (
+            : relatedProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
         </SimpleGrid>

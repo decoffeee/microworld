@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  Grid,
-  SimpleGrid,
-  Text,
-  Pagination,
   Center,
+  Grid,
+  Pagination,
+  SimpleGrid,
   Stack,
-} from "@mantine/core";
+  Text,
+} from "@peppermint/ui";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { GRID, SPACING } from "@/config/theme/tokens";
