@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import {
   Badge,
+  Box,
   Card,
   Center,
   Group,
@@ -18,16 +19,12 @@ import {
   notifications,
 } from "@peppermint/ui";
 import { Dropzone, IMAGE_MIME_TYPE } from "@peppermint/ui/dropzone";
-import { TrashIcon } from "@peppermint/ui/icons";
+import { EyeIcon, TrashIcon } from "@peppermint/ui/icons";
 import "@peppermint/ui/styles/dropzone.css";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { getApiErrorMessage } from "@/lib/api";
-
-/** The gallery thumbnail. Constrained by CSS — the API serves the original. */
-const IMAGE_PREVIEW = 140;
-
 import { AuthedImage } from "@/components";
+import { getApiErrorMessage } from "@/lib/api";
 
 import { openBlockedDialog } from "../blocked-dialog";
 import { ImageDescribeForm } from "../image-describe-form";
@@ -45,13 +42,21 @@ import { useDeleteImage, useUpdateImage } from "../../products.hooks";
 import type { Image } from "../../products.types";
 import type { ImagesTabProps } from "./ImagesTab.types";
 
+/** The gallery thumbnail's frame; the 320-wide WebP copy is requested for it. */
+const THUMBNAIL_SIZE = 140;
+/** The larger preview's frame height; the 1024-wide copy is requested for it. */
+const PREVIEW_HEIGHT = 480;
+
 /**
  * Images — the three rules from `forms.md` §2e:
  *
  * 1. The file is immutable — controls are Remove and Upload, never Replace.
  * 2. `alt_text` is required, so a drop opens the describe step before any
  *    upload call fires.
- * 3. No derivatives exist, so the grid lazy-loads and constrains by CSS.
+ * 3. Every image renders through `AuthedImage` with the URL as the API
+ *    returned it: thumbnails ask for the `?w=320` WebP copy, the preview for
+ *    `?w=1024`. A bare `<img src>` cannot send the bearer token a draft's
+ *    bytes need.
  *
  * `is_primary` is a `Radio` across the set, not a `Switch` per card — exactly
  * one image is primary, and a radio group says that where a row of switches
@@ -60,6 +65,7 @@ import type { ImagesTabProps } from "./ImagesTab.types";
 export function ImagesTab({ product }: ImagesTabProps) {
   const queryClient = useQueryClient();
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
+  const [previewing, setPreviewing] = useState<Image | null>(null);
   const updateImage = useUpdateImage(product.id);
   const deleteImage = useDeleteImage(product.id);
 
@@ -81,6 +87,8 @@ export function ImagesTab({ product }: ImagesTabProps) {
       await queryClient.invalidateQueries({
         queryKey: productKeys.detail(product.id),
       });
+      // The list row's thumbnail is the primary image.
+      await queryClient.invalidateQueries({ queryKey: productKeys.lists() });
       notifications.show({
         color: "ink",
         title: "Uploaded",
@@ -159,6 +167,7 @@ export function ImagesTab({ product }: ImagesTabProps) {
                     values: { alt_text: altText },
                   })
                 }
+                onPreview={() => setPreviewing(image)}
                 onRemove={() => handleRemove(image)}
               />
             ))}
@@ -175,6 +184,26 @@ export function ImagesTab({ product }: ImagesTabProps) {
           <ImageDescribeForm files={pendingFiles} onSubmit={handleUpload} />
         ) : null}
       </Modal>
+
+      <Modal
+        onClose={() => setPreviewing(null)}
+        opened={previewing !== null}
+        size="xl"
+        title={previewing?.alt_text || "Product image"}
+      >
+        {previewing ? (
+          <Box p="md">
+            <AuthedImage
+              alt={previewing.alt_text || "Product image"}
+              height={PREVIEW_HEIGHT}
+              productWidth={1024}
+              src={previewing.url}
+              unavailableLabel="Image unavailable"
+              width="100%"
+            />
+          </Box>
+        ) : null}
+      </Modal>
     </Stack>
   );
 }
@@ -183,11 +212,13 @@ function ImageCard({
   image,
   product,
   onAltTextBlur,
+  onPreview,
   onRemove,
 }: {
   image: Image;
   product: ImagesTabProps["product"];
   onAltTextBlur: (altText: string) => void;
+  onPreview: () => void;
   onRemove: () => void;
 }) {
   const [altText, setAltText] = useState(image.alt_text);
@@ -196,32 +227,40 @@ function ImageCard({
     <Card padding="sm" withBorder>
       <Stack gap="xs">
         {/*
-          `AuthedImage`, not an `<img src>`.
-
-          §7: *"an `is_staff` Bearer token may additionally fetch
-          draft/archived products' images (admin editor preview)."* A plain
-          `<img>` is fetched by the browser, outside the app's Axios instance,
-          so it **cannot send that token** — and this tab exists to work on
-          drafts. Every product anybody is actually editing would show a broken
-          frame.
-
-          No derivatives exist (§9), so the component constrains the original by
-          CSS rather than requesting a thumbnail, and it revokes its own object
-          URL — these are up to 5 MB each with nothing smaller to fall back on.
+          `AuthedImage`, not an `<img src>`: an `is_staff` bearer token may
+          fetch a draft's or archived product's bytes (`inventory` media
+          routes), and a plain `<img>` is fetched by the browser outside the
+          app's Axios instance, so it cannot send it — and this tab exists to
+          work on drafts. The URL is passed exactly as the API returned it;
+          `productWidth` asks for the 320-wide WebP copy.
         */}
         <Center>
           <AuthedImage
             alt={image.alt_text || "Product image"}
-            size={IMAGE_PREVIEW}
+            productWidth={320}
+            size={THUMBNAIL_SIZE}
             src={image.url}
             unavailableLabel="Image unavailable"
           />
         </Center>
         <Group justify="space-between" wrap="nowrap">
           <Radio label="Primary" value={image.id} />
-          <UnstyledButton aria-label="Remove image" onClick={onRemove}>
-            <TrashIcon size={16} />
-          </UnstyledButton>
+          <Group gap="xs" wrap="nowrap">
+            <UnstyledButton
+              aria-label="Preview image"
+              onClick={onPreview}
+              type="button"
+            >
+              <EyeIcon size={16} />
+            </UnstyledButton>
+            <UnstyledButton
+              aria-label="Remove image"
+              onClick={onRemove}
+              type="button"
+            >
+              <TrashIcon size={16} />
+            </UnstyledButton>
+          </Group>
         </Group>
         <TextInput
           label="Alt text"

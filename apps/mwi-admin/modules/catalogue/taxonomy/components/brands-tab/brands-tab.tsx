@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -27,11 +26,14 @@ import {
   CheckCircleIcon,
   HashIcon,
   ImageIcon,
+  PackageIcon,
   SealCheckIcon,
   UploadSimpleIcon,
 } from "@peppermint/ui/icons";
 import { z } from "zod";
 
+import { AuthedImage, SlugField } from "@/components";
+import { SLUG_HINT, SLUG_PATTERN } from "@/lib/slug";
 import { useCanUse } from "@/lib/superadmin";
 
 import {
@@ -47,8 +49,9 @@ import {
 } from "../../taxonomy.constants";
 import { brandKeys } from "../../taxonomy.keys";
 import type { Brand, BrandFormValues } from "../../taxonomy.types";
+import type { BrandFieldsProps } from "./brands-tab.types";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
-import { SlugField } from "../slug-field";
+import { SeoFields } from "../seo-fields";
 
 import "@peppermint/ui/styles/datatable.css";
 
@@ -136,30 +139,24 @@ async function deleteOne(id: string): Promise<void> {
 
 const COLUMNS: DataTableShellColumn<Brand>[] = [
   {
-    accessor: "logo",
+    accessor: "logo_url",
     title: "Logo",
     icon: ImageIcon,
     width: 80,
-    // A path, not a URL — so the cell builds the media route itself, and only
-    // when the bytes can actually be served.
+    // `logo_url` is versioned, so a replaced logo is never served stale. An
+    // inactive brand's logo endpoint 404s — show the word, not a broken image.
     render: (row) =>
-      row.logo && row.is_active ? (
-        <Image
+      row.logo_url && row.is_active ? (
+        <AuthedImage
           alt={`${row.name} logo`}
+          fit="contain"
           height={LOGO_PREVIEW}
-          // The media route, not `row.logo`. Relative, so it resolves against
-          // whatever origin the app is served from in development and is
-          // rewritten at the cutover.
-          src={`/api/v1/inventory/brands/${row.id}/logo/`}
-          // No derivatives exist on this API (§9) — the original is served — so
-          // the size is constrained here and the browser does the scaling.
-          style={{ height: LOGO_PREVIEW, objectFit: "contain", width: "auto" }}
-          unoptimized
-          width={LOGO_PREVIEW}
+          src={row.logo_url}
+          width={LOGO_PREVIEW * 2}
         />
       ) : (
         <Text c="dimmed" fz="xs">
-          {row.logo ? "Hidden" : "—"}
+          {row.logo_url ? "Hidden" : "—"}
         </Text>
       ),
   },
@@ -173,6 +170,13 @@ const COLUMNS: DataTableShellColumn<Brand>[] = [
         {row.slug}
       </Box>
     ),
+  },
+  {
+    accessor: "product_count",
+    title: "Products",
+    icon: PackageIcon,
+    sortable: true,
+    textAlign: "right",
   },
   {
     ...booleanColumn<Brand>({
@@ -192,12 +196,12 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "Give the brand a slug.")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Lowercase letters, numbers and hyphens only.",
-    ),
+    .regex(SLUG_PATTERN, SLUG_HINT),
   description: z.string(),
+  meta_title: z.string().max(70, "Keep it to 70 characters."),
+  meta_description: z.string().max(160, "Keep it to 160 characters."),
   is_active: z.boolean(),
+  remove_logo: z.boolean(),
   // The 2 MB ceiling and the format are both checkable here, so they are —
   // a rejection after an upload is a wasted wait on a shop's connection.
   logo: z
@@ -221,11 +225,14 @@ function BrandForm({
         name: initialValues?.name ?? "",
         slug: initialValues?.slug ?? "",
         description: initialValues?.description ?? "",
+        meta_title: initialValues?.meta_title ?? "",
+        meta_description: initialValues?.meta_description ?? "",
         is_active: initialValues?.is_active ?? true,
         // Always null, even on an edit of a brand that has one. A `File` is the
         // only thing this field can hold, and the existing logo is not one —
         // null means "leave it alone", which is the correct default.
         logo: null,
+        remove_logo: false,
       }}
       validation={[schema]}
       finalSubmitFn={async (values) => {
@@ -234,22 +241,18 @@ function BrandForm({
       }}
     >
       <BrandFields
-        hasExistingLogo={Boolean(initialValues?.logo)}
+        existingLogoUrl={initialValues?.logo_url ?? null}
         isLoading={isLoading}
       />
     </FormWrapper>
   );
 }
 
-function BrandFields({
-  hasExistingLogo,
-  isLoading,
-}: {
-  hasExistingLogo: boolean;
-  isLoading: boolean;
-}) {
+function BrandFields({ existingLogoUrl, isLoading }: BrandFieldsProps) {
   const { form } = useFormInstance<BrandFormValues>();
   const { handleSubmit } = useFormControls();
+  const hasExistingLogo = Boolean(existingLogoUrl);
+  const removing = Boolean(form.values.remove_logo) && !form.values.logo;
 
   return (
     <Box p="md">
@@ -264,16 +267,32 @@ function BrandFields({
 
         <SlugField disabled={isLoading} sourceField="name" />
 
+        {existingLogoUrl ? (
+          <Group gap="sm">
+            <AuthedImage
+              alt="Current logo"
+              fit="contain"
+              height={40}
+              src={existingLogoUrl}
+              width={96}
+            />
+            <Switch
+              disabled={isLoading || Boolean(form.values.logo)}
+              label="Remove the logo"
+              {...form.getInputProps("remove_logo", { type: "checkbox" })}
+            />
+          </Group>
+        ) : null}
+
         <FileInput
           accept={LOGO_ACCEPT}
           clearable
           description={
             hasExistingLogo
-              ? // The one thing the operator would otherwise assume wrong.
-                "JPEG, PNG or WEBP, up to 2 MB. Leaving this empty keeps the current logo — a logo can be replaced but not removed."
+              ? "JPEG, PNG or WEBP, up to 2 MB. Leaving this empty keeps the current logo."
               : "JPEG, PNG or WEBP, up to 2 MB."
           }
-          disabled={isLoading}
+          disabled={isLoading || removing}
           label={hasExistingLogo ? "Replace the logo" : "Logo"}
           leftSection={<UploadSimpleIcon aria-hidden size={14} />}
           placeholder={
@@ -289,6 +308,8 @@ function BrandFields({
           minRows={2}
           {...form.getInputProps("description")}
         />
+
+        <SeoFields disabled={isLoading} />
 
         <Switch
           checked={Boolean(form.values.is_active)}

@@ -8,28 +8,88 @@ import {
   type DataTableShellColumn,
   type RowAction,
 } from "@peppermint/admin";
+import { Text } from "@peppermint/ui";
 import {
   ArrowSquareOutIcon,
   CalendarBlankIcon,
+  CalendarDotIcon,
   HashIcon,
+  ImageIcon,
   PackageIcon,
   PulseIcon,
   SealCheckIcon,
   SparkleIcon,
+  StackIcon,
+  TagIcon,
   TreeStructureIcon,
 } from "@peppermint/ui/icons";
+
+import { AuthedImage } from "@/components";
+import { formatAmount } from "@/lib/money";
 
 import { PRODUCT_STATUS_TONES } from "./products.constants";
 import type { ProductAdminRow } from "./products.types";
 
+/** The list thumbnail's square frame, in pixels. */
+const THUMBNAIL_SIZE = 40;
+
 /**
- * The list columns — `decisions.md` §6's order exactly: identity, then the
- * two org facts, then status, then the publish blocker (`variant_count`),
- * then the storefront flag, then when.
+ * Yes / no / any. "Any" is the absence of the filter — the picker's chip is
+ * removable — and `false` now genuinely means "not featured" (1.13.0), so the
+ * old toggle-only workaround is gone.
+ */
+const FEATURED_FILTER_OPTIONS = [
+  { label: "Featured", value: "true" },
+  { label: "Not featured", value: "false" },
+];
+
+/** `price_min`–`price_max` over active variants; both null = none is active. */
+function priceRange(row: ProductAdminRow) {
+  if (row.price_min === null || row.price_max === null) {
+    return (
+      <Text c="dimmed" fz="xs">
+        No active variant
+      </Text>
+    );
+  }
+  const range =
+    row.price_min === row.price_max
+      ? formatAmount(row.price_min)
+      : `${formatAmount(row.price_min)}–${formatAmount(row.price_max)}`;
+  return <Text fz="xs">{range}</Text>;
+}
+
+function thumbnail(row: ProductAdminRow) {
+  if (!row.primary_image_url) {
+    return (
+      <Text aria-label="No image" c="dimmed" fz="xs">
+        —
+      </Text>
+    );
+  }
+  return (
+    <AuthedImage
+      alt={`${row.name} — primary image`}
+      productWidth={320}
+      size={THUMBNAIL_SIZE}
+      src={row.primary_image_url}
+      unavailableLabel=""
+    />
+  );
+}
+
+/**
+ * The list columns, in reading order: the picture and identity, then the two
+ * org facts, then status, then the publish blocker (`variant_count`), the
+ * money and stock the row now carries, the storefront flag, and when.
  *
  * Built as a function rather than a module-scope constant because `category`
  * and `brand` filter **by id**, and their option lists are dynamic (leaf
  * categories, the brand list) — `ModuleProducts` memoises the result.
+ *
+ * Sortable: `name`, `updated_at` and `created_at` — exactly the keys
+ * `?ordering=` accepts (`toOrdering` in `products.utils.ts`). Price and stock
+ * are derived columns the endpoint cannot order by, so they carry no arrow.
  */
 export function buildProductColumns(options: {
   categoryOptions: { value: string; label: string }[];
@@ -70,7 +130,15 @@ export function buildProductColumns(options: {
   ];
 
   return [
-    { accessor: "name", title: "Product", icon: PackageIcon, sortable: false },
+    {
+      accessor: "primary_image_url",
+      title: "Image",
+      icon: ImageIcon,
+      key: "image",
+      width: THUMBNAIL_SIZE + 32,
+      render: thumbnail,
+    },
+    { accessor: "name", title: "Product", icon: PackageIcon, sortable: true },
     {
       accessor: "brand_name",
       title: "Brand",
@@ -97,6 +165,15 @@ export function buildProductColumns(options: {
     // 0 means the product cannot be published — a blocker, not a statistic.
     { accessor: "variant_count", title: "Variants", icon: HashIcon },
     {
+      accessor: "price_min",
+      title: "Price (NPR)",
+      icon: TagIcon,
+      key: "price",
+      render: priceRange,
+    },
+    // Summed over every variant, inactive included.
+    { accessor: "stock_total", title: "Stock", icon: StackIcon },
+    {
       ...booleanColumn<ProductAdminRow>({
         accessor: "is_featured",
         title: "Featured",
@@ -104,6 +181,9 @@ export function buildProductColumns(options: {
         falseLabel: "—",
       }),
       icon: SparkleIcon,
+      // The API param is `featured`, not the row field `is_featured`.
+      key: "featured",
+      filter: { type: "select", options: FEATURED_FILTER_OPTIONS },
     },
     {
       ...dateColumn<ProductAdminRow>({
@@ -111,6 +191,16 @@ export function buildProductColumns(options: {
         title: "Updated",
       }),
       icon: CalendarBlankIcon,
+      sortable: true,
+    },
+    {
+      ...dateColumn<ProductAdminRow>({
+        accessor: "created_at",
+        title: "Created",
+      }),
+      icon: CalendarDotIcon,
+      sortable: true,
+      defaultVisible: false,
     },
     rowActionsColumn<ProductAdminRow>({ actions, linkComponent: Link }),
   ];

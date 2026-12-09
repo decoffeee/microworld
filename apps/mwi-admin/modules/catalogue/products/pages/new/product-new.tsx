@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { getApiErrorMessage } from "@/lib/api";
+import { SLUG_PATTERN } from "@/lib/slug";
 
 import { ProductIdentityFields } from "../../components/product-identity-fields";
 import * as api from "../../products.api";
@@ -26,10 +27,7 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "Give the product a slug.")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Lowercase letters, numbers and hyphens only.",
-    ),
+    .regex(SLUG_PATTERN, "Lowercase letters, numbers and hyphens only."),
   brand: z.string().min(1, "Choose a brand."),
   category: z.string().min(1, "Choose a category."),
 });

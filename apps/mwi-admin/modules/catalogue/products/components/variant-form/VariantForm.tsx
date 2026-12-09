@@ -34,7 +34,10 @@ import * as api from "../../products.api";
 import { productKeys } from "../../products.keys";
 import {
   FIRST_VARIANT_DEFAULT_NOTE,
+  SKU_DESCRIPTION,
+  SKU_PATTERN,
   STOCK_ON_HAND_NOTE,
+  variantWriteMessage,
 } from "../../products.constants";
 import { coordinatesToAxisValues } from "../../products.utils";
 import type { VariantFormValues } from "../../products.types";
@@ -65,7 +68,14 @@ import type { VariantFormProps } from "./VariantForm.types";
 const buildSchema = (axisIds: string[]) =>
   z
     .object({
-      sku: z.string().trim().min(1, "Give the variant a SKU."),
+      sku: z
+        .string()
+        .trim()
+        .min(1, "Give the variant a SKU.")
+        .regex(
+          SKU_PATTERN,
+          "Upper-case letters, numbers, dots, hyphens and underscores only.",
+        ),
       name_suffix: z.string(),
       axisValues: z.record(z.string(), z.string()),
       price: z.union([
@@ -189,6 +199,10 @@ export function VariantForm({
           await queryClient.invalidateQueries({
             queryKey: productKeys.detail(productId),
           });
+          // The list row now shows the price range and stock total.
+          await queryClient.invalidateQueries({
+            queryKey: productKeys.lists(),
+          });
           notifications.show({
             color: "ink",
             title: "Saved",
@@ -197,7 +211,10 @@ export function VariantForm({
           onSaved();
           return { ok: true };
         } catch (error) {
-          return { ok: false, message: getApiErrorMessage(error) };
+          return {
+            ok: false,
+            message: variantWriteMessage(error) ?? getApiErrorMessage(error),
+          };
         }
       }}
       initial={initial}
@@ -231,11 +248,20 @@ function VariantFields({
           <Stack gap="sm">
             <TextInput
               autoFocus
-              description="Uppercased automatically. Must be unique across the shop."
+              description={SKU_DESCRIPTION}
               disabled={isLoading}
               label="SKU"
               required
               {...form.getInputProps("sku")}
+              // Upper-cased as typed, so what the operator sees is what the
+              // server stores — after `getInputProps`, which would otherwise
+              // supply its own `onChange`.
+              onChange={(event) =>
+                form.setFieldValue(
+                  "sku",
+                  event.currentTarget.value.toUpperCase(),
+                )
+              }
             />
             <TextInput
               disabled={isLoading}

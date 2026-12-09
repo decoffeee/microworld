@@ -11,6 +11,7 @@ import {
 } from "./products.constants";
 import type {
   ProductAdminDetail,
+  ProductAdminOrdering,
   ProductAttributeLink,
   SpecGroupFormValue,
   SpecificationRow,
@@ -23,6 +24,25 @@ import type {
  * `products.api.ts` and every tab component call the same function instead of
  * re-deriving the shape.
  */
+
+// ─── List ordering ───────────────────────────────────────────────────────
+
+const ORDERING_FIELDS = ["name", "created_at", "updated_at"] as const;
+
+/**
+ * The shell's sort stack → the one `?ordering=` the endpoint takes. The API
+ * orders by a single key, so only the **primary** sort is sent; a field the
+ * endpoint does not know is dropped rather than sent to 400. `undefined` (no
+ * sort) leaves the server default, `-created_at`.
+ */
+export function toOrdering(
+  sort: { field: string; direction: "asc" | "desc" }[] | undefined,
+): ProductAdminOrdering | undefined {
+  const primary = sort?.[0];
+  const field = ORDERING_FIELDS.find((name) => name === primary?.field);
+  if (!primary || !field) return undefined;
+  return primary.direction === "desc" ? `-${field}` : field;
+}
 
 // ─── Coordinates / facets ↔ attribute_value_ids ──────────────────────────────
 

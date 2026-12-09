@@ -3,31 +3,34 @@
 import { useState } from "react";
 
 import {
+  FormWrapper,
+  useFormControls,
+  useFormInstance,
+} from "@peppermint/admin";
+import {
   Badge,
   Button,
   Group,
   Modal,
   SegmentedControl,
-  Select,
   Stack,
   Table,
   Text,
   notifications,
 } from "@peppermint/ui";
 import { PlusIcon, TrashIcon } from "@peppermint/ui/icons";
-import {
-  FormWrapper,
-  useFormControls,
-  useFormInstance,
-} from "@peppermint/admin";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { ProductPicker } from "@/components";
 import { getApiErrorMessage } from "@/lib/api";
 
 import * as api from "../../products.api";
 import { productKeys } from "../../products.keys";
-import { RELATED_RELATION_LABELS } from "../../products.constants";
+import {
+  RELATED_RELATION_LABELS,
+  relatedWriteMessage,
+} from "../../products.constants";
 import { useDeleteRelated } from "../../products.hooks";
 import type { RelatedFormValues } from "../../products.types";
 import type { RelatedTabProps } from "./RelatedTab.types";
@@ -38,9 +41,12 @@ const schema = z.object({
 });
 
 /**
- * Related products — two fields, no sections (`forms.md` §2f). The picker
- * **excludes this product** so `INVENTORY_RELATED_SELF_LINK` is prevented by
- * construction rather than reported after the fact.
+ * Related products — two fields, no sections (`forms.md` §2f). The shared
+ * `ProductPicker` searches the whole catalogue server-side and hides **this
+ * product and every product already linked**, so
+ * `INVENTORY_RELATED_SELF_LINK` and `_DUPLICATE` are prevented by construction
+ * rather than reported after the fact. They are still mapped, for a link added
+ * from another session in the meantime.
  *
  * Unlink is admin-available, not superadmin-gated, and it deletes by the
  * **link's** id (`related[].link_id`) — never the target product's id.
@@ -50,13 +56,10 @@ export function RelatedTab({ product }: RelatedTabProps) {
   const queryClient = useQueryClient();
   const deleteRelated = useDeleteRelated(product.id);
 
-  const { data } = useQuery({
-    queryKey: productKeys.list({ scope: "related-picker" }),
-    queryFn: () => api.listProducts({ page: 1, pageSize: 100 }),
-  });
-  const options = (data?.rows ?? [])
-    .filter((row) => row.id !== product.id)
-    .map((row) => ({ value: row.id, label: row.name }));
+  const excludeIds = [
+    product.id,
+    ...product.related.map((link) => link.product_id),
+  ];
 
   return (
     <Stack gap="md">
@@ -117,6 +120,8 @@ export function RelatedTab({ product }: RelatedTabProps) {
         <FormWrapper<RelatedFormValues>
           finalSubmitFn={async (values) => {
             try {
+              // Returns a `RelatedLink`, not a display row — the detail is
+              // re-read for what the table shows.
               await api.createRelated(product.id, values);
               await queryClient.invalidateQueries({
                 queryKey: productKeys.detail(product.id),
@@ -129,36 +134,40 @@ export function RelatedTab({ product }: RelatedTabProps) {
               setAdding(false);
               return { ok: true };
             } catch (error) {
-              return { ok: false, message: getApiErrorMessage(error) };
+              return {
+                ok: false,
+                message:
+                  relatedWriteMessage(error) ?? getApiErrorMessage(error),
+              };
             }
           }}
           initial={{ to_product: "", relation: "similar" }}
           validation={[schema]}
         >
-          <RelatedFields options={options} />
+          <RelatedFields excludeIds={excludeIds} />
         </FormWrapper>
       </Modal>
     </Stack>
   );
 }
 
-function RelatedFields({
-  options,
-}: {
-  options: { value: string; label: string }[];
-}) {
+function RelatedFields({ excludeIds }: { excludeIds: string[] }) {
   const { form } = useFormInstance<RelatedFormValues>();
   const { handleSubmit, isLoading } = useFormControls();
 
+  const toProduct = String(form.values.to_product ?? "");
+  const error = form.errors.to_product;
+
   return (
     <Stack gap="sm" p="md">
-      <Select
-        data={options}
+      <ProductPicker
         disabled={isLoading}
+        error={typeof error === "string" ? error : undefined}
+        excludeIds={excludeIds}
         label="Product"
+        onChange={(id) => form.setFieldValue("to_product", id ?? "")}
         required
-        searchable
-        {...form.getInputProps("to_product")}
+        value={toProduct === "" ? null : toProduct}
       />
       <SegmentedControl
         data={[

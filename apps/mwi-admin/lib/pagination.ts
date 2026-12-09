@@ -10,8 +10,8 @@
  * | ------------ | ------------ | ----------- |
  * | `page` | `?page=` | ✅ matches |
  * | `pageSize` | `?page_size=` | ❌ **silently ignored** — the server defaults to 20 |
- * | `search` | `?q=` on products/orders/customers; `?search=` on audit | ❌ ignored, and **not one name** |
- * | `ordering` | *does not exist on any admin list* | ❌ ignored |
+ * | `search` | `?q=` on products/content/campaigns; `?search=` on audit | ❌ ignored, and **not one name** |
+ * | `ordering` | `?ordering=` on the admin product list only (inventory 1.3.0), sent through `filters` | ❌ ignored as a framework param |
  *
  * The `pageSize` mismatch is the dangerous one, because nothing fails: the
  * request succeeds, returns 20 rows, and a "50 per page" control appears not to

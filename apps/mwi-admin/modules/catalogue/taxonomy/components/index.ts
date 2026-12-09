@@ -7,5 +7,5 @@ export * from "./category-form";
 export * from "./category-tree";
 export * from "./delete-blocked-dialog";
 export * from "./departments-tab";
-export * from "./slug-field";
+export * from "./seo-fields";
 export * from "./types-tab";

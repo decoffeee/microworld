@@ -5,13 +5,14 @@
  * ## What the six have in common, and why it shapes every screen here
  *
  * - **Unpaginated.** Every list is a bare array with `meta: {}`.
- * - **No single-record GET.** *The list is the read surface* (§9), so every edit
- *   form is populated from the row already in hand. That is what makes
- *   `ModalTableShell` the right shell for the flat tabs.
+ * - **The list is the read surface.** A single-record `GET <id>/` exists since
+ *   1.3.0, but every edit form is still populated from the row already in
+ *   hand — that is what makes `ModalTableShell` the right shell here.
  * - **Active *and* inactive rows come back.** `is_active` is a field to render
  *   and filter client-side, never a server filter.
- * - **Slugs are client-supplied** (§3) — never generated from the name. A
- *   duplicate is a plain `VALIDATION_ERROR`, not a domain code.
+ * - **Slugs are client-supplied** (§3) — the form offers one derived from the
+ *   name, but the server never generates one. A duplicate is a plain
+ *   `VALIDATION_ERROR`, not a domain code.
  * - **Every delete is superadmin-only**, and a conflict is a **409** naming what
  *   still references the row.
  */
@@ -42,14 +43,26 @@ export interface Category {
    * the response says so.
    *
    * It **locks once products exist** in the category
-   * (`INVENTORY_CATEGORY_TYPE_LOCKED`).
+   * (`INVENTORY_CATEGORY_TYPE_LOCKED`) — `product_count` says so in advance.
    */
   product_type: string | null;
   name: string;
   slug: string;
   description: string;
+  /** A bare storage path — not renderable. Render `image_url`. */
+  image: string | null;
+  /** The listing-header image: root-relative, versioned (`?v=`), or `null`. */
+  image_url: string | null;
+  /** ≤ 70. */
+  meta_title: string;
+  /** ≤ 160. */
+  meta_description: string;
   display_order: number;
   is_active: boolean;
+  /** Products placed directly here, any status. */
+  product_count: number;
+  /** This category and every descendant, any status. */
+  product_count_total: number;
   created_at: string;
   updated_at: string;
 }
@@ -58,15 +71,22 @@ export interface Brand {
   id: string;
   name: string;
   slug: string;
-  /**
-   * A **storage path, not a URL** — unusable in an `<img src>`.
-   *
-   * Render from `/inventory/brands/<id>/logo/` instead. Deactivating a brand
-   * **404s that endpoint**, so an inactive row must not show a broken image.
-   */
+  /** A **storage path, not a URL** — unusable in an `<img src>`. */
   logo: string | null;
+  /**
+   * `/api/v1/inventory/brands/<id>/logo/?v=<version>`, or `null`. Render this,
+   * never a hand-built path (the bare one is cached for a day). Deactivating a
+   * brand **404s the endpoint**, so an inactive row shows no image.
+   */
+  logo_url: string | null;
   description: string;
+  /** ≤ 70. */
+  meta_title: string;
+  /** ≤ 160. */
+  meta_description: string;
   is_active: boolean;
+  /** Products of this brand, any status. */
+  product_count: number;
   created_at: string;
   updated_at: string;
 }
@@ -90,8 +110,13 @@ export interface Attribute {
   unit: string;
   /** A storefront facet. */
   is_filterable: boolean;
-  /** A variant axis — it picks a variant. See the note in `taxonomy.constants.ts`. */
+  /**
+   * A variant axis — it picks a variant. See the note in `taxonomy.constants.ts`.
+   * Like `product_type`, **immutable while any value is in use** (409).
+   */
   is_variant_axis: boolean;
+  /** `swatch` draws values as colour dots from `swatch_hex`. */
+  display_as: AttributeDisplayAs;
   display_order: number;
   created_at: string;
   updated_at: string;
@@ -107,12 +132,18 @@ export interface AttributeValue {
    * otherwise.
    */
   value_number: string | null;
+  /** `#RRGGBB`, uppercase, or `""` when unset. Never `null`. */
+  swatch_hex: string;
   display_order: number;
+  /** Products using it, any status, product-level or via a variant. */
+  usage_count: number;
   created_at: string;
   updated_at: string;
 }
 
 export type AttributeValueType = "text" | "integer" | "decimal" | "boolean";
+
+export type AttributeDisplayAs = "text" | "swatch";
 
 // ─── Form value shapes ───────────────────────────────────────────────────────
 //
@@ -137,6 +168,8 @@ export interface CategoryFormValues extends Record<string, unknown> {
   /** `""` for a structural category. Mapped at the API layer. */
   product_type: string;
   description: string;
+  meta_title: string;
+  meta_description: string;
   display_order: number;
   is_active: boolean;
 }
@@ -145,16 +178,19 @@ export interface BrandFormValues extends Record<string, unknown> {
   name: string;
   slug: string;
   description: string;
+  meta_title: string;
+  meta_description: string;
   is_active: boolean;
   /**
    * A `File` in the form, `multipart/form-data` on the wire — **and `null` when
    * unchanged**, which is what stops an edit from clearing a logo it never
-   * touched.
+   * touched. One file per request, so it rides with the text fields.
    *
-   * JPEG/PNG/WEBP, **≤ 2 MB** — note that is the *logo* limit; a product image
-   * is 5 MB.
+   * JPEG/PNG/WEBP, **≤ 2 MB** — the *logo* limit; other images are 5 MB.
    */
   logo: File | null;
+  /** Clear the current logo (`logo: null` on the wire). Ignored when `logo` is set. */
+  remove_logo: boolean;
 }
 
 export interface ProductTypeFormValues extends Record<string, unknown> {
@@ -170,12 +206,15 @@ export interface AttributeFormValues extends Record<string, unknown> {
   unit: string;
   is_filterable: boolean;
   is_variant_axis: boolean;
+  display_as: AttributeDisplayAs;
   display_order: number;
 }
 
 export interface AttributeValueFormValues extends Record<string, unknown> {
   attribute: string;
   value_text: string;
+  /** `""` clears it. Only offered on a swatch attribute. */
+  swatch_hex: string;
   display_order: number;
   // `value_number` is absent on purpose — it is server-derived.
 }

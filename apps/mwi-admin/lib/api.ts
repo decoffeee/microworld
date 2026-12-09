@@ -50,11 +50,9 @@ if (!baseURL) {
  * `configureApiClient` below is safe — it builds an Axios instance and touches
  * no React.
  *
- * **Every module calls it.** The Phase 10 cutover replaced all 98 stubbed
- * `*.api.ts` bodies with real requests and deleted every `*.fixtures.ts` —
- * with one exception, recorded in `catalogue/stock/stock.api.ts`:
- * `getVariantSummary` has no endpoint in the contract (open question 43) and
- * is still fixture-backed.
+ * **Every module calls it.** There are no fixtures left: the last one
+ * (`getVariantSummary`) moved to `GET /inventory/variants/<id>/` with the
+ * backend 0.4 rebuild.
  *
  * ## `baseURL` carries the `/v1`
  *

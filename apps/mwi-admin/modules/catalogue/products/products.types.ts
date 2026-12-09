@@ -21,6 +21,15 @@ export type RelatedRelation = "accessory" | "similar";
 /** Derived server-side from `stock_cached` vs `low_stock_threshold`. Read-only. */
 export type Availability = "in_stock" | "low_stock" | "out_of_stock";
 
+/** Admin product list `?ordering=`. Default `-created_at`; ties break on `id`. */
+export type ProductAdminOrdering =
+  | "name"
+  | "-name"
+  | "created_at"
+  | "-created_at"
+  | "updated_at"
+  | "-updated_at";
+
 export interface ProductAdminRow {
   id: string;
   name: string;
@@ -33,6 +42,16 @@ export interface ProductAdminRow {
   is_featured: boolean;
   /** 0 means the product cannot be published — a blocker, not a statistic. */
   variant_count: number;
+  /**
+   * Media path of the primary (else first) image, or null. Hand it to
+   * `AuthedImage` exactly as returned — never prefix or rewrite it.
+   */
+  primary_image_url: string | null;
+  /** Lowest / highest price among ACTIVE variants. Both null when none is active. */
+  price_min: string | null;
+  price_max: string | null;
+  /** Sum of `stock_cached` over ALL variants, inactive included. */
+  stock_total: number;
   created_at: string;
   updated_at: string;
 }
@@ -51,6 +70,8 @@ export interface ProductAdminDetail extends ProductAdminRow {
   published_at: string | null;
   meta_title: string;
   meta_description: string;
+  /** `""` or an `https://` link, ≤ 500. The storefront decides how to embed it. */
+  video_url: string;
   variants: VariantAdmin[];
   images: Image[];
   specifications: SpecificationRow[];
@@ -77,7 +98,13 @@ export interface RelatedProductRef {
 
 export interface VariantAdmin {
   id: string;
-  /** Uppercased server-side. Unique across the shop; a collision is `VALIDATION_ERROR`. */
+  /** The owning product — present on every `VariantAdmin`. */
+  product_id: string;
+  product_name: string;
+  /**
+   * Uppercased server-side, `^[A-Z0-9._-]+$`. Unique **case-insensitively**
+   * across the shop; a collision is `VALIDATION_ERROR` under `details.sku`.
+   */
   sku: string;
   name_suffix: string;
   /** Decimal string. > 0. */
@@ -111,7 +138,10 @@ export interface Image {
   id: string;
   /** Optional variant attachment. Must belong to the same product. */
   variant: string | null;
-  /** Relative streaming path, origin-less — prefix the API origin to render. */
+  /**
+   * Media path as the API returned it. Render through `AuthedImage` (a draft's
+   * bytes need the bearer token) — never a bare `<img src>`.
+   */
   url: string;
   alt_text: string;
   display_order: number;
@@ -126,6 +156,7 @@ export interface SpecificationRow {
   display_order: number;
 }
 
+/** What `POST …/related/` returns — NOT a `RelatedProductRef`; re-read the detail. */
 export interface RelatedLink {
   id: string;
   from_product: string;
@@ -163,6 +194,8 @@ export interface ProductBasicsFormValues extends Record<string, unknown> {
   tags: string[];
   meta_title: string;
   meta_description: string;
+  /** `""` or an `https://` link, ≤ 500. */
+  video_url: string;
 }
 
 /**

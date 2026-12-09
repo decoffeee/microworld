@@ -7,4 +7,8 @@ export interface ProductIdentityFieldsProps {
    * fields there.
    */
   withAsterisk?: boolean;
+  /** Edit only: the product is live, so a slug change warns (no redirect exists). */
+  published?: boolean;
+  /** Edit only: the slug as last saved — the warning compares against it. */
+  savedSlug?: string;
 }

@@ -6,11 +6,16 @@ import {
   ActionIcon,
   Badge,
   Button,
+  ColorInput,
+  ColorSwatch,
   Group,
+  Popover,
   Skeleton,
   Stack,
   Text,
   TextInput,
+  Tooltip,
+  UnstyledButton,
 } from "@peppermint/ui";
 import { CheckIcon, PlusIcon, TrashIcon, XIcon } from "@peppermint/ui/icons";
 
@@ -19,6 +24,7 @@ import { useCanUse } from "@/lib/superadmin";
 import {
   BOOLEAN_VALUE_NOTE,
   IN_USE_BLOCKERS,
+  SWATCH_HEX_PATTERN,
   taxonomyErrorCode,
   VALUE_NUMBER_NOTE,
 } from "../../taxonomy.constants";
@@ -26,9 +32,14 @@ import {
   useAttributeValues,
   useCreateAttributeValue,
   useDeleteAttributeValue,
+  useUpdateAttributeValue,
 } from "../../taxonomy.hooks";
+import type { AttributeValue } from "../../taxonomy.types";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
-import type { AttributeValueListProps } from "./attribute-value-list.types";
+import type {
+  AttributeValueListProps,
+  SwatchEditorProps,
+} from "./attribute-value-list.types";
 
 /**
  * One attribute's allowed values — the leaves of the taxonomy.
@@ -74,6 +85,8 @@ export function AttributeValueList({ attribute }: AttributeValueListProps) {
   const canDelete = useCanUse("inventory.attribute_value.delete");
 
   const [draft, setDraft] = useState("");
+  const [draftHex, setDraftHex] = useState("");
+  const isSwatch = attribute.display_as === "swatch";
   const isBoolean = attribute.value_type === "boolean";
   const isNumeric =
     attribute.value_type === "integer" || attribute.value_type === "decimal";
@@ -81,13 +94,21 @@ export function AttributeValueList({ attribute }: AttributeValueListProps) {
   const add = (text: string) => {
     const value_text = text.trim();
     if (!value_text) return;
+    const hex = isSwatch ? draftHex.trim().toUpperCase() : "";
     create.mutate(
       {
         attribute: attribute.id,
         value_text,
+        // `""` is "no colour" — the server refuses `null` and `#FFF`.
+        swatch_hex: SWATCH_HEX_PATTERN.test(hex) ? hex : "",
         display_order: values.data?.length ?? 0,
       },
-      { onSuccess: () => setDraft("") },
+      {
+        onSuccess: () => {
+          setDraft("");
+          setDraftHex("");
+        },
+      },
     );
   };
 
@@ -162,7 +183,13 @@ export function AttributeValueList({ attribute }: AttributeValueListProps) {
                   </ActionIcon>
                 ) : null
               }
+              leftSection={
+                isSwatch ? (
+                  <SwatchEditor attribute={attribute} value={value} />
+                ) : null
+              }
               size="sm"
+              title={usageTitle(value)}
               variant="outline"
             >
               {value.value_text}
@@ -222,11 +249,22 @@ export function AttributeValueList({ attribute }: AttributeValueListProps) {
                 add(draft);
               }
             }}
-            placeholder={isNumeric ? "16" : "IPS"}
+            placeholder={isNumeric ? "16" : isSwatch ? "Midnight" : "IPS"}
             size="xs"
             value={draft}
             w={140}
           />
+          {isSwatch ? (
+            <ColorInput
+              aria-label="Swatch colour"
+              format="hex"
+              onChange={setDraftHex}
+              placeholder="#1A1A2E"
+              size="xs"
+              value={draftHex}
+              w={130}
+            />
+          ) : null}
           <Button
             disabled={!draft.trim()}
             leftSection={<PlusIcon size={12} />}
@@ -246,5 +284,98 @@ export function AttributeValueList({ attribute }: AttributeValueListProps) {
         </Text>
       ) : null}
     </Stack>
+  );
+}
+
+/** "Used by 3 products" — the count that decides whether a delete will work. */
+function usageTitle(value: AttributeValue): string {
+  if (value.usage_count === 0) return "Not used by any product yet";
+  return `Used by ${value.usage_count} ${value.usage_count === 1 ? "product" : "products"}`;
+}
+
+/**
+ * The colour dot on a swatch attribute's value, and its editor.
+ *
+ * `#` + six hex digits, stored upper-case; **`""` clears it** (`null` is
+ * refused). A value with no colour shows a dashed empty dot, because on the
+ * storefront it draws nothing at all.
+ */
+function SwatchEditor({ attribute, value }: SwatchEditorProps) {
+  const update = useUpdateAttributeValue();
+  const [opened, setOpened] = useState(false);
+  const [hex, setHex] = useState(value.swatch_hex);
+
+  const save = (next: string) =>
+    update.mutate(
+      {
+        id: value.id,
+        values: {
+          attribute: attribute.id,
+          value_text: value.value_text,
+          swatch_hex: next,
+          display_order: value.display_order,
+        },
+      },
+      { onSuccess: () => setOpened(false) },
+    );
+
+  const valid = hex === "" || SWATCH_HEX_PATTERN.test(hex);
+
+  return (
+    <Popover onChange={setOpened} opened={opened} withArrow>
+      <Popover.Target>
+        <Tooltip label={value.swatch_hex || "No colour set"}>
+          <UnstyledButton
+            aria-label={`Colour for ${value.value_text}: ${value.swatch_hex || "none"}`}
+            onClick={() => setOpened((open) => !open)}
+          >
+            <ColorSwatch
+              color={value.swatch_hex || "transparent"}
+              size={10}
+              style={
+                value.swatch_hex
+                  ? undefined
+                  : { border: "1px dashed var(--mantine-color-dimmed)" }
+              }
+              withShadow={false}
+            />
+          </UnstyledButton>
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs">
+          <ColorInput
+            error={valid ? undefined : "Use # and six hex digits."}
+            format="hex"
+            label={`Colour for ${value.value_text}`}
+            onChange={(next) => setHex(next.toUpperCase())}
+            size="xs"
+            value={hex}
+            w={180}
+          />
+          <Group gap="xs" justify="flex-end">
+            {value.swatch_hex ? (
+              <Button
+                color="red"
+                disabled={update.isPending}
+                onClick={() => save("")}
+                size="compact-xs"
+                variant="subtle"
+              >
+                Clear
+              </Button>
+            ) : null}
+            <Button
+              disabled={!valid || hex === value.swatch_hex}
+              loading={update.isPending}
+              onClick={() => save(hex)}
+              size="compact-xs"
+            >
+              Save
+            </Button>
+          </Group>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
   );
 }

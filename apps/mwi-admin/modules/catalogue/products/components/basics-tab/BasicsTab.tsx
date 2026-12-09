@@ -16,7 +16,9 @@ import {
   Switch,
   TagsInput,
   Textarea,
+  Text,
   TextInput,
+  modals,
   notifications,
 } from "@peppermint/ui";
 import { InfoIcon } from "@peppermint/ui/icons";
@@ -24,13 +26,28 @@ import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { getApiErrorMessage } from "@/lib/api";
+import { SLUG_PATTERN } from "@/lib/slug";
+import {
+  attributeKeys,
+  attributeValueKeys,
+} from "@/modules/catalogue/taxonomy";
 
 import { ProductIdentityFields } from "../product-identity-fields";
 import * as api from "../../products.api";
 import { productKeys } from "../../products.keys";
-import { CATEGORY_CHANGE_WARNING } from "../../products.constants";
+import {
+  CATEGORY_CHANGE_LINKS_NOTE,
+  CATEGORY_CHANGE_WARNING,
+  SLUG_CHANGE_CONFIRM_TITLE,
+  VIDEO_URL_DESCRIPTION,
+  VIDEO_URL_MAX,
+  VIDEO_URL_PATTERN,
+} from "../../products.constants";
 import { hasCoordinatedVariants } from "../../products.utils";
-import type { ProductBasicsFormValues } from "../../products.types";
+import type {
+  ProductAdminDetail,
+  ProductBasicsFormValues,
+} from "../../products.types";
 import type { BasicsTabProps } from "./BasicsTab.types";
 
 const schema = z.object({
@@ -39,10 +56,7 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "Give the product a slug.")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Lowercase letters, numbers and hyphens only.",
-    ),
+    .regex(SLUG_PATTERN, "Lowercase letters, numbers and hyphens only."),
   brand: z.string().min(1, "Choose a brand."),
   category: z.string().min(1, "Choose a category."),
   short_description: z.string(),
@@ -61,7 +75,59 @@ const schema = z.object({
     .max(20, "Up to 20 tags."),
   meta_title: z.string(),
   meta_description: z.string(),
+  video_url: z
+    .string()
+    .trim()
+    .max(VIDEO_URL_MAX, `At most ${VIDEO_URL_MAX} characters.`)
+    .regex(VIDEO_URL_PATTERN, "Use an https:// link, or leave it empty."),
 });
+
+/**
+ * A published record's slug is part of live URLs and no redirect exists, so
+ * the save is confirmed (`SlugField`'s own contract: callers confirm). The
+ * promise settles on every way out of the modal — confirm, cancel, close.
+ */
+function confirmSlugChange(): Promise<boolean> {
+  return new Promise((resolve) => {
+    modals.openConfirmModal({
+      title: SLUG_CHANGE_CONFIRM_TITLE,
+      children: (
+        <Text size="sm">
+          Every link already shared to this product will show “not found”. Save
+          anyway?
+        </Text>
+      ),
+      labels: { confirm: "Change slug", cancel: "Keep editing" },
+      confirmProps: { color: "red" },
+      styles: { inner: { padding: 16 } },
+      onConfirm: () => resolve(true),
+      onCancel: () => resolve(false),
+      onClose: () => resolve(false),
+    });
+  });
+}
+
+/**
+ * A category move can change the product type, and then the old type's
+ * attribute links are gone server-side (1.13.0) — the Attributes tab's
+ * attribute and value lists are keyed by type, so they are refetched here.
+ */
+async function refreshAfterSave(
+  queryClient: ReturnType<typeof useQueryClient>,
+  product: ProductAdminDetail,
+  categoryChanged: boolean,
+) {
+  await queryClient.invalidateQueries({
+    queryKey: productKeys.detail(product.id),
+  });
+  await queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+  if (categoryChanged) {
+    await queryClient.invalidateQueries({ queryKey: attributeKeys.lists() });
+    await queryClient.invalidateQueries({
+      queryKey: attributeValueKeys.lists(),
+    });
+  }
+}
 
 /**
  * The Basics tab — one `FormWrapper`, one save, `PATCH /products/<id>/`
@@ -87,20 +153,25 @@ export function BasicsTab({ product }: BasicsTabProps) {
     tags: product.tags,
     meta_title: product.meta_title,
     meta_description: product.meta_description,
+    video_url: product.video_url,
   };
 
   return (
     <FormWrapper<ProductBasicsFormValues>
       hasDirtCheck
       finalSubmitFn={async (values) => {
+        const slugChangesLive =
+          product.status === "published" && values.slug !== product.slug;
+        if (slugChangesLive && !(await confirmSlugChange())) {
+          return { ok: false, message: "Slug change cancelled." };
+        }
         try {
           await api.updateProduct(product.id, values);
-          await queryClient.invalidateQueries({
-            queryKey: productKeys.detail(product.id),
-          });
-          await queryClient.invalidateQueries({
-            queryKey: productKeys.lists(),
-          });
+          await refreshAfterSave(
+            queryClient,
+            product,
+            values.category !== product.category,
+          );
           notifications.show({
             color: "ink",
             title: "Saved",
@@ -114,34 +185,31 @@ export function BasicsTab({ product }: BasicsTabProps) {
       initial={initial}
       validation={[schema]}
     >
-      <BasicsFields
-        originalCategory={product.category}
-        variants={product.variants}
-      />
+      <BasicsFields product={product} />
     </FormWrapper>
   );
 }
 
-function BasicsFields({
-  originalCategory,
-  variants,
-}: {
-  originalCategory: string;
-  variants: BasicsTabProps["product"]["variants"];
-}) {
+function BasicsFields({ product }: BasicsTabProps) {
   const { form } = useFormInstance<ProductBasicsFormValues>();
   const { handleSubmit, isLoading } = useFormControls();
 
-  const categoryChanged = String(form.values.category) !== originalCategory;
-  const showCategoryWarning =
-    categoryChanged && hasCoordinatedVariants(variants);
+  const categoryChanged = String(form.values.category) !== product.category;
+  const showCoordinateWarning =
+    categoryChanged && hasCoordinatedVariants(product.variants);
+  const showLinksNote = categoryChanged && product.attribute_links.length > 0;
 
   return (
     <Box p="md">
       <Stack gap="xl">
         <FormSection title="Identity">
-          <ProductIdentityFields disabled={isLoading} withAsterisk />
-          {showCategoryWarning ? (
+          <ProductIdentityFields
+            disabled={isLoading}
+            published={product.status === "published"}
+            savedSlug={product.slug}
+            withAsterisk
+          />
+          {showCoordinateWarning ? (
             <Alert
               color="ink"
               icon={<InfoIcon size={16} />}
@@ -150,6 +218,17 @@ function BasicsFields({
               variant="light"
             >
               {CATEGORY_CHANGE_WARNING}
+            </Alert>
+          ) : null}
+          {showLinksNote ? (
+            <Alert
+              color="ink"
+              icon={<InfoIcon size={16} />}
+              p="xs"
+              radius="sm"
+              variant="light"
+            >
+              {CATEGORY_CHANGE_LINKS_NOTE}
             </Alert>
           ) : null}
         </FormSection>
@@ -212,6 +291,18 @@ function BasicsFields({
               {...form.getInputProps("warranty_note")}
             />
           </Stack>
+        </FormSection>
+
+        <FormSection title="Video">
+          <TextInput
+            description={VIDEO_URL_DESCRIPTION}
+            disabled={isLoading}
+            label="Video link"
+            maxLength={VIDEO_URL_MAX}
+            placeholder="https://"
+            type="url"
+            {...form.getInputProps("video_url")}
+          />
         </FormSection>
 
         <FormSection title="Findability">

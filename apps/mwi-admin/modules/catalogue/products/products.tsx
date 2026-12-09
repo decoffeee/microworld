@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import Link from "next/link";
 
 import { DataTableShell, ModuleErrorBoundary } from "@peppermint/admin";
-import { Switch, VisuallyHidden } from "@peppermint/ui";
+import { VisuallyHidden } from "@peppermint/ui";
 import "@peppermint/ui/styles/datatable.css";
 
 import { useCanUse } from "@/lib/superadmin";
@@ -25,7 +25,7 @@ import {
   usePublishProductRow,
 } from "./products.hooks";
 import { productKeys } from "./products.keys";
-import { leafOptionsByDepartment } from "./products.utils";
+import { leafOptionsByDepartment, toOrdering } from "./products.utils";
 
 /**
  * `/catalogue/products` — which products are ready to sell, and which are
@@ -37,24 +37,20 @@ import { leafOptionsByDepartment } from "./products.utils";
  * filters by category, brand, `?q=` and featured — a tab strip on top would
  * be a second control system answering the same question.
  *
- * ## The featured filter is a toggle, never a tri-state
+ * ## Featured is a tri-state filter
  *
- * `inventory` §3: a boolean filter param activates only on `true`/`1`; any
- * other value — **including `false`** — deactivates it rather than inverting
- * it. So there is no "not featured" to ask for, and offering one (a select
- * with True/False) would silently do nothing on the False branch. The
- * `Switch` in `headerRight` sends `{ featured: "true" }` through
- * `forceFilters` when on, and nothing at all when off.
+ * Since `inventory` 1.13.0 the admin list treats `?featured=false` as "not
+ * featured", so the `featured` column's select offers Featured / Not featured
+ * and clearing it is "any". The key is `featured` (the API param), not the
+ * row's `is_featured`.
  *
- * ## No sort affordances
+ * ## Server ordering
  *
- * `inventory` §3: no admin list in this backend accepts an ordering param.
- * Columns are not `sortable`, on purpose — a sort arrow that does nothing is
- * a lever with no linkage.
+ * `name`, `created_at` and `updated_at` are sortable; the shell's primary sort
+ * becomes `?ordering=` through `toOrdering`. An empty sort sends nothing and
+ * the server's default (`-created_at`) applies.
  */
 export function ModuleProducts() {
-  const [featuredOnly, setFeaturedOnly] = useState(false);
-
   const { tree } = useCategoryTree();
   const { data: departments = [] } = useDepartments();
   const { data: productTypes = [] } = useProductTypes();
@@ -104,15 +100,6 @@ export function ModuleProducts() {
         // per row; a checkbox column with no bulk act would be a lever that
         // does nothing (`contained-multi-page.md` Step 5).
         disableActions
-        forceFilters={featuredOnly ? { featured: "true" } : undefined}
-        headerRight={
-          <Switch
-            checked={featuredOnly}
-            label="Featured only"
-            onChange={(event) => setFeaturedOnly(event.currentTarget.checked)}
-            size="sm"
-          />
-        }
         linkComponent={Link}
         moduleInfo={{
           name: "product",
@@ -127,7 +114,11 @@ export function ModuleProducts() {
           const { rows, total } = await api.listProducts({
             page: params?.page,
             pageSize: params?.pageSize,
-            filters: { ...params?.filters, q: params?.search },
+            filters: {
+              ...params?.filters,
+              q: params?.search || undefined,
+              ordering: toOrdering(params?.sort),
+            },
           });
           return { rows, meta: { total } };
         }}

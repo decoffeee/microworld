@@ -1,6 +1,6 @@
 import type { StatusToneMap } from "@peppermint/admin";
 
-import type { ApiErrorDetails } from "@/lib/types";
+import { fieldMessages, type ApiErrorDetails } from "@/lib/types";
 
 import type { Availability, ProductStatus } from "./products.types";
 
@@ -31,8 +31,11 @@ export const AVAILABILITY_TONES: StatusToneMap<Availability> = {
 
 // ─── New / Basics ─────────────────────────────────────────────────────────
 
-export const SLUG_DESCRIPTION =
-  "Part of the storefront URL. Lowercase and hyphens.";
+/** `video_url`: empty, or an `https://` link of at most 500 characters. */
+export const VIDEO_URL_MAX = 500;
+export const VIDEO_URL_PATTERN = /^(https:\/\/\S+)?$/;
+export const VIDEO_URL_DESCRIPTION =
+  "Optional. An https:// link — the storefront decides how to embed it.";
 
 /**
  * `inventory` §7: *"The category picker must offer leaves only."* A structural
@@ -55,6 +58,15 @@ export function productTypeCopiedLine(typeName: string): string {
 export const CATEGORY_CHANGE_WARNING =
   "Changing the category re-copies the product type. The save will be refused while variants still carry coordinates from the old type — clear them on the Variants tab first.";
 
+/**
+ * 1.13.0: a move that changes the type **deletes the product's attribute links
+ * of the old type**. Shown when the category is dirty and links exist.
+ */
+export const CATEGORY_CHANGE_LINKS_NOTE =
+  "If this changes the product type, the attribute values set on the Attributes tab are removed and have to be set again.";
+
+export const SLUG_CHANGE_CONFIRM_TITLE = "Change the live slug?";
+
 // ─── Variants — the axis guard ───────────────────────────────────────────────
 
 /**
@@ -75,14 +87,40 @@ export function axesSetCount(set: number, total: number): string {
 export const NO_AXES_NOTE =
   "This product type has no variant axes, so this product can have one variant only.";
 
+/** `INVENTORY_VARIANT_COORDINATES_TAKEN` — including a second variant with none. */
+export const VARIANT_COORDINATES_TAKEN =
+  "Another variant already has that combination. A product can hold only one variant with no axis values.";
+
+export const VARIANT_COORDINATES_INVALID =
+  "One of those values is not a variant axis of this product's type, or an axis is set twice.";
+
 export const STOCK_ON_HAND_NOTE =
   "Stock on hand changes only through the ledger.";
 
 export const FIRST_VARIANT_DEFAULT_NOTE =
   "The first variant is always the default.";
 
-export const VARIANT_DELETE_CONSEQUENCE =
-  "There is no restore. This removes the variant and its coordinates for good.";
+/** `inventory` 1.13.0: a variant's bound images are deleted with it. */
+export function variantDeleteConsequence(imageCount: number): string {
+  const images =
+    imageCount === 0
+      ? "No images are attached to it."
+      : `Its ${imageCount} attached ${imageCount === 1 ? "image is" : "images are"} deleted with it, files included.`;
+  return `There is no restore. This removes the variant and its coordinates for good. ${images}`;
+}
+
+/** Contract SKU format — upper-case letters, digits, `.`, `_`, `-`. */
+export const SKU_PATTERN = /^[A-Z0-9._-]+$/;
+export const SKU_DESCRIPTION =
+  "Upper-case letters, numbers, dots, hyphens and underscores. Unique across the shop, whatever the case.";
+
+/** `INVENTORY_PRODUCT_PUBLISH_BLOCKED` on a variant PATCH / DELETE. */
+export const VARIANT_LAST_ACTIVE_NOTE =
+  "A published product must keep at least one active variant. Archive the product first.";
+
+/** A delete refused for either reason: last active variant, or last images. */
+export const VARIANT_DELETE_PUBLISHED_NOTE =
+  "Deleting this variant would leave the published product without an active variant, or without its last images. Archive the product first.";
 
 // ─── Specifications ───────────────────────────────────────────────────────
 
@@ -105,7 +143,7 @@ export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export const IMAGE_DROPZONE_NOTE =
-  "JPEG, PNG or WEBP, up to 5 MB. The original is served as uploaded — there are no generated thumbnails.";
+  "JPEG, PNG or WEBP, up to 5 MB and 40 megapixels. Camera metadata is stripped on upload.";
 
 export const IMAGE_NO_REPLACE_NOTE =
   "The file itself is immutable — remove an image and upload a new one to replace it.";
@@ -115,7 +153,7 @@ export const IMAGE_DESCRIBE_NOTE =
   "Alt text is required before an image can be uploaded.";
 
 export const IMAGE_LAST_ON_PUBLISHED_NOTE =
-  "A published product needs at least one image. Removing this one would leave none.";
+  "A published product needs at least one image. Removing this one would leave none — archive the product first.";
 
 // ─── Related ───────────────────────────────────────────────────────────────
 
@@ -160,47 +198,51 @@ export type ProductsErrorCode =
 
 interface ApiErrorShape {
   response?: {
+    status?: number;
     data?: { error?: { code?: string; details?: ApiErrorDetails } };
   };
-  error?: { code?: string; details?: ApiErrorDetails };
 }
 
-/** Reads the Axios shape and the fixture shape, same as `taxonomyErrorCode`. */
+/** The Axios rejection's `error.code` from the `{ success: false, error }` envelope. */
 export function productsErrorCode(
   error: unknown,
 ): ProductsErrorCode | undefined {
   const shape = error as ApiErrorShape | null | undefined;
-  const code = shape?.response?.data?.error?.code ?? shape?.error?.code;
-  return code as ProductsErrorCode | undefined;
+  return shape?.response?.data?.error?.code as ProductsErrorCode | undefined;
 }
 
 export function productsErrorDetails(
   error: unknown,
 ): ApiErrorDetails | undefined {
   const shape = error as ApiErrorShape | null | undefined;
-  return shape?.response?.data?.error?.details ?? shape?.error?.details;
+  return shape?.response?.data?.error?.details;
 }
 
-/** Builds a rejection in the envelope's shape — used by the fixture server. */
-export function PRODUCTS_ERROR(
-  code: ProductsErrorCode,
-  details: ApiErrorDetails = {},
-): Error & ApiErrorShape {
-  const error = new Error(code) as Error & ApiErrorShape;
-  error.error = { code, details };
-  return error;
+/** The HTTP status of a rejection, or undefined for a non-HTTP failure. */
+export function productsHttpStatus(error: unknown): number | undefined {
+  return (error as ApiErrorShape | null | undefined)?.response?.status;
 }
 
 /**
  * The sentence for a failed write, where a one-line message is enough.
  *
- * `INVENTORY_PRODUCT_PUBLISH_BLOCKED`, the two `*_DELETE_BLOCKED` codes, and
- * the axis codes are deliberately **not** here — each needs a dialog with
- * more than one sentence (a blocker list, a deep link, a "deactivate
- * instead" offer), raised by the calling screen instead.
+ * `useAppMutation` notifies on every failure, so the codes the calling screen
+ * *also* turns into a dialog (publish / delete blockers, "deactivate
+ * instead") still get an accurate one-line toast here rather than a generic
+ * "could not be saved". The dialog carries the deep link and the alternative.
  */
 export function productsRefusalFor(error: unknown): string {
   switch (productsErrorCode(error)) {
+    case "INVENTORY_PRODUCT_PUBLISH_BLOCKED":
+      return "A published product needs an active variant and an image. Archive the product first, or add what is missing.";
+    case "INVENTORY_PRODUCT_DELETE_BLOCKED":
+      return "Only a never-published draft with no stock history, orders or reviews can be deleted.";
+    case "INVENTORY_VARIANT_DELETE_BLOCKED":
+      return "This variant has stock history or is referenced elsewhere. Deactivate it instead.";
+    case "INVENTORY_VARIANT_COORDINATES_TAKEN":
+      return VARIANT_COORDINATES_TAKEN;
+    case "INVENTORY_VARIANT_COORDINATES_INVALID":
+      return VARIANT_COORDINATES_INVALID;
     case "INVENTORY_PRODUCT_CATEGORY_INVALID":
       return "That category can't hold products, or the move isn't allowed for this product's type.";
     case "INVENTORY_PRODUCT_STATUS_INVALID":
@@ -221,4 +263,48 @@ export function productsRefusalFor(error: unknown): string {
     default:
       return "That could not be saved.";
   }
+}
+
+/**
+ * A variant modal's save failure, or `undefined` to fall back to the server's
+ * own message. A taken SKU is `VALIDATION_ERROR` with the text under
+ * `details.sku`, so it is read from there rather than guessed from the code.
+ */
+export function variantWriteMessage(error: unknown): string | undefined {
+  switch (productsErrorCode(error)) {
+    case "INVENTORY_VARIANT_COORDINATES_TAKEN":
+      return VARIANT_COORDINATES_TAKEN;
+    case "INVENTORY_VARIANT_COORDINATES_INVALID":
+      return VARIANT_COORDINATES_INVALID;
+    case "INVENTORY_PRODUCT_PUBLISH_BLOCKED":
+      return VARIANT_LAST_ACTIVE_NOTE;
+    case "VALIDATION_ERROR": {
+      const sku = fieldMessages(productsErrorDetails(error), "sku");
+      return sku ? `SKU: ${sku.join(" ")}` : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * `POST …/related/`: a 400 `VALIDATION_ERROR` means the body itself was bad
+ * (`to_product` missing / not a UUID, unknown `relation`); a 404 means a
+ * well-formed id that does not exist. Different sentences, different fixes.
+ */
+export function relatedWriteMessage(error: unknown): string | undefined {
+  const code = productsErrorCode(error);
+  if (code === "VALIDATION_ERROR") {
+    return "Choose a product and a relation, then try again.";
+  }
+  if (code === "NOT_FOUND" || productsHttpStatus(error) === 404) {
+    return "That product no longer exists. Pick another.";
+  }
+  if (
+    code === "INVENTORY_RELATED_SELF_LINK" ||
+    code === "INVENTORY_RELATED_DUPLICATE"
+  ) {
+    return productsRefusalFor(error);
+  }
+  return undefined;
 }

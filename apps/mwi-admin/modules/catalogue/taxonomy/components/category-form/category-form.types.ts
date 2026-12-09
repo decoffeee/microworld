@@ -20,3 +20,18 @@ export interface CategoryFormProps {
   isLoading: boolean;
   onSubmit: (values: CategoryFormValues) => void;
 }
+
+export interface CategoryFieldsProps {
+  category?: Category;
+  departments: Department[];
+  editingId?: string;
+  isLoading: boolean;
+  productTypes: ProductType[];
+  tree: CategoryNode[];
+  typeLocked: boolean;
+}
+
+export interface CategoryImageProps {
+  category: Category;
+  disabled?: boolean;
+}

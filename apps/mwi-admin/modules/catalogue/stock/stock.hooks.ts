@@ -26,8 +26,8 @@ import type { StockMovementFormValues } from "./stock.types";
 /**
  * The variant a ledger route is about.
  *
- * See `stock.api.ts`'s docblock on `getVariantSummary` for why this has no
- * real endpoint behind it yet. `enabled` is off the id so a route still
+ * `GET /inventory/variants/<id>/` (`stock.api.ts`); `null` for an unknown
+ * id. `enabled` is off the id so a route still
  * mounting with an empty param never fires a lookup that would otherwise
  * read as "not found".
  */

@@ -28,6 +28,7 @@ import {
 } from "@peppermint/ui/icons";
 import { z } from "zod";
 
+import { SlugField } from "@/components";
 import { useCanUse } from "@/lib/superadmin";
 
 import {
@@ -44,7 +45,6 @@ import {
 import { departmentKeys } from "../../taxonomy.keys";
 import type { Department, DepartmentFormValues } from "../../taxonomy.types";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
-import { SlugField } from "../slug-field";
 
 import "@peppermint/ui/styles/datatable.css";
 

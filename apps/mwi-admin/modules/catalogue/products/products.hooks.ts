@@ -96,11 +96,13 @@ export function useArchiveProduct(id: string) {
 }
 
 /**
- * `INVENTORY_VARIANT_DELETE_BLOCKED` is deliberately **not** resolved by
- * `errorMessage` here — the calling row action turns it into a "Deactivate
- * instead" dialog, which needs the raw error, not a pre-rendered sentence.
- * `useAppMutation` still notifies on every other failure; the caller catches
- * the 409 before it reaches that path.
+ * The caller (`VariantsTab`) uses `mutateAsync` and branches on the raw code:
+ * `INVENTORY_VARIANT_DELETE_BLOCKED` becomes a "Deactivate instead" dialog,
+ * `INVENTORY_PRODUCT_PUBLISH_BLOCKED` an "Archive the product first" one.
+ * `useAppMutation` still toasts the one-line `productsRefusalFor` sentence.
+ *
+ * A variant's bound images are deleted with it, and images ride on the
+ * product detail — so invalidating the detail refetches the Images tab too.
  */
 export function useDeleteVariant(productId: string) {
   return useAppMutation({

@@ -177,7 +177,7 @@ export function taxonomyRefusalFor(error: unknown): string {
     case "INVENTORY_CATEGORY_TREE_INVALID":
       // Four causes share this code — department mismatch, depth > 3, a cycle,
       // self-parent — so the sentence names the rule rather than guessing which.
-      return "That placement is not allowed. A category goes at most three levels deep, inside the same department as its parent, and cannot contain itself.";
+      return "That placement is not allowed. A category goes at most three levels deep counting everything inside it, stays in its parent's department, and cannot contain itself. One with sub-categories cannot change department — move them first.";
     case "INVENTORY_CATEGORY_TYPE_LOCKED":
       return TYPE_LOCKED_NOTE;
     case "INVENTORY_ATTRIBUTE_TYPE_LOCKED":
@@ -191,3 +191,34 @@ export function taxonomyRefusalFor(error: unknown): string {
       return "That could not be saved.";
   }
 }
+
+/**
+ * A refused **edit** of an attribute or a value — where a 409 `*_IN_USE` means
+ * a locked field, not a blocked delete (`inventory` 1.16: `product_type` and
+ * `is_variant_axis` are fixed while any value is in use; a value cannot move to
+ * another attribute while in use).
+ */
+export function attributeEditRefusalFor(error: unknown): string {
+  switch (taxonomyErrorCode(error)) {
+    case "INVENTORY_ATTRIBUTE_IN_USE":
+      return ATTRIBUTE_IN_USE_NOTE;
+    case "INVENTORY_ATTRIBUTE_VALUE_IN_USE":
+      return "Products use this value, so it cannot move to another attribute.";
+    default:
+      return taxonomyRefusalFor(error);
+  }
+}
+
+export const ATTRIBUTE_IN_USE_NOTE =
+  "Products already use this attribute's values, so its product type and whether it picks a variant are fixed.";
+
+export const DISPLAY_AS_LABELS = {
+  text: "Text",
+  swatch: "Colour swatch",
+} as const;
+
+export const SWATCH_HINT =
+  "Swatches show on product cards and the variant picker only when the attribute picks a variant; filters show dots for any filterable attribute.";
+
+/** `#` and six hex digits — the server refuses `#FFF`, `rgb()` and `null`. */
+export const SWATCH_HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;

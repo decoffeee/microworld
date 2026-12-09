@@ -235,11 +235,9 @@ export function CategoriesTab() {
             onSubmit={handleSubmit}
             productTypes={productTypes.data ?? []}
             tree={tree}
-            // Fixture-era stand-in for "has products". Phase 4 replaces it with
-            // a real count; until then the lock is reachable on the one
-            // category the fixture marks as referenced, so the 400's branch is
-            // exercised rather than theoretical.
-            typeLocked={Boolean(editing && editing.slug === "laptops")}
+            // `product_count` says in advance what
+            // `INVENTORY_CATEGORY_TYPE_LOCKED` would say after the save.
+            typeLocked={Boolean(editing && editing.product_count > 0)}
           />
         ) : null}
       </Modal>

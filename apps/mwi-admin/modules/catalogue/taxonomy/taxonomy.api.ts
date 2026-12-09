@@ -161,6 +161,31 @@ export async function reorderCategory(
   return data;
 }
 
+/**
+ * `PATCH /inventory/categories/<id>/` — the header image alone.
+ *
+ * A file goes multipart with exactly one part (core refuses two); `null` goes
+ * as JSON and removes the image (JPEG/PNG/WEBP, ≤ 5 MB, ≤ 40 megapixels).
+ */
+export async function setCategoryImage(
+  id: string,
+  file: File | null,
+): Promise<Category> {
+  if (file === null) {
+    const { data } = await api.patch<Category>(`/inventory/categories/${id}/`, {
+      image: null,
+    });
+    return data;
+  }
+  const body = new FormData();
+  body.append("image", file);
+  const { data } = await api.patch<Category>(
+    `/inventory/categories/${id}/`,
+    body,
+  );
+  return data;
+}
+
 /** `DELETE /inventory/categories/<id>/` — **superadmin only.** 409 `_IN_USE`. */
 export async function removeCategory(id: string): Promise<void> {
   await api.delete(`/inventory/categories/${id}/`);
@@ -177,25 +202,27 @@ export async function removeCategory(id: string): Promise<void> {
 function toFormData(values: BrandFormValues): FormData {
   const body = new FormData();
   for (const [key, value] of Object.entries(values)) {
-    if (value === null || value === undefined) continue;
+    if (key === "remove_logo" || value === null || value === undefined)
+      continue;
     body.append(key, value instanceof File ? value : String(value));
   }
   return body;
 }
 
-/** The same values with `logo` dropped — an unchanged logo is never sent. */
+/**
+ * The JSON body when no new file is chosen. An unchanged logo is never sent;
+ * `remove_logo` becomes `logo: null`, which clears it (1.3.0).
+ */
 function withoutLogo(values: BrandFormValues): Record<string, unknown> {
-  const rest: Record<string, unknown> = { ...values };
-  delete rest.logo;
-  return rest;
+  const { logo: _file, remove_logo, ...rest } = values;
+  return remove_logo ? { ...rest, logo: null } : rest;
 }
 
 /**
  * `GET /inventory/brands/` — unpaginated, active **and** inactive.
  *
- * `inventory` §"The six taxonomy resources": every one of the six has exactly
- * four methods and **no single-record GET — the list is the read surface**, so
- * an edit form is populated from the row already in hand. `is_active` is a
+ * The list is the read surface: an edit form is populated from the row already
+ * in hand. `is_active` is a
  * field to render and filter on client-side, never a server filter.
  */
 export async function listBrands(): Promise<Brand[]> {

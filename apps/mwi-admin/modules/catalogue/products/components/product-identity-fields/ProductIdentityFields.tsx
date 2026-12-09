@@ -3,10 +3,10 @@
 import { useFormInstance } from "@peppermint/admin";
 import { Select, Stack, TextInput } from "@peppermint/ui";
 
+import { SlugField } from "@/components";
 import { useBrands } from "@/modules/catalogue/taxonomy";
 
 import { ProductCategorySelect } from "../product-category-select";
-import { SlugField } from "../slug-field";
 import type { ProductIdentityFieldsProps } from "./ProductIdentityFields.types";
 
 /**
@@ -18,6 +18,8 @@ import type { ProductIdentityFieldsProps } from "./ProductIdentityFields.types";
 export function ProductIdentityFields({
   disabled,
   withAsterisk,
+  published,
+  savedSlug,
 }: ProductIdentityFieldsProps) {
   const { form } = useFormInstance<Record<string, unknown>>();
   const { data: brands = [] } = useBrands();
@@ -34,7 +36,12 @@ export function ProductIdentityFields({
         {...form.getInputProps("name")}
       />
 
-      <SlugField disabled={disabled} sourceField="name" />
+      <SlugField
+        disabled={disabled}
+        published={published}
+        savedValue={savedSlug}
+        sourceField="name"
+      />
 
       <Select
         data={brands.map((brand) => ({ value: brand.id, label: brand.name }))}

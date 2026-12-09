@@ -4,6 +4,7 @@ import type { ApiErrorDetails } from "@/lib/types";
 
 import type {
   Availability,
+  StockLedgerFilterState,
   StockReason,
   WritableStockReason,
 } from "./stock.types";
@@ -32,9 +33,23 @@ export const QUEUE_EMPTY_NOTE = "Nothing is running low.";
 
 export const LEDGER_MOVEMENTS_LABEL = "Movements";
 
-/** `inventory` §8: no `?reason=`, no date range, no ordering param. */
-export const LEDGER_NO_FILTERS_NOTE =
-  "This ledger has no filters or sorting — every movement, newest first.";
+/** `inventory` §8: `?reason=`, `?date_from=`, `?date_to=`; no ordering param. */
+export const LEDGER_ORDER_NOTE =
+  "Newest first. Balance is the stock after each row.";
+
+/** `inventory` §8: dates are Nepal-time calendar days, inclusive. */
+export const LEDGER_DATE_NOTE =
+  "Dates are Nepal calendar days, both ends included.";
+
+export const LEDGER_DATE_RANGE_ERROR = "“From” must not be after “To”.";
+
+export const LEDGER_FILTERED_EMPTY_NOTE = "No movements match these filters.";
+
+export const DEFAULT_LEDGER_FILTER_STATE: StockLedgerFilterState = {
+  reason: "",
+  dateFrom: "",
+  dateTo: "",
+};
 
 /** `inventory` §8: append-only, no update, no delete. */
 export const LEDGER_APPEND_ONLY_NOTE =
@@ -68,6 +83,14 @@ export const REASON_TONES: StatusToneMap<StockReason> = {
   sale: { label: "Sale", color: "gray" },
   cancellation_return: { label: "Cancelled / returned", color: "gray" },
 };
+
+/**
+ * The ledger's reason filter — **all six**, unlike the movement form:
+ * filtering on `sale` is valid even though writing it is not.
+ */
+export const REASON_FILTER_OPTIONS: { value: StockReason; label: string }[] = (
+  Object.entries(REASON_TONES) as [StockReason, { label: string }][]
+).map(([value, tone]) => ({ value, label: tone.label }));
 
 // ─── The movement form ─────────────────────────────────────────────────────
 
@@ -124,7 +147,7 @@ interface ApiErrorShape {
   error?: { code?: string; details?: ApiErrorDetails };
 }
 
-/** The `error.code` from a rejection. Reads the Axios shape and the fixture shape. */
+/** The `error.code` from a rejection. Reads the Axios shape and the client's normalised one. */
 export function stockErrorCode(error: unknown): StockErrorCode | undefined {
   const shape = error as ApiErrorShape | null | undefined;
   const code = shape?.response?.data?.error?.code ?? shape?.error?.code;
@@ -148,36 +171,10 @@ export function stockErrorStatus(error: unknown): number | undefined {
   return shape?.response?.status ?? shape?.status;
 }
 
-/** `inventory` §8 / Error codes — the status each code returns. */
-const STOCK_ERROR_STATUS: Record<StockErrorCode, number> = {
-  INVENTORY_STOCK_QUANTITY_INVALID: 400,
-  INVENTORY_STOCK_INSUFFICIENT: 409,
-  VALIDATION_ERROR: 400,
-  PERMISSION_DENIED: 403,
-  NOT_FOUND: 404,
-};
-
-/**
- * Builds a rejection in the envelope's shape — used by the fixture server.
- * The status comes from the table above, the same way the real API's status
- * follows from its code, so a fixture call site never has to name a status
- * by hand.
- */
-export function STOCK_ERROR(
-  code: StockErrorCode,
-  details: ApiErrorDetails = {},
-): Error & ApiErrorShape {
-  const error = new Error(code) as Error & ApiErrorShape;
-  error.error = { code, details };
-  error.status = STOCK_ERROR_STATUS[code];
-  return error;
-}
-
 /**
  * `INVENTORY_STOCK_INSUFFICIENT`'s message, read off `error.details` and
- * stated the way the operator needs it — both numbers named. `details.on_hand`
- * and `details.requested` are numbers here (the fixture's own shape); a real
- * response is free to send either as a numeral string, so both are accepted.
+ * stated the way the operator needs it — both numbers named. A response is
+ * free to send either as a number or a numeral string, so both are accepted.
  *
  * Returns `undefined` when the details do not carry both numbers, so the
  * caller can fall back to a generic sentence rather than print "undefined on

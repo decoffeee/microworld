@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   FormWrapper,
   useFormControls,
@@ -21,20 +23,28 @@ import {
 import { InfoIcon } from "@peppermint/ui/icons";
 import { z } from "zod";
 
+import { MediaSlot, SlugField } from "@/components";
+import { SLUG_HINT, SLUG_PATTERN } from "@/lib/slug";
+
 import {
   LEAF_EXPLAINER,
   STRUCTURAL_EXPLAINER,
   TREE_RULES,
   TYPE_LOCKED_NOTE,
 } from "../../taxonomy.constants";
-import type { CategoryFormValues } from "../../taxonomy.types";
+import { useSetCategoryImage } from "../../taxonomy.hooks";
+import type { Category, CategoryFormValues } from "../../taxonomy.types";
 import {
   depthUnder,
   flattenTree,
   MAX_CATEGORY_DEPTH,
 } from "../../taxonomy.utils";
-import { SlugField } from "../slug-field";
-import type { CategoryFormProps } from "./category-form.types";
+import { SeoFields } from "../seo-fields";
+import type {
+  CategoryFieldsProps,
+  CategoryFormProps,
+  CategoryImageProps,
+} from "./category-form.types";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Give the category a name."),
@@ -42,14 +52,13 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "Give the category a slug.")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Lowercase letters, numbers and hyphens only.",
-    ),
+    .regex(SLUG_PATTERN, SLUG_HINT),
   department: z.string().min(1, "Choose a department."),
   parent: z.string(),
   product_type: z.string(),
   description: z.string(),
+  meta_title: z.string().max(70, "Keep it to 70 characters."),
+  meta_description: z.string().max(160, "Keep it to 160 characters."),
   display_order: z.number().int().min(0),
   is_active: z.boolean(),
 });
@@ -115,6 +124,8 @@ export function CategoryForm({
         parent: category?.parent ?? defaultParent?.id ?? "",
         product_type: category?.product_type ?? "",
         description: category?.description ?? "",
+        meta_title: category?.meta_title ?? "",
+        meta_description: category?.meta_description ?? "",
         display_order: category?.display_order ?? 0,
         is_active: category?.is_active ?? true,
       }}
@@ -125,6 +136,7 @@ export function CategoryForm({
       }}
     >
       <CategoryFields
+        category={category}
         editingId={category?.id}
         isLoading={isLoading}
         departments={departments}
@@ -137,20 +149,14 @@ export function CategoryForm({
 }
 
 function CategoryFields({
+  category,
   departments,
   editingId,
   isLoading,
   productTypes,
   tree,
   typeLocked,
-}: {
-  departments: CategoryFormProps["departments"];
-  editingId?: string;
-  isLoading: boolean;
-  productTypes: CategoryFormProps["productTypes"];
-  tree: CategoryFormProps["tree"];
-  typeLocked: boolean;
-}) {
+}: CategoryFieldsProps) {
   const { form } = useFormInstance<CategoryFormValues>();
   const { handleSubmit } = useFormControls();
 
@@ -276,11 +282,28 @@ function CategoryFields({
 
         <Textarea
           autosize
+          description="Shown at the top of the category's page on the storefront."
           disabled={isLoading}
           label="Description"
           minRows={2}
           {...form.getInputProps("description")}
         />
+
+        {category ? (
+          <CategoryImage category={category} disabled={isLoading} />
+        ) : (
+          <Text c="dimmed" size="xs">
+            Save the category first, then add its header image.
+          </Text>
+        )}
+
+        <SeoFields disabled={isLoading} />
+
+        {category ? (
+          <Text c="dimmed" size="xs">
+            {productCountLine(category)}
+          </Text>
+        ) : null}
 
         <NumberInput
           description="Lower numbers come first among its siblings."
@@ -309,4 +332,45 @@ function CategoryFields({
       </Stack>
     </Box>
   );
+}
+
+/**
+ * The listing-header image — its own PATCH, saved when chosen, so it lives
+ * only on an edit (a create has no record to attach it to).
+ *
+ * The URL is held locally after a save: the modal was opened with the row as
+ * it was, and the list refetch does not reach back into an open modal's props.
+ */
+function CategoryImage({ category, disabled }: CategoryImageProps) {
+  const setImage = useSetCategoryImage();
+  const [url, setUrl] = useState(category.image_url);
+
+  const save = (file: File | null) =>
+    setImage.mutate(
+      { id: category.id, file },
+      { onSuccess: (saved) => setUrl(saved.image_url) },
+    );
+
+  return (
+    <MediaSlot
+      description="The wide banner over the category's listing — about 4:1, at least 2400 × 600. JPEG, PNG or WEBP, up to 5 MB. Shown cropped to fit."
+      disabled={disabled}
+      fit="cover"
+      label="Header image"
+      onRemove={() => save(null)}
+      onUpload={(file) => save(file)}
+      pending={setImage.isPending}
+      previewHeight={80}
+      previewWidth={320}
+      url={url}
+    />
+  );
+}
+
+function productCountLine(category: Category): string {
+  const here = category.product_count;
+  const all = category.product_count_total;
+  const noun = (count: number) => (count === 1 ? "product" : "products");
+  if (all === here) return `${here} ${noun(here)} filed here.`;
+  return `${here} ${noun(here)} filed here, ${all} including the categories inside it.`;
 }

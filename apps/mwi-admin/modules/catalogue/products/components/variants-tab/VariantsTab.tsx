@@ -14,6 +14,7 @@ import {
   Stack,
   Table,
   Text,
+  modals,
 } from "@peppermint/ui";
 import { PlusIcon } from "@peppermint/ui/icons";
 
@@ -23,7 +24,12 @@ import { formatMoney } from "@/lib/money";
 import { openBlockedDialog } from "../blocked-dialog";
 import { VariantForm } from "../variant-form";
 import { useDeleteVariant, useSetVariantActive } from "../../products.hooks";
-import { productsErrorCode } from "../../products.constants";
+import {
+  VARIANT_DELETE_PUBLISHED_NOTE,
+  VARIANT_LAST_ACTIVE_NOTE,
+  productsErrorCode,
+  variantDeleteConsequence,
+} from "../../products.constants";
 import type { VariantAdmin } from "../../products.types";
 import type { VariantsTabProps } from "./VariantsTab.types";
 
@@ -40,11 +46,32 @@ export function VariantsTab({ product }: VariantsTabProps) {
 
   const closeModal = () => setEditing(null);
 
-  const handleDelete = async (variant: VariantAdmin) => {
+  /**
+   * A published product cannot lose its last active variant, by deactivation
+   * or delete (`INVENTORY_PRODUCT_PUBLISH_BLOCKED`, 1.13.0) — the only way out
+   * is to take the product off the storefront first.
+   */
+  const openArchiveFirst = (message: string) =>
+    openBlockedDialog({ title: "Archive the product first", message });
+
+  const deactivate = async (variant: VariantAdmin) => {
     try {
+      await setActive.mutateAsync({ id: variant.id, is_active: false });
+    } catch (error) {
+      if (productsErrorCode(error) === "INVENTORY_PRODUCT_PUBLISH_BLOCKED") {
+        openArchiveFirst(VARIANT_LAST_ACTIVE_NOTE);
+      }
+    }
+  };
+
+  const remove = async (variant: VariantAdmin) => {
+    try {
+      // The images bound to the variant go with it, so the product detail —
+      // which carries `images` — is refetched by the mutation's invalidation.
       await deleteVariant.mutateAsync(variant.id);
     } catch (error) {
-      if (productsErrorCode(error) === "INVENTORY_VARIANT_DELETE_BLOCKED") {
+      const code = productsErrorCode(error);
+      if (code === "INVENTORY_VARIANT_DELETE_BLOCKED") {
         openBlockedDialog({
           title: "This variant is still in use",
           message: (
@@ -55,11 +82,26 @@ export function VariantsTab({ product }: VariantsTabProps) {
           ),
           note: "Deactivating removes it from the storefront and keeps the history.",
           actionLabel: "Deactivate instead",
-          onAction: () =>
-            setActive.mutate({ id: variant.id, is_active: false }),
+          onAction: () => deactivate(variant),
         });
+      } else if (code === "INVENTORY_PRODUCT_PUBLISH_BLOCKED") {
+        openArchiveFirst(VARIANT_DELETE_PUBLISHED_NOTE);
       }
     }
+  };
+
+  const handleDelete = (variant: VariantAdmin) => {
+    const imageCount = product.images.filter(
+      (image) => image.variant === variant.id,
+    ).length;
+    modals.openConfirmModal({
+      title: `Delete ${variant.sku}?`,
+      children: <Text size="sm">{variantDeleteConsequence(imageCount)}</Text>,
+      labels: { confirm: "Delete", cancel: "Cancel" },
+      confirmProps: { color: "red" },
+      styles: { inner: { padding: 16 } },
+      onConfirm: () => remove(variant),
+    });
   };
 
   const actionsFor = (variant: VariantAdmin): RowAction<VariantAdmin>[] => [
