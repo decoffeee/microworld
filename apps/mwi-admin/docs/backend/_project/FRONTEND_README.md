@@ -10,13 +10,13 @@ implementation) against this backend, with **no access to the backend source cod
 
 ## Change History
 
-| Version | Date       | Author              | Summary                         |
-| ------- | ---------- | ------------------- | ------------------------------- |
-| 1.0.0   | 2026-07-22 | AI (Claude Fable 5) | Initial frontend consumer guide |
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 1.0.0 | 2026-07-22 | AI (Claude Fable 5) | Initial frontend consumer guide |
 
 ---
 
-This file is **static**. It teaches a _method_ — it deliberately contains no endpoint names, no field
+This file is **static**. It teaches a *method* — it deliberately contains no endpoint names, no field
 lists, and no per-app content. Everything specific lives in the living, CI-checked docs mapped below, so
 this guide never drifts as the API grows. Read it once; then work from the app docs.
 
@@ -43,23 +43,23 @@ what to do with unknowns.
 Read in this order. Do not skip ahead — later docs assume the conventions in earlier ones.
 
 1. **This file** — the method.
-2. **`backend/core/docs/INTEGRATION.md`** — global conventions that apply to _every_ endpoint:
+2. **`backend/core/docs/INTEGRATION.md`** — global conventions that apply to *every* endpoint:
    the success/error response envelope, error codes, pagination shape, authentication, rate limits,
    the app inventory, and the cross-app dependency graph. This is the single source for "how every
    response is shaped." Read it before any app.
 3. **Per app you consume, the matched triple** — all three, in this order:
    1. **`concepts/<app_name>.txt`** — the product intent: why the app exists, its actors, its core
-      entities, its intended user flows, and its UI screen notes. This is the _what and why_.
+      entities, its intended user flows, and its UI screen notes. This is the *what and why*.
    2. **`concepts/<app_name>_flows.md`** — the **flow binding layer**: each user flow written as an
       ordered sequence of `screen → action → endpoint → preconditions → side effects`, with failure
       branches and an endpoint-coverage table. This is the bridge that connects screens to the API,
-      authored by the backend team that built the endpoints. This is the _how the screens use the API_.
+      authored by the backend team that built the endpoints. This is the *how the screens use the API*.
    3. **`backend/<app_name>/docs/INTEGRATION.md`** — the endpoint contract: models (§4), enum value
       sets (§5), the endpoint list with preconditions and side effects (§7), API-level flows (§8), and
-      known gaps (§9). This is the _how to call it_.
+      known gaps (§9). This is the *how to call it*.
 4. **`backend/core/policy_engine/docs/registry_export.json`** (and `openapi.json`) — the machine-readable,
    CI-enforced-complete inventory of every endpoint. Use it in Section 4 to confirm you have not missed
-   an endpoint. Note its documented limitation: response _body_ schemas there are generic — field-level
+   an endpoint. Note its documented limitation: response *body* schemas there are generic — field-level
    shapes come from each app's `INTEGRATION.md` §4, never from the OpenAPI bodies.
 
 **A business app is frontend-ready only when all three of its matched-triple files exist.** If the
@@ -88,11 +88,11 @@ are defined inline. Do not apply this exception to a business domain listed in
 
 The three files answer three different questions, and you need all three:
 
-| File                                | Answers                                          | You use it to                                                  |
-| ----------------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
-| `concepts/<app>.txt`                | What & why — actors, entities, screens           | Enumerate the screens and understand each actor's goals        |
-| `concepts/<app>_flows.md`           | Which screen calls which endpoint, in what order | Build each flow's screen sequence — the spine of the wireframe |
-| `backend/<app>/docs/INTEGRATION.md` | How to call each endpoint, exact shapes          | Fill in payloads, states, enum values, error handling          |
+| File | Answers | You use it to |
+|------|---------|---------------|
+| `concepts/<app>.txt` | What & why — actors, entities, screens | Enumerate the screens and understand each actor's goals |
+| `concepts/<app>_flows.md` | Which screen calls which endpoint, in what order | Build each flow's screen sequence — the spine of the wireframe |
+| `backend/<app>/docs/INTEGRATION.md` | How to call each endpoint, exact shapes | Fill in payloads, states, enum values, error handling |
 
 Work each flow in `concepts/<app>_flows.md` top to bottom:
 
@@ -101,7 +101,7 @@ Work each flow in `concepts/<app>_flows.md` top to bottom:
   after). Wireframe the screen sequence in that order.
 - **`Requires state`** → model it as UI: empty states when a resource doesn't exist yet, disabled
   actions until a precondition holds, guided setup steps. **`Side effects`** → what your UI must refresh
-  or re-fetch after the action succeeds (including changes in _other_ apps).
+  or re-fetch after the action succeeds (including changes in *other* apps).
 - Each step's **failure branches** (with their error codes) → the wireframe's error paths: inline field
   errors, blocking dialogs, empty states, redirects. Every error path in the flow file must appear
   somewhere in your wireframes.

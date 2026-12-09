@@ -1,0 +1,184 @@
+CONCEPT — Content
+=================
+
+Status note: first drafted 2026-08-18 from the owner's V2 parity decision.
+REWRITTEN 2026-12-08 from the storefront's requests CON-1, CON-2 and CON-3
+(ROADMAP.md §20), with the owner's decision that collections are hand-picked.
+The owner reviewed and approved building pages and collections on 2026-12-08
+(§36). The earlier draft's blog, FAQ, newsletter list and contact inbox are
+not in this cut; see "Constraints / Out of scope".
+
+REVISION 2026-12-08 (pages built, ROADMAP.md §20 Phase 3): besides HTML
+tags, a page body may not use a link or image target whose scheme is not
+http, https, mailto or tel (javascript: in a Markdown link is the same hole
+as raw HTML). "The time it was last changed" is a page's last-updated date,
+moved only by a title or body edit, so publishing or an SEO tweak does not
+restate a policy's date. The public page list is ordered by title.
+
+REVISION 2026-12-08 (collections built, ROADMAP.md §20 Phase 4): a
+collection's product grid is the catalogue's own listing scoped to the
+collection (inventory's ?collection=<slug>), so filters, sorts and facets
+need no copy here; content supplies the products through a provider
+inventory calls, keeping "inventory does not know collections exist". Its
+default order is the admin's ("curated"). A collection holds at most 200
+products, and a draft product may be staged in one, hidden until published.
+Each upload request carries one image, so the header and card images are
+sent separately. The home cards list only live collections that have at
+least one product the storefront shows.
+
+
+REVISION 2026-12-09 (FAQ and blog, ROADMAP.md §21 Phase 5): the owner
+decided on 2026-12-08 to build a blog and an FAQ here (the storefront sells
+through WhatsApp, so answers and buying guides carry the selling). Shapes,
+decided by the delegated concept author with the pages rules reused:
+- FAQ item: a question, a Markdown answer (the same no-HTML and safe-link
+  rules as a page body), an optional topic label ("Orders", "Warranty"), a
+  position and a published flag. The storefront reads every published item
+  in one call, ordered by position, and groups them by topic in the order the
+  topics first appear. At most 200 items, so that one call stays small.
+- Blog post: an ASCII slug, a title, a short excerpt, a Markdown body (the
+  page rules again), an optional cover image (the collections' image rules:
+  one upload per request, stored re-encoded without metadata, streamed, never
+  URL-served), an optional author byline as plain text, SEO title and
+  description, and a published flag. "Published at" is set the first time a
+  post is published and never moves after, so unpublishing to fix a typo does
+  not re-date the post. The public list is paginated, newest first, without
+  bodies; a post reads at its slug. No categories, tags, comments or
+  scheduled publishing in this cut.
+
+
+REVISION 2026-12-09 (home hero, ROADMAP.md §21 Phase 6): the owner chose
+part of CON-3 on 2026-12-08: several rotating home hero slides. Each slide
+is a product, a YouTube video URL and a quote (all three required), an
+optional display-only alternate price, and an optional Nepal-time window
+(shown from / until, like a collection's). The alternate price is only
+shown: nothing charges it, it is not a deal, and checkout never reads it; it
+may read as a discount beside the product's real price. The video URL must
+be a YouTube watch, short, live, embed or youtu.be link; the storefront gets
+the 11-character video id beside it and embeds it itself. The public read is
+one unpaginated call: the live slides, in position order, each with the
+product's storefront card; a slide whose product the storefront does not
+show is left out without being deleted. At most 20 slides. The "difference"
+tiles and megamenu columns stay unrequested.
+
+
+Purpose
+-------
+A storefront needs pages that are not product listings. Two kinds are asked
+for now:
+
+- Policy pages: returns, shipping, warranty and terms. A shopper about to
+  spend 150,000 rupees looks for the return and warranty terms first, and a
+  store that cannot show them loses the sale. The storefront's "Returns" and
+  "Shopping Help" links and its footer legal text have nowhere to point.
+- Curated collections: the storefront's /featured/<slug> pages and the home
+  "featured" cards ("Gaming Rigs", "Work From Home"). Today each one is a
+  constant in the frontend's code, so the store cannot add or change one
+  without a deploy.
+
+This app owns editorial data. It is not a page builder: the storefront renders
+it, the same way it renders products.
+
+
+Actors / Users
+--------------
+- Anonymous visitor: sees the home hero slides, reads policy pages, the FAQ
+  and the blog, and browses collections, without an account.
+- Admin (any staff account): writes, publishes and unpublishes pages, FAQ
+  items, blog posts, hero slides and collections, and chooses and orders a
+  collection's products.
+
+
+Core entities
+-------------
+- Page: a standing page with an ASCII slug (§39.7, e.g. return-policy), a
+  title, a body, an SEO title and description, a published flag, and the time
+  it was last changed. The body is Markdown text. The storefront renders it
+  with raw HTML switched off, and the server refuses HTML tags in it: the
+  legacy system's raw-HTML description was its stored-XSS hole
+  (LEGACY_ANALYSIS.md §2), and this app must not bring it back. The page
+  list is fetchable in one call, because the footer on every page needs it.
+- Collection: a named editorial page with an ASCII slug, a short label for
+  menus, a card title (the home card), a page title, a tagline, a
+  description, a header image and a card image, a text colour and an action
+  colour (hex), a published flag, an optional schedule (shown from / until),
+  and a display order among collections. These are exactly the fields the
+  storefront keeps in its code today.
+- CollectionItem: a product in a collection, at a position (owner decision
+  2026-12-08: hand-picked and ordered, not a saved filter). A product may be
+  in several collections. Products the storefront does not show (draft,
+  archived, no active variant) are left out of the public page without being
+  removed from the collection, so they return when re-published.
+
+
+Key user flows
+--------------
+1. Publish a policy page (admin): create return-policy with title and body ->
+   preview it unpublished -> publish -> it is live at its slug and in the
+   page list the footer reads.
+   - Failure branches: a slug already taken; HTML tags in the body; an
+     unpublished page reads as not found publicly.
+2. Read a policy before buying (visitor): product page -> footer "Returns" ->
+   the return policy, with its last-updated date -> back to the product.
+3. Build a collection (admin): create "Gaming Rigs" with its texts, colours
+   and images -> add products and drag them into order -> publish, optionally
+   with a start and end -> it appears in the collection list and its page.
+   - Failure branches: a slug taken; a colour not #RRGGBB; an image of the
+     wrong type or too large; adding a product twice.
+4. Browse a collection (visitor): home featured card -> /featured/gaming-rigs
+   -> the header, tagline and description, then the products as cards, in the
+   admin's order by default, filterable and sortable with the catalogue's own
+   listing filters (brand, price, attributes, availability, …).
+
+
+UI screens & wireframe notes
+----------------------------
+- Store / Policy page: title, body (Markdown), "Last updated" with the BS
+  date. One template serves all policy pages.
+- Store / Footer: links to the published pages, from the one list call.
+- Store / Home featured cards: one card per live collection, in display
+  order: card title, card image, colours.
+- Store / Collection page: header image, title, tagline, description in the
+  collection's colours, then the product grid with the catalogue's filter
+  sidebar and sort menu ("Featured order" first).
+- Admin / Pages: list with published state and last change; an editor with a
+  Markdown preview and a publish toggle.
+- Admin / Collections: list with state and order; a form for texts, colours,
+  images and schedule; a products tab with a product picker and drag to
+  reorder.
+
+
+Constraints / Out of scope
+--------------------------
+- Not a page builder. Bodies are Markdown without HTML. No layouts, widgets
+  or arbitrary blocks.
+- English-only (§39.1). Slugs ASCII (§39.7). Text Unicode-normalized on
+  write (§39.2). Schedules entered in Nepal time, stored in UTC (§39.5).
+- Public reads are unauthenticated, throttled and briefly cacheable, like the
+  other storefront reads.
+- Images are uploaded files on the local filesystem, served through the API
+  like category images (§37), with the same type and size checks.
+- Content references products; products never reference content. Inventory
+  does not know collections exist.
+- CON-3's home hero is built (revision 2026-12-09, hero slides). Its
+  "difference" tiles and megamenu columns are deferred: the storefront has
+  not said what fields each surface needs, and guessing them would make a
+  model nobody fills. It returns when they send
+  the field lists. Collections already cover the curated megamenu entries
+  that are product groups.
+- Declined or not in this cut: the contact form and inbox (declined by the
+  owner, ROADMAP.md §17.1), blog categories, tags and comments (the blog and
+  the FAQ themselves are built: revision 2026-12-09), a newsletter
+  list (newsletter consent already lives in customers and sending in
+  notifications), sitemap.xml and RSS, page edit history, and scheduled
+  publishing of pages.
+
+
+Open questions
+--------------
+- Does sitemap.xml live here or in core? It spans inventory's products and
+  categories as well as this app's pages, so it is arguably core
+  infrastructure that composes per-app contributions.
+- Do policy pages need an audit trail of edits? They are commitments to
+  customers; the audit app's event log records who changed them and when,
+  but not the old text.
