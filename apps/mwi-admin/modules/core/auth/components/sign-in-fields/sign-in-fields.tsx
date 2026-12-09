@@ -1,9 +1,10 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import { useFormControls, useFormInstance } from "@peppermint/admin";
 import {
+  Anchor,
   Button,
   Checkbox,
   Divider,
@@ -15,10 +16,10 @@ import {
 } from "@peppermint/ui";
 import { LockKeyIcon, UserIcon } from "@peppermint/ui/icons";
 
-import { NO_SELF_SERVICE_RESET } from "../../auth.constants";
-import { mfaCodeSchema } from "../../auth.schema";
+import { backupCodeSchema, mfaCodeSchema } from "../../auth.schema";
 import type { SignInValues } from "../../auth.types";
 import { CodeField } from "../code-field";
+import { ForgotPasswordModal } from "../forgot-password-modal";
 import { RefusalAlert } from "../refusal-alert";
 import { useRememberedUsername } from "./sign-in-fields.hooks";
 import type { SignInFieldsProps } from "./sign-in-fields.types";
@@ -100,6 +101,15 @@ export function SignInFields({
 }: SignInFieldsProps) {
   const { form } = useFormInstance<SignInValues>();
   const { handleSubmit, isLoading } = useFormControls();
+  const [useBackup, setUseBackup] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+
+  /** Switch between the authenticator and a backup code; only one is sent. */
+  const toggleBackup = () => {
+    form.setFieldValue(useBackup ? "backupCode" : "otpCode", "");
+    form.clearFieldError(useBackup ? "backupCode" : "otpCode");
+    setUseBackup((current) => !current);
+  };
 
   useRememberedUsername(() => onRememberChange(true));
 
@@ -126,7 +136,18 @@ export function SignInFields({
    * `handleSubmit` in the same tick would submit the stale one anyway.
    */
   const submit = () => {
-    if (mfaRequired) {
+    if (mfaRequired && useBackup) {
+      const parsed = backupCodeSchema.safeParse({
+        code: form.values.backupCode,
+      });
+      if (!parsed.success) {
+        form.setFieldError(
+          "backupCode",
+          parsed.error.issues[0]?.message ?? "Enter one of your backup codes.",
+        );
+        return;
+      }
+    } else if (mfaRequired) {
       const parsed = mfaCodeSchema.safeParse({ code: form.values.otpCode });
       if (!parsed.success) {
         form.setFieldError(
@@ -188,7 +209,31 @@ export function SignInFields({
             mt={4}
             mb={-4}
           />
-          <CodeField autoFocus disabled={isLoading} name="otpCode" />
+          {useBackup ? (
+            <TextInput
+              autoComplete="one-time-code"
+              autoFocus
+              disabled={isLoading}
+              label="Backup code"
+              onKeyDown={submitOnEnter}
+              placeholder="abcde-23456"
+              size={FIELD_SIZE}
+              spellCheck={false}
+              {...form.getInputProps("backupCode")}
+            />
+          ) : (
+            <CodeField autoFocus disabled={isLoading} name="otpCode" />
+          )}
+          <Anchor
+            component="button"
+            onClick={toggleBackup}
+            size="xs"
+            type="button"
+          >
+            {useBackup
+              ? "Use your authenticator instead"
+              : "Use a backup code instead"}
+          </Anchor>
         </>
       ) : null}
 
@@ -226,12 +271,24 @@ export function SignInFields({
       {/* The answer to the button, directly under the button. */}
       <RefusalAlert message={refusal} />
 
-      {/* Last, and quiet. It is the way out for the one person the uniform
-          refusal cannot help — and it is a statement, not a link, because there
-          is no self-service reset to link to. */}
+      {/* Last, and quiet: the way out for the one person the uniform refusal
+          cannot help. */}
       <Text c="dimmed" size="xs" ta="center">
-        {NO_SELF_SERVICE_RESET}
+        <Anchor
+          component="button"
+          inherit
+          onClick={() => setForgotOpen(true)}
+          type="button"
+        >
+          Forgot password?
+        </Anchor>
       </Text>
+
+      <ForgotPasswordModal
+        initialIdentifier={String(form.values.username ?? "")}
+        onClose={() => setForgotOpen(false)}
+        opened={forgotOpen}
+      />
     </Stack>
   );
 }

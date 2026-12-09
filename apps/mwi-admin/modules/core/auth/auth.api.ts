@@ -1,8 +1,12 @@
 import { api } from "@/lib/api";
 
 import type {
+  BackupCodes,
+  BackupCodesRegenerateValues,
+  BackupCodesStatus,
   MfaDisableValues,
   MfaEnrollment,
+  ProfileValues,
   PasswordChangeValues,
   RevokeRequest,
   RevokeResult,
@@ -88,8 +92,13 @@ export async function signIn(
     device_id: device.id,
     device_name: device.name,
     // Omitted entirely when empty: an empty string is not "no code", and the
-    // server would try to verify it.
-    ...(values.otpCode ? { otp_code: values.otpCode } : {}),
+    // server would try to verify it. A backup code goes instead of the
+    // authenticator code, never beside it.
+    ...(values.backupCode
+      ? { backup_code: values.backupCode }
+      : values.otpCode
+        ? { otp_code: values.otpCode }
+        : {}),
   });
 
   return {
@@ -177,30 +186,28 @@ export async function changePassword(
  * **Returns the secret once and never again.** Re-enrolling generates a new one
  * and invalidates any pending enrollment — so the screen must render both the QR
  * *and* the plain secret while it has them. Returns 200, not 201.
+ *
+ * **Needs the password** (1.7.0) — so it can no longer fire on mount; a wrong
+ * one is `AUTH_PASSWORD_INCORRECT` and creates no pending device.
  */
-export async function enrollMfa(): Promise<MfaEnrollment> {
-  const { data } = await api.post<MfaEnrollment>("/auth/mfa/enroll/");
+export async function enrollMfa(
+  currentPassword: string,
+): Promise<MfaEnrollment> {
+  const { data } = await api.post<MfaEnrollment>("/auth/mfa/enroll/", {
+    current_password: currentPassword,
+  });
   return data;
 }
 
 /**
- * `POST /auth/mfa/verify/` — the field is **`code`**, not `otp_code`.
- *
- * **Does not revoke the current session** (§7), unlike `disable` and
- * `password/change`. So enrollment lands the person *in* the app rather than
- * back at the door — which is what makes the forced-enrollment gate bearable.
+ * Confirms the pending authenticator. Returns the **ten backup codes, once**,
+ * and signs out every other session (1.7.0).
  */
-export async function verifyMfa(code: string): Promise<void> {
-  await api.post("/auth/mfa/verify/", { code });
+export async function verifyMfa(code: string): Promise<BackupCodes> {
+  const { data } = await api.post<BackupCodes>("/auth/mfa/verify/", { code });
+  return data;
 }
 
-/**
- * `POST /auth/mfa/disable/`
- *
- * **Revokes every session** and is **refused for a superadmin**
- * (`AUTH_MFA_MANDATORY`, 403) — for that tier the control is not rendered at
- * all, so this should be unreachable there.
- */
 export async function disableMfa(values: MfaDisableValues): Promise<void> {
   await api.post("/auth/mfa/disable/", {
     current_password: values.current_password,
@@ -230,4 +237,52 @@ export async function revokeSessions(
 ): Promise<RevokeResult> {
   const { data } = await api.post<RevokeResult>("/auth/sessions/revoke/", body);
   return data;
+}
+
+// ─── Backup codes (1.6.0) ────────────────────────────────────────────────────
+
+export async function fetchBackupCodesStatus(): Promise<BackupCodesStatus> {
+  const { data } = await api.get<BackupCodesStatus>("/auth/mfa/backup-codes/");
+  return data;
+}
+
+/** A new set of ten. Needs a live authenticator code — a backup code is refused. */
+export async function regenerateBackupCodes(
+  values: BackupCodesRegenerateValues,
+): Promise<BackupCodes> {
+  const { data } = await api.post<BackupCodes>("/auth/mfa/backup-codes/", {
+    current_password: values.current_password,
+    code: values.code,
+  });
+  return data;
+}
+
+// ─── Own profile (1.5.0) ─────────────────────────────────────────────────────
+
+/** `PATCH me` — name and phone only; no password is needed without `email`. */
+export async function updateMe(values: ProfileValues): Promise<User> {
+  const { data } = await api.patch<User>("/auth/me/", {
+    display_name: values.display_name,
+    full_name: values.full_name,
+    phone: values.phone,
+  });
+  return data;
+}
+
+// ─── Forgot password (1.6.0, public) ─────────────────────────────────────────
+
+/** Always 202 with the same answer — it never says whether the account exists. */
+export async function requestPasswordReset(identifier: string): Promise<void> {
+  await api.post("/auth/password/reset/", { identifier });
+}
+
+/** Sets the password and signs out every device. The token is single-use. */
+export async function confirmPasswordReset(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  await api.post("/auth/password/reset/confirm/", {
+    token,
+    new_password: newPassword,
+  });
 }

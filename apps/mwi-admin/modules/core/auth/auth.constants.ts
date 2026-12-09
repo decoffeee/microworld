@@ -36,6 +36,13 @@ export type AuthErrorCode =
   | "AUTH_INVALID_AUTHORITY"
   | "AUTH_USERNAME_TAKEN"
   | "AUTH_SESSION_NOT_FOUND"
+  | "AUTH_MFA_LOCKED"
+  | "AUTH_EMAIL_TAKEN"
+  | "AUTH_TOKEN_INVALID"
+  | "AUTH_EMAIL_NOTHING_TO_VERIFY"
+  | "AUTH_PASSWORD_CHANGE_REQUIRED"
+  | "AUTH_MFA_ENROLLMENT_REQUIRED"
+  | "PERMISSION_DENIED"
   | "AUTHENTICATION_REQUIRED"
   | "AUTHENTICATION_FAILED"
   | "RATE_LIMIT_EXCEEDED"
@@ -119,8 +126,19 @@ export const SIGN_IN_REFUSAL =
  * (`POST /auth/users/<id>/reset-password/`); a locked-out owner needs somebody
  * with server access.
  */
-export const NO_SELF_SERVICE_RESET =
-  "Lost your password? The store owner can reset it for you.";
+/**
+ * The answer to "Forgot password?", whatever happened. It must never suggest
+ * whether the account exists, or whether it can reset by email.
+ */
+export const RESET_REQUEST_SENT =
+  "If that account can reset by email, a link is on its way. Otherwise ask the store owner.";
+
+export const MFA_LOCKED_REFUSAL = "Too many wrong codes. Wait 15 minutes.";
+
+export const RATE_LIMIT_REFUSAL = "Too many attempts. Wait a minute.";
+
+export const RESET_TOKEN_INVALID =
+  "This link has expired or was already used. Ask for a new one from the sign-in page.";
 
 /**
  * The 409 that is not a credential problem at all.
@@ -132,7 +150,7 @@ export const NO_SELF_SERVICE_RESET =
  * that already has a slot.
  */
 export const DEVICE_LIMIT_REFUSAL =
-  "Three devices are already signed in to this account. Sign out on one of them, or sign in again from a device you have used before.";
+  "Three devices are already signed in to this account. Sign out on one of them, or sign in again from a device you have used before. A backup code is not used up by this.";
 
 /** `AUTH_MFA_INVALID`. The code is replay-protected, which is the part nobody guesses. */
 export const MFA_CODE_REFUSAL =
@@ -159,6 +177,7 @@ export const SIGN_IN_PATH = "/sign-in";
 export const FORCE_PASSWORD_CHANGE_PATH = "/force-password-change";
 export const MFA_ENROLL_PATH = "/mfa-enroll";
 export const SECURITY_PATH = "/security";
+export const RESET_PASSWORD_PATH = "/reset-password";
 
 // ─── The door's brand strings ────────────────────────────────────────────────
 
@@ -204,7 +223,7 @@ export const SIGN_IN_HEADING = "Sign in to";
 export const PANEL_HEADING = "The store, from behind the counter.";
 
 export const PANEL_BODY =
-  "Catalogue, stock, orders, customers and the company profile — one console, one login each, and every change on the record.";
+  "Catalogue, storefront, deals and the company profile — one console, one login each, and every change on the record.";
 
 /**
  * Where the terms and the privacy notice live.
@@ -263,13 +282,21 @@ export const MFA_ENROLL_LEAD =
  * enrollment screen — the one moment the person is looking at the secret — is
  * the only place it can be said in time.
  */
-export const MFA_NO_BACKUP_CODES =
-  "There are no backup codes. If you lose your authenticator, an administrator has to reset two-factor sign-in for you.";
+export const MFA_BACKUP_CODES_AHEAD =
+  "Once this is on you get ten backup codes, shown once. Each one signs you in if your authenticator is lost; after that, an administrator has to reset two-factor sign-in for you.";
 
-export const MFA_NO_BACKUP_CODES_SUPERADMIN =
-  "There are no backup codes, and no one can reset the owner's account through the app — recovery needs someone with server access. Keep the secret below somewhere safe.";
+export const MFA_BACKUP_CODES_AHEAD_SUPERADMIN =
+  "Once this is on you get ten backup codes, shown once. Keep them safe: without the authenticator or a code, the owner's account can only be recovered by someone with server access.";
 
-/** Shown beside the secret, because it is shown exactly once. */
+export const MFA_OTHERS_SIGNED_OUT =
+  "Turning this on signs out every other device on this account. This one stays signed in.";
+
+export const BACKUP_CODES_LEAD =
+  "Each code works once, in place of your authenticator. They will not be shown again.";
+
+export const MFA_PASSWORD_LEAD =
+  "Confirm your password to start setting up two-factor sign-in.";
+
 export const MFA_SECRET_ONE_SHOT =
   "This is the only time this secret is shown. Scan it or save it now.";
 
@@ -288,20 +315,11 @@ export const MFA_SECRET_ONE_SHOT =
  * implies a save that does not exist, and the honest rendering of "you cannot
  * change this" is text, not a form nobody can submit.
  */
-export const PROFILE_READ_ONLY_NOTE =
-  "Only the store owner can change these details. Ask them if something here is wrong.";
+export const PROFILE_EMAIL_NOTE =
+  "Your email is changed by the store owner, from Accounts.";
 
-/** The device ceiling, stated where the devices are. */
 export const DEVICE_LIMIT_NOTE =
-  "Three devices can be signed in at a time. A fourth sign-in signs out whichever device was used longest ago.";
+  "Three devices can be signed in at a time. A fourth sign-in is refused until one of these signs out or sits idle for 12 hours — nothing is signed out for you.";
 
-/**
- * Why the list has no status column.
- *
- * §3: both session lists return **active sessions only**. So `is_active` is
- * always true and `revoked_reason` always empty in every response — a status
- * column would hold one value and imply a history the endpoint does not return.
- * The section is titled "Your devices", not "Sessions", for the same reason.
- */
 export const DEVICES_ACTIVE_ONLY_NOTE =
   "These are the devices signed in right now. Signing one out removes it from this list.";

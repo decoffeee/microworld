@@ -15,8 +15,8 @@ import { CheckIcon, CopySimpleIcon, WarningIcon } from "@peppermint/ui/icons";
 import { QrCode } from "@/components";
 
 import {
-  MFA_NO_BACKUP_CODES,
-  MFA_NO_BACKUP_CODES_SUPERADMIN,
+  MFA_BACKUP_CODES_AHEAD,
+  MFA_BACKUP_CODES_AHEAD_SUPERADMIN,
   MFA_SECRET_ONE_SHOT,
 } from "../../auth.constants";
 import type { MfaEnrolPanelProps } from "./mfa-enrol-panel.types";
@@ -75,7 +75,9 @@ export function MfaEnrolPanel({
         variant="light"
       >
         <Text inherit>
-          {isSuperadmin ? MFA_NO_BACKUP_CODES_SUPERADMIN : MFA_NO_BACKUP_CODES}
+          {isSuperadmin
+            ? MFA_BACKUP_CODES_AHEAD_SUPERADMIN
+            : MFA_BACKUP_CODES_AHEAD}
         </Text>
       </Alert>
 
