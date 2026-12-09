@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Accordion,
   Group,
@@ -59,7 +59,8 @@ function FaqEmpty() {
 
 /**
  * One topic: its heading, then its questions. An item's `id` is its anchor, so
- * `/faq#<id>` opens and scrolls to that answer.
+ * `/faq#<id>` opens and scrolls to that answer — adding it to what is already
+ * open, without closing anything.
  */
 function FaqTopic({
   group,
@@ -70,13 +71,23 @@ function FaqTopic({
   openId: string;
   index: number;
 }) {
-  const opened = group.items.some((item) => item.id === openId) ? [openId] : [];
+  const hasItem = (id: string) => group.items.some((item) => item.id === id);
+  const [opened, setOpened] = useState<string[]>(() =>
+    hasItem(openId) ? [openId] : [],
+  );
+  const [seenId, setSeenId] = useState(openId);
+  if (seenId !== openId) {
+    setSeenId(openId);
+    if (hasItem(openId) && !opened.includes(openId)) {
+      setOpened([...opened, openId]);
+    }
+  }
 
   return (
     <Stack gap="md">
       {group.topic && <SectionHeading title={group.topic} />}
       <Reveal index={index}>
-        <Accordion multiple defaultValue={opened} key={openId}>
+        <Accordion multiple value={opened} onChange={setOpened}>
           {group.items.map((item) => (
             <Accordion.Item key={item.id} value={item.id} id={item.id}>
               <Accordion.Control>{item.question}</Accordion.Control>

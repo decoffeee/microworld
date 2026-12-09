@@ -12,6 +12,10 @@ import { getFeaturedCollection } from "../types";
  * same slug (the demo collections the home cards fall back to), else `null` —
  * the page's "no longer available" branch.
  *
+ * Only a 404 means a collection is gone (`fetchCollection` reads it as `null`).
+ * Any other failure falls back to a built-in collection of the slug, and
+ * otherwise reaches the error boundary rather than claim it was removed (D9).
+ *
  * `isLive` says which: only a live collection can scope the product grid.
  */
 export function useFeaturedCollection(slug: string): {
@@ -26,8 +30,11 @@ export function useFeaturedCollection(slug: string): {
   }
 
   const live = query.data ? toFeaturedCollection(query.data) : null;
+  const builtIn = getFeaturedCollection(slug);
+  if (query.isError && !builtIn) throw query.error;
+
   return {
-    data: live ?? getFeaturedCollection(slug) ?? null,
+    data: live ?? builtIn ?? null,
     isLoading: false,
     isLive: live !== null,
   };

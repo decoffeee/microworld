@@ -63,7 +63,9 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
     variant. Colour swatches on the product page don't switch variant.
 20. **Cards show the default variant's price**, not "from `price_min`", even on a price-sorted grid.
 21. **Collection page sort**: while the toolbar shows its default ("Newest"), the grid keeps the
-    collection's curated order. Only another choice sends `ordering`.
+    collection's curated order. Only another choice sends `ordering`. The menu has no "Curated"
+    option, so a collection's real newest-first order cannot be picked: choosing "Newest" again
+    is the default. A "Curated" entry in the toolbar would fix it.
 22. **`?department=`** from a nav link has no filter-panel control. It scopes the listing until a
     category is ticked.
 23. **Release years**: the API accepts at most 10; ticking more gives a validation error, which

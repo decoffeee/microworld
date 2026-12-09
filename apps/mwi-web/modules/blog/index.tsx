@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Button,
   Center,
   Group,
   Pagination,
@@ -65,9 +67,20 @@ export function ModuleBlog() {
           />
         ) : !isLoading && posts.length === 0 ? (
           <Center h={400}>
-            <Text size="lg" c="dimmed">
-              No posts yet.
-            </Text>
+            {page > 1 ? (
+              <Stack align="center" gap="md">
+                <Text size="lg" c="dimmed">
+                  This page has no posts.
+                </Text>
+                <Button component={Link} href="/blog" variant="light">
+                  Go to the first page
+                </Button>
+              </Stack>
+            ) : (
+              <Text size="lg" c="dimmed">
+                No posts yet.
+              </Text>
+            )}
           </Center>
         ) : (
           <Stack gap={SPACING.stackGap}>

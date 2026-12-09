@@ -84,15 +84,21 @@ function flattenTree(nodes: CategoryNode[]): CategoryNode[] {
   return nodes.flatMap((node) => [node, ...flattenTree(node.children)]);
 }
 
-/** Every category of every department, in menu order, first name wins. */
+/**
+ * Every category of every department, in menu order. A name already taken by
+ * another category gets its department after it — "Accessories (Phones)" — so
+ * each category keeps a label of its own.
+ */
 function categoryEntries(
   departments: Array<NavDepartment & { tree: CategoryNode[] }> | undefined,
 ): Map<string, string> {
   const entries = new Map<string, string>();
   for (const department of departments ?? []) {
     for (const category of flattenTree(department.tree)) {
-      if (!entries.has(category.name))
-        entries.set(category.name, category.slug);
+      const label = entries.has(category.name)
+        ? `${category.name} (${department.name})`
+        : category.name;
+      if (!entries.has(label)) entries.set(label, category.slug);
     }
   }
   return entries;
@@ -170,6 +176,39 @@ export function toFilterOptions(
   };
 }
 
+/** Appends the ticked entries `listed` lacks, keeping the facet's order. */
+function withTicked<T>(listed: T[], ticked: T[]): T[] {
+  return [...listed, ...ticked.filter((item) => !listed.includes(item))];
+}
+
+/**
+ * Keeps every ticked option in the panel. A facet narrows with the other
+ * filters — RAM, storage and processor vanish under a category without them, a
+ * brand under a category it does not make — and an option no longer listed
+ * could not be unticked while it still filtered the grid.
+ */
+export function withTickedOptions(
+  options: ExploreFilterOptions,
+  filters: ExploreFilters,
+): ExploreFilterOptions {
+  const listedHexes = options.colors.map((color) => color.hex);
+  return {
+    ...options,
+    brands: withTicked(options.brands, filters.brands),
+    categories: withTicked(options.categories, filters.categories),
+    colors: [
+      ...options.colors,
+      ...filters.colors
+        .filter((hex) => !listedHexes.includes(hex))
+        .map((hex) => ({ name: hex, hex })),
+    ],
+    releaseYears: withTicked(options.releaseYears, filters.releaseYears),
+    processors: withTicked(options.processors, filters.processors),
+    ram: withTicked(options.ram, filters.ram),
+    storage: withTicked(options.storage, filters.storage),
+  };
+}
+
 /**
  * Adds `next` to `previous`, so a label resolved once stays resolved while the
  * facets of a later response no longer list it.
@@ -193,6 +232,9 @@ export function mergeLookup(
 /* -------------------------------------------------------------------------- */
 /* Query                                                                      */
 /* -------------------------------------------------------------------------- */
+
+/** The listing rejects more distinct `release_years` than this. */
+export const MAX_RELEASE_YEARS = 10;
 
 /** The toolbar's sort menu → the API's `ordering`. */
 export const SORT_ORDERING: Record<SortOption, Ordering> = {

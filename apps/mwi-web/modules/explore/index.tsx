@@ -17,6 +17,9 @@ import type { SortOption, ExploreFilters } from "./types";
 import { DEFAULT_FILTERS, PAGE_SIZE } from "./types";
 import { useExploreListing } from "./api/products";
 import type { ListingScope } from "./explore.utils";
+import { ExploreToolbar } from "./components/ExploreToolbar";
+import { ExploreFiltersPanel } from "./components/ExploreFiltersPanel";
+import { ExploreProductGrid } from "./components/ExploreProductGrid";
 
 /** Comma-separated slugs from a URL param. */
 function slugList(value: string | null): string[] {
@@ -33,39 +36,54 @@ function labelsFor(ids: string[], lookup: Map<string, string>): string[] {
     .map((id) => byId.get(id))
     .filter((label): label is string => label !== undefined);
 }
-import { ExploreToolbar } from "./components/ExploreToolbar";
-import { ExploreFiltersPanel } from "./components/ExploreFiltersPanel";
-import { ExploreProductGrid } from "./components/ExploreProductGrid";
+
+/**
+ * What a link to `/explore` asks for: a category, department or brands by slug
+ * (the live menus), or a search term and a brand name (the built-in ones).
+ */
+function stateFromParams(params: { get(name: string): string | null }) {
+  const brand = params.get(EXPLORE_BRAND_PARAM);
+  return {
+    search: params.get(EXPLORE_QUERY_PARAM) ?? "",
+    filters: brand ? { ...DEFAULT_FILTERS, brands: [brand] } : DEFAULT_FILTERS,
+    scope: {
+      category: params.get(EXPLORE_CATEGORY_PARAM) ?? undefined,
+      department: params.get(EXPLORE_DEPARTMENT_PARAM) ?? undefined,
+      brands: slugList(params.get(EXPLORE_BRANDS_PARAM)),
+    } satisfies ListingScope,
+  };
+}
 
 export function ModuleExplore() {
   /**
-   * The nav's menus link here with what they stand for: a category, department
-   * or brands by slug (the live menus), or a search term and a brand name (the
-   * built-in ones). Read once as the initial state — after that the controls
-   * own it.
+   * The URL seeds the page; after that the controls own it. A new link while
+   * already here (the menus, search) changes only the query string, so the page
+   * starts over from it rather than keeping the old filters.
    */
   const searchParams = useSearchParams();
-  const initialSearch = searchParams.get(EXPLORE_QUERY_PARAM) ?? "";
-  const initialBrand = searchParams.get(EXPLORE_BRAND_PARAM);
+  const paramsKey = searchParams.toString();
+  const [initial] = useState(() => stateFromParams(searchParams));
 
-  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [searchInput, setSearchInput] = useState(initial.search);
   const [debouncedSearch] = useDebouncedValue(searchInput, 400);
-  const [filters, setFilters] = useState<ExploreFilters>(() =>
-    initialBrand
-      ? { ...DEFAULT_FILTERS, brands: [initialBrand] }
-      : DEFAULT_FILTERS,
-  );
+  const [filters, setFilters] = useState<ExploreFilters>(initial.filters);
   const [sort, setSort] = useState<SortOption>("release_date");
   const [page, setPage] = useState(1);
   /**
    * URL slugs apply to the listing at once, and move into the panel as ticked
    * options as soon as their labels are known.
    */
-  const [scope, setScope] = useState<ListingScope>(() => ({
-    category: searchParams.get(EXPLORE_CATEGORY_PARAM) ?? undefined,
-    department: searchParams.get(EXPLORE_DEPARTMENT_PARAM) ?? undefined,
-    brands: slugList(searchParams.get(EXPLORE_BRANDS_PARAM)),
-  }));
+  const [scope, setScope] = useState<ListingScope>(initial.scope);
+
+  const [seenParams, setSeenParams] = useState(paramsKey);
+  if (seenParams !== paramsKey) {
+    const next = stateFromParams(searchParams);
+    setSeenParams(paramsKey);
+    setSearchInput(next.search);
+    setFilters(next.filters);
+    setScope(next.scope);
+    setPage(1);
+  }
 
   const { data, isLoading, options, lookup, facetsReady } = useExploreListing({
     search: debouncedSearch,

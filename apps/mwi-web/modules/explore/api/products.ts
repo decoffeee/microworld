@@ -14,6 +14,7 @@ import {
   mergeLookup,
   toFilterOptions,
   toProductQuery,
+  withTickedOptions,
   type FilterLookup,
   type ListingState,
 } from "../explore.utils";
@@ -35,6 +36,11 @@ export interface ExploreListing {
   lookup: FilterLookup;
   /** True once a response's facets (not a placeholder) have been read. */
   facetsReady: boolean;
+  /**
+   * Also true while the listing waits to be enabled, and while a ticked brand
+   * name (the built-in menus' `?brand=`) waits for the facets to give its slug —
+   * the response before that would list every brand.
+   */
   isLoading: boolean;
 }
 
@@ -88,11 +94,19 @@ export function useExploreListing(
       ? EMPTY_RESPONSE
       : undefined;
 
+  const merged = mergeLookup(lookup, built.lookup);
+  const facetsReady = Boolean(result.data) && !result.isPlaceholderData;
+  const awaitingBrand =
+    !facetsReady &&
+    !result.isError &&
+    state.filters.brands.some((brand) => !merged.brands.has(brand));
+  const awaitingEnable = options.enabled === false && result.isPending;
+
   return {
     data,
-    options: built.options,
-    lookup: mergeLookup(lookup, built.lookup),
-    facetsReady: Boolean(result.data) && !result.isPlaceholderData,
-    isLoading: result.isLoading,
+    options: withTickedOptions(built.options, state.filters),
+    lookup: merged,
+    facetsReady,
+    isLoading: result.isLoading || awaitingEnable || awaitingBrand,
   };
 }

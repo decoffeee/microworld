@@ -17,6 +17,7 @@ import { TrashIcon } from "@peppermint/ui/icons";
 import { PANEL } from "@/config/theme/tokens";
 import type { ExploreFilterOptions, ExploreFilters } from "../types";
 import { DEFAULT_FILTERS, PRICE_MAX } from "../types";
+import { MAX_RELEASE_YEARS } from "../explore.utils";
 
 interface ExploreFiltersPanelProps {
   filters: ExploreFilters;
@@ -267,6 +268,10 @@ export function ExploreFiltersPanel({
                     key={year}
                     label={year.toString()}
                     checked={filters.releaseYears.includes(year)}
+                    disabled={
+                      !filters.releaseYears.includes(year) &&
+                      filters.releaseYears.length >= MAX_RELEASE_YEARS
+                    }
                     onChange={() => handleYearChange(year)}
                     size="sm"
                   />
