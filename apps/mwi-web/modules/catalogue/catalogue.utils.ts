@@ -157,19 +157,17 @@ export function resolveVariant(
 /**
  * The variant to show before the shopper has chosen anything.
  *
- * Prefers an in-stock variant over an out-of-stock one, because landing a product
- * page on "out of stock" when a purchasable variant exists reads as "this product
- * is unavailable" and loses the sale. Falls back to the first variant so the page
- * always has a price to show.
- *
- * The API marks a default variant but `VariantPublic` does not expose `is_default` —
- * only the admin shape carries it — so the choice has to be made here.
+ * The server marks exactly one with `is_default` — the variant the card showed —
+ * and that wins, so the detail page opens on the price the shopper clicked. The
+ * fallbacks only matter for a malformed response: an in-stock variant before an
+ * out-of-stock one, then the first, so the page always has a price to show.
  */
 export function pickDefaultVariant(
   variants: VariantPublic[],
 ): VariantPublic | null {
   if (variants.length === 0) return null;
   return (
+    variants.find((variant) => variant.is_default) ??
     variants.find((variant) => variant.availability === "in_stock") ??
     variants.find((variant) => variant.availability === "low_stock") ??
     variants[0]

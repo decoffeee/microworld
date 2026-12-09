@@ -13,12 +13,14 @@
  * they change on the order of days.
  */
 
-import { buildParams, get, listAll, listTolerant } from "@/lib/api";
+import { buildParams, get, listAll, listTolerant, post } from "@/lib/api";
 import type { Paginated } from "@/lib/envelope";
 import { FIXTURES_ENABLED } from "@/lib/mode";
 
 import * as fixtures from "./catalogue.fixtures";
 import type {
+  Autocomplete,
+  BestsellerQuery,
   BrandPublic,
   NavDepartment,
   ProductCard,
@@ -36,11 +38,15 @@ import type {
 export function productQueryParams(query: ProductQuery): URLSearchParams {
   return buildParams({
     category: query.category,
+    department: query.department,
+    collection: query.collection,
     brands: query.brands,
     price_min: query.price_min,
     price_max: query.price_max,
     in_stock: query.in_stock,
     featured: query.featured,
+    on_sale: query.on_sale,
+    release_years: query.release_years?.map(String),
     values: query.values,
     q: query.q,
     ordering: query.ordering,
@@ -109,27 +115,55 @@ export async function fetchProductDetail(
 }
 
 /**
- * `GET /inventory/public/search/autocomplete/?q=` — up to 10 **bare name strings**.
+ * `GET /inventory/public/search/autocomplete/?q=` — up to 10 products, 5
+ * categories and 5 brands whose name contains the term.
  *
- * Two things shape the UI around this:
- *
- * 1. **The suggestions are strings — no ids, no slugs** (`inventory` §9). A
- *    selected suggestion therefore cannot deep-link to a product; it must
- *    round-trip through `?q=` on the listing. The dropdown is a set of search
- *    refinements, not a set of products (open question #11).
- * 2. **Under 2 characters returns `[]` with a 200**, not an error. The guard below
- *    saves a pointless request against a 60/min/IP budget rather than avoiding a
- *    failure.
+ * **Under 2 characters returns three empty lists with a 200**, not an error. The
+ * guard below saves a pointless request against the 60/min/IP
+ * `storefront_search` budget rather than avoiding a failure.
  */
 export const AUTOCOMPLETE_MIN_CHARS = 2;
 
-export async function fetchAutocomplete(term: string): Promise<string[]> {
+export const EMPTY_AUTOCOMPLETE: Autocomplete = {
+  products: [],
+  categories: [],
+  brands: [],
+};
+
+export async function fetchAutocomplete(term: string): Promise<Autocomplete> {
   const trimmed = term.trim();
-  if (trimmed.length < AUTOCOMPLETE_MIN_CHARS) return [];
+  if (trimmed.length < AUTOCOMPLETE_MIN_CHARS) return EMPTY_AUTOCOMPLETE;
 
   if (FIXTURES_ENABLED) return fixtures.fetchAutocomplete(trimmed);
   const params = buildParams({ q: trimmed });
-  return listAll<string>(
+  return get<Autocomplete>(
     `/inventory/public/search/autocomplete/?${params.toString()}`,
+  );
+}
+
+/**
+ * `GET /orders/public/bestsellers/?days=&limit=` — storefront products ranked by
+ * units sold, as `ProductCard`s. Unpaginated; `[]` until something has sold in
+ * the window. Shares the `storefront_read` budget with the catalogue reads.
+ */
+export async function fetchBestsellers(
+  query: BestsellerQuery = {},
+): Promise<ProductCard[]> {
+  if (FIXTURES_ENABLED) return fixtures.fetchBestsellers(query);
+  const params = buildParams({ days: query.days, limit: query.limit });
+  return listAll<ProductCard>(
+    `/orders/public/bestsellers/?${params.toString()}`,
+  );
+}
+
+/**
+ * `POST /inventory/public/products/<slug>/view/` — counts one product page open
+ * for the admin trading report. No body, no auth, nothing about the caller is
+ * stored. Fire and forget: never block on it, never retry it, ignore failures.
+ */
+export async function recordProductView(slug: string): Promise<void> {
+  if (FIXTURES_ENABLED) return;
+  await post<Record<string, never>>(
+    `/inventory/public/products/${encodeURIComponent(slug)}/view/`,
   );
 }

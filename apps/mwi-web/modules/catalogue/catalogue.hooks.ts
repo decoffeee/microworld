@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
-import type { Facets, ProductQuery } from "./catalogue.types";
+import type { BestsellerQuery, Facets, ProductQuery } from "./catalogue.types";
 import * as catalogueApi from "./catalogue.api";
 import { catalogueKeys } from "./catalogue.keys";
 import { buildNavigation } from "./catalogue.utils";
@@ -104,6 +104,7 @@ export function useProductsWithFacets(
     return {
       brands: raw?.brands ?? [],
       price: raw?.price ?? {},
+      release_years: raw?.release_years ?? [],
       attributes: raw?.attributes ?? [],
     };
   }, [result.data?.meta?.facets]);
@@ -112,11 +113,24 @@ export function useProductsWithFacets(
     ...result,
     facets,
     /**
-     * Brand and price facets always compute; attributes do not. This says which
-     * situation an empty attributes array represents.
+     * Brand, price and release-year facets always compute; attributes need one
+     * product type. This says which situation an empty attributes array
+     * represents.
      */
     attributeFacetsPossible: Boolean(query.category),
   };
+}
+
+/**
+ * The bestseller strip. `[]` is normal until something sells; the caller hides
+ * or empties the strip then.
+ */
+export function useBestsellers(query: BestsellerQuery = {}) {
+  return useQuery({
+    queryKey: catalogueKeys.bestsellers(query),
+    queryFn: () => catalogueApi.fetchBestsellers(query),
+    staleTime: LISTING_STALE_MS,
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -137,6 +151,19 @@ export function useProductDetail(slug: string | undefined) {
     enabled: Boolean(slug),
     retry: false,
     staleTime: LISTING_STALE_MS,
+  });
+}
+
+/**
+ * The product-view beacon. A mutation because it is a POST with a side effect;
+ * `retry: 0` because the contract says never to retry it. Its failures are
+ * ignored on purpose (no `onError`): a missed view count must never reach the
+ * shopper.
+ */
+export function useRecordProductView() {
+  return useMutation({
+    mutationFn: catalogueApi.recordProductView,
+    retry: 0,
   });
 }
 

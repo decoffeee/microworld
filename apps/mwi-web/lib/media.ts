@@ -7,15 +7,11 @@
  * (`inventory` §9). Three routes serve raw bytes rather than the envelope, with
  * `Cache-Control: public, max-age=86400`.
  *
- * **There are no derivatives and no resize params.** The stream serves the
- * uploaded original, up to 5 MB, so a grid of twenty cards can pull twenty
- * full-size images (`inventory` §9, open question #12). Three consequences that
- * every caller has to honour, because the URL cannot carry a size:
- *
- * 1. Lazy-load below the fold.
- * 2. Constrain the rendered box in CSS and let `next/image` do the resizing —
- *    which is why `next.config.ts` allow-lists the API origin.
- * 3. Cache hard. The bytes are immutable per id.
+ * **Product images take a width** (`inventory` §7 Media files): `?w=320|640|1024`
+ * returns a WebP copy that wide, or the original when it is not wider. Grids ask
+ * for 640, the gallery for 1024. Every other image — brand logos, category,
+ * collection and company media — already carries `?v=<version>` and takes no
+ * other parameter, so `width` is applied to product images only.
  */
 
 import { API_BASE_URL } from "./api";
@@ -29,6 +25,12 @@ import { API_BASE_URL } from "./api";
  */
 const API_ORIGIN = API_BASE_URL.replace(/\/api\/v\d+\/?$/, "");
 
+/** The three widths the product image stream accepts; any other is a 400. */
+export type ProductImageWidth = 320 | 640 | 1024;
+
+/** `/api/v1/inventory/images/<id>/file/` with no query string yet. */
+const PRODUCT_IMAGE_PATH = /\/inventory\/images\/[^/?]+\/file\/?$/;
+
 /**
  * Absolute URL for a relative media path, or `null` when there is no image.
  *
@@ -36,13 +38,22 @@ const API_ORIGIN = API_BASE_URL.replace(/\/api\/v\d+\/?$/, "");
  * product card, and every field of the company profile's `media` object can be
  * null until staff upload one. Callers render a placeholder, not an error.
  */
-export function mediaUrl(path: string | null | undefined): string | null {
+export function mediaUrl(
+  path: string | null | undefined,
+  options: { width?: ProductImageWidth } = {},
+): string | null {
   if (!path) return null;
 
   // Already absolute — a future backend change, or a fixture pointing at a CDN.
   if (/^https?:\/\//i.test(path)) return path;
 
-  return `${API_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
+  const relative = path.startsWith("/") ? path : `/${path}`;
+  const sized =
+    options.width && PRODUCT_IMAGE_PATH.test(relative)
+      ? `${relative}?w=${options.width}`
+      : relative;
+
+  return `${API_ORIGIN}${sized}`;
 }
 
 /**

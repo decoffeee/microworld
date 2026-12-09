@@ -19,6 +19,30 @@ export function exploreHref(query: string, brand?: string) {
   return `/explore?${params.toString()}`;
 }
 
+/** Catalogue scope params: slugs, exactly as the listing API takes them. */
+export const EXPLORE_CATEGORY_PARAM = "category";
+export const EXPLORE_DEPARTMENT_PARAM = "department";
+export const EXPLORE_BRANDS_PARAM = "brands";
+
+/**
+ * An explore URL scoped by slug: a category, a department and/or brands. The
+ * explore page forwards these to the listing as-is.
+ */
+export function exploreScopeHref(scope: {
+  category?: string;
+  department?: string;
+  brands?: string[];
+}) {
+  const params = new URLSearchParams();
+  if (scope.category) params.set(EXPLORE_CATEGORY_PARAM, scope.category);
+  if (scope.department) params.set(EXPLORE_DEPARTMENT_PARAM, scope.department);
+  if (scope.brands && scope.brands.length > 0) {
+    params.set(EXPLORE_BRANDS_PARAM, scope.brands.join(","));
+  }
+  const query = params.toString();
+  return query ? `/explore?${query}` : "/explore";
+}
+
 export interface NavQuickLink {
   label: string;
   href: string;

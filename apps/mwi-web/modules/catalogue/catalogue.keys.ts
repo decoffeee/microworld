@@ -12,7 +12,7 @@
  * keys if the object were embedded raw.
  */
 
-import type { ProductQuery } from "./catalogue.types";
+import type { BestsellerQuery, ProductQuery } from "./catalogue.types";
 
 /**
  * A stable, order-independent representation of a query.
@@ -42,11 +42,15 @@ export function normaliseQuery(query: ProductQuery): string {
   };
 
   put("category", query.category);
+  put("department", query.department);
+  put("collection", query.collection);
   put("brands", query.brands);
   put("price_min", query.price_min);
   put("price_max", query.price_max);
   put("in_stock", query.in_stock);
   put("featured", query.featured);
+  put("on_sale", query.on_sale);
+  put("release_years", query.release_years?.map(String));
   put("values", query.values);
   put("q", query.q);
   put("ordering", query.ordering);
@@ -70,6 +74,14 @@ export const catalogueKeys = {
 
   productDetail: (slug: string) =>
     [...catalogueKeys.products(), "detail", slug] as const,
+
+  bestsellers: (query: BestsellerQuery) =>
+    [
+      ...catalogueKeys.products(),
+      "bestsellers",
+      query.days ?? null,
+      query.limit ?? null,
+    ] as const,
 
   autocomplete: (term: string) =>
     [...catalogueKeys.all, "autocomplete", term.trim().toLowerCase()] as const,

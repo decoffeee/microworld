@@ -16,8 +16,11 @@ export {
   fetchProducts,
   fetchProductDetail,
   fetchAutocomplete,
+  fetchBestsellers,
+  recordProductView,
   productQueryParams,
   AUTOCOMPLETE_MIN_CHARS,
+  EMPTY_AUTOCOMPLETE,
 } from "./catalogue.api";
 
 export {
@@ -27,6 +30,8 @@ export {
   useProductsWithFacets,
   useProductDetail,
   useAutocomplete,
+  useBestsellers,
+  useRecordProductView,
 } from "./catalogue.hooks";
 
 export { catalogueKeys, normaliseQuery } from "./catalogue.keys";
@@ -47,6 +52,8 @@ export {
 export {
   toProductCardView,
   toProductCardViews,
+  toCardProduct,
+  toCardProducts,
   productHref,
   isPurchasable,
   AVAILABILITY_LABEL,

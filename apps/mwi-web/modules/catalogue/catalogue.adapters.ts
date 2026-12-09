@@ -1,24 +1,25 @@
 /**
  * The bridge between the backend `ProductCard` DTO and what a card renders.
  *
- * `components/ProductCard.tsx` currently takes `{ id, title, description,
- * price: number, originalPrice, image, colors }` — a fixture shape. The DTO differs
- * in four ways that each matter, and this is where each is dealt with once instead
- * of in every grid:
+ * `components/ProductCard.tsx` takes `{ id, group, title, description,
+ * price: number, originalPrice, image, colors }`, and that shape is kept: the UI
+ * does not change, the DTO is mapped into it here, once, instead of in every grid.
  *
- * 1. **Prices are decimal strings, not numbers.** They stay strings here. Nothing
- *    in the app parses one except to format it for display.
- * 2. **Image URLs are relative and origin-less**, so they go through `mediaUrl()`.
- * 3. **`colors` has no backend source at all.** There is no colour field. Colour
- *    exists only if the admin modelled it as a variant-axis attribute, in which
- *    case it arrives generically through `coordinates` on the detail page — never on
- *    a card. The swatch row is deleted rather than fed a guess.
+ * 1. **Prices are decimal strings.** The card does arithmetic on numbers, so they
+ *    become numbers here, for display only. A live `deal` wins: its price is the
+ *    one the shopper pays, and the regular price takes the strike-through slot.
+ * 2. **Image URLs are relative and origin-less**, so they go through `mediaUrl()`,
+ *    at the 640 px width a grid needs.
+ * 3. **`colors` comes from `swatches`** — the swatch-displayed axis values. A value
+ *    whose colour staff have not set (`swatch_hex: ""`) has nothing to draw, so it
+ *    is dropped.
  * 4. **Detail is addressed by `slug`, not `id`**, and the route's first segment is
- *    cosmetic, so it takes `category_slug`.
+ *    cosmetic, so `group` takes `category_slug`.
  */
 
+import type { Product } from "@/components/ProductCard";
 import { mediaUrl } from "@/lib/media";
-import type { Decimal } from "@/lib/money";
+import { parseDecimal, type Decimal } from "@/lib/money";
 
 import type { Availability, ProductCard } from "./catalogue.types";
 
@@ -80,6 +81,41 @@ export function toProductCardView(product: ProductCard): ProductCardView {
 
 export function toProductCardViews(products: ProductCard[]): ProductCardView[] {
   return products.map(toProductCardView);
+}
+
+/**
+ * A backend card in the shape `components/ProductCard` renders, or `null` when it
+ * cannot be rendered: a product with no active variant has `price: null`, and the
+ * card needs a number. Callers drop the nulls (`toCardProducts`).
+ */
+export function toCardProduct(card: ProductCard): Product | null {
+  const regular = parseDecimal(card.price);
+  if (regular === null) return null;
+
+  const dealPrice = parseDecimal(card.deal?.price);
+  const compareAt = parseDecimal(card.compare_at_price);
+
+  return {
+    id: card.slug,
+    group: card.category_slug || undefined,
+    title: card.name,
+    description: card.short_description,
+    price: dealPrice ?? regular,
+    // Under a deal the regular price is the strike-through; otherwise the
+    // variant's own compare-at price, when it has one.
+    originalPrice: dealPrice !== null ? regular : (compareAt ?? undefined),
+    image: mediaUrl(card.primary_image?.url, { width: 640 }) ?? "",
+    colors: (card.swatches ?? [])
+      .map((swatch) => swatch.swatch_hex)
+      .filter((hex) => hex !== ""),
+  };
+}
+
+/** Every renderable card, in the order the API returned them. */
+export function toCardProducts(cards: ProductCard[]): Product[] {
+  return cards
+    .map(toCardProduct)
+    .filter((product): product is Product => product !== null);
 }
 
 /**

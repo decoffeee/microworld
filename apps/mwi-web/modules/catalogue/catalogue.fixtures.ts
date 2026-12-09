@@ -20,13 +20,16 @@ import { fixtureDelay, fixtureError } from "@/lib/mode";
 import { ERROR } from "@/lib/errors";
 
 import { productQueryParams } from "./catalogue.api";
-import type {
-  BrandPublic,
-  Facets,
-  NavDepartment,
-  ProductCard,
-  ProductDetailPublic,
-  ProductQuery,
+import {
+  ORDERING_VALUES,
+  type Autocomplete,
+  type BestsellerQuery,
+  type BrandPublic,
+  type Facets,
+  type NavDepartment,
+  type ProductCard,
+  type ProductDetailPublic,
+  type ProductQuery,
 } from "./catalogue.types";
 
 /* -------------------------------------------------------------------------- */
@@ -163,88 +166,141 @@ function image(id: string, alt: string) {
   return { url: `/api/v1/inventory/images/${id}/file/`, alt_text: alt };
 }
 
-const PRODUCTS: ProductCard[] = [
-  {
-    id: "11111111-1111-4111-8111-111111111111",
-    name: "MacBook Air M3",
-    slug: "macbook-air-m3",
-    brand_name: "Apple",
-    category_slug: "ultrabooks",
-    short_description: "13-inch, M3, all-day battery.",
-    is_featured: true,
-    price: "215000.00",
-    compare_at_price: "229000.00",
-    availability: "in_stock",
-    primary_image: image("img-mba", "MacBook Air M3 front view"),
-  },
-  {
-    id: "22222222-2222-4222-8222-222222222222",
-    name: "ASUS ROG Strix G16",
-    slug: "asus-rog-strix-g16",
-    brand_name: "ASUS",
-    category_slug: "gaming-laptops",
-    short_description: "RTX 4070, 240Hz, i9-14900HX.",
-    is_featured: true,
-    price: "329000.00",
-    compare_at_price: null,
-    availability: "low_stock",
-    primary_image: image("img-rog", "ASUS ROG Strix G16 open on a desk"),
-  },
-  {
-    id: "33333333-3333-4333-8333-333333333333",
-    name: "Lenovo ThinkPad X1 Carbon",
-    slug: "lenovo-thinkpad-x1-carbon",
-    brand_name: "Lenovo",
-    category_slug: "ultrabooks",
-    short_description: "14-inch business ultrabook, 1.09kg.",
-    is_featured: false,
-    price: "248000.00",
-    compare_at_price: "265000.00",
-    availability: "out_of_stock",
-    primary_image: image("img-x1", "ThinkPad X1 Carbon lid closed"),
-  },
-  {
-    // No active variant, so no price. The card must render without one.
-    id: "44444444-4444-4444-8444-444444444444",
-    name: "Dell UltraSharp U2723QE",
-    slug: "dell-ultrasharp-u2723qe",
-    brand_name: "Dell",
-    category_slug: "monitors",
-    short_description: "27-inch 4K IPS Black, USB-C hub.",
-    is_featured: false,
-    price: null,
-    compare_at_price: null,
-    availability: "out_of_stock",
-    primary_image: image("img-u27", "Dell UltraSharp on a stand"),
-  },
-  {
-    // No image at all — the placeholder path, which is normal and not an error.
-    id: "55555555-5555-4555-8555-555555555555",
-    name: "Samsung Galaxy Tab S9",
-    slug: "samsung-galaxy-tab-s9",
-    brand_name: "Samsung",
-    category_slug: "tablets",
-    short_description: "11-inch AMOLED, S Pen included.",
-    is_featured: false,
-    price: "89000.00",
-    compare_at_price: "95000.00",
-    availability: "in_stock",
-    primary_image: null,
-  },
-  {
-    id: "66666666-6666-4666-8666-666666666666",
-    name: "Keychron K2 Pro",
-    slug: "keychron-k2-pro",
-    brand_name: "Keychron",
-    category_slug: "keyboards",
-    short_description: "75% hot-swappable mechanical, QMK.",
-    is_featured: true,
-    price: "18500.00",
-    compare_at_price: "21000.00",
-    availability: "in_stock",
-    primary_image: image("img-k2", "Keychron K2 Pro from above"),
-  },
-];
+/** A card as written below; the fields every card shares are filled in by `card()`. */
+type CardSeed = Omit<
+  ProductCard,
+  "rating_count" | "swatches" | "default_variant" | "price_min" | "price_max"
+> &
+  Partial<ProductCard>;
+
+function card(seed: CardSeed): ProductCard {
+  return {
+    default_variant: seed.price ? `var-${seed.slug}` : null,
+    price_min: seed.price ?? null,
+    price_max: seed.price ?? null,
+    rating_average: null,
+    rating_count: 0,
+    swatches: [],
+    deal: null,
+    ...seed,
+  };
+}
+
+const PRODUCTS: ProductCard[] = (
+  [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "MacBook Air M3",
+      slug: "macbook-air-m3",
+      brand_name: "Apple",
+      category_slug: "ultrabooks",
+      short_description: "13-inch, M3, all-day battery.",
+      is_featured: true,
+      price: "215000.00",
+      compare_at_price: "229000.00",
+      availability: "in_stock",
+      primary_image: image("img-mba", "MacBook Air M3 front view"),
+      price_max: "289000.00",
+      rating_average: 4.5,
+      rating_count: 12,
+      // A swatch axis, and a live deal that takes the strike-through slot.
+      swatches: [
+        {
+          id: "val-col-midnight",
+          code: "colour",
+          value: "Midnight",
+          swatch_hex: "#1C2433",
+        },
+        {
+          id: "val-col-starlight",
+          code: "colour",
+          value: "Starlight",
+          swatch_hex: "#F0E6D8",
+        },
+      ],
+      deal: {
+        campaign: "Weekend deals",
+        code: "WEEKEND-DEALS",
+        price: "199000.00",
+        ends_at: "2026-12-14T18:15:00Z",
+        ends_at_bs: {
+          year: 2083,
+          month: 8,
+          day: 29,
+          month_name: "Mangsir",
+          display: "2083 Mangsir 29",
+        },
+      },
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "ASUS ROG Strix G16",
+      slug: "asus-rog-strix-g16",
+      brand_name: "ASUS",
+      category_slug: "gaming-laptops",
+      short_description: "RTX 4070, 240Hz, i9-14900HX.",
+      is_featured: true,
+      price: "329000.00",
+      compare_at_price: null,
+      availability: "low_stock",
+      primary_image: image("img-rog", "ASUS ROG Strix G16 open on a desk"),
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Lenovo ThinkPad X1 Carbon",
+      slug: "lenovo-thinkpad-x1-carbon",
+      brand_name: "Lenovo",
+      category_slug: "ultrabooks",
+      short_description: "14-inch business ultrabook, 1.09kg.",
+      is_featured: false,
+      price: "248000.00",
+      compare_at_price: "265000.00",
+      availability: "out_of_stock",
+      primary_image: image("img-x1", "ThinkPad X1 Carbon lid closed"),
+    },
+    {
+      // No active variant, so no price. The card must render without one.
+      id: "44444444-4444-4444-8444-444444444444",
+      name: "Dell UltraSharp U2723QE",
+      slug: "dell-ultrasharp-u2723qe",
+      brand_name: "Dell",
+      category_slug: "monitors",
+      short_description: "27-inch 4K IPS Black, USB-C hub.",
+      is_featured: false,
+      price: null,
+      compare_at_price: null,
+      availability: "out_of_stock",
+      primary_image: image("img-u27", "Dell UltraSharp on a stand"),
+    },
+    {
+      // No image at all — the placeholder path, which is normal and not an error.
+      id: "55555555-5555-4555-8555-555555555555",
+      name: "Samsung Galaxy Tab S9",
+      slug: "samsung-galaxy-tab-s9",
+      brand_name: "Samsung",
+      category_slug: "tablets",
+      short_description: "11-inch AMOLED, S Pen included.",
+      is_featured: false,
+      price: "89000.00",
+      compare_at_price: "95000.00",
+      availability: "in_stock",
+      primary_image: null,
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      name: "Keychron K2 Pro",
+      slug: "keychron-k2-pro",
+      brand_name: "Keychron",
+      category_slug: "keyboards",
+      short_description: "75% hot-swappable mechanical, QMK.",
+      is_featured: true,
+      price: "18500.00",
+      compare_at_price: "21000.00",
+      availability: "in_stock",
+      primary_image: image("img-k2", "Keychron K2 Pro from above"),
+    },
+  ] satisfies CardSeed[]
+).map(card);
 
 const FACETS: Facets = {
   brands: [
@@ -255,6 +311,10 @@ const FACETS: Facets = {
     { id: "brand-samsung", name: "Samsung", slug: "samsung", product_count: 1 },
   ],
   price: { min: "18500.00", max: "329000.00" },
+  release_years: [
+    { year: 2026, product_count: 4 },
+    { year: 2025, product_count: 2 },
+  ],
   /**
    * Populated only for a category-scoped query below — mirroring the contract,
    * where attribute facets compute **only** when `?category=` scopes the listing to
@@ -268,20 +328,25 @@ const FACETS: Facets = {
       code: "ram",
       value_type: "integer",
       unit: "GB",
+      display_as: "text",
       values: [
         {
           id: "val-ram-16",
           value_text: "16",
-          value_number: 16,
+          value_number: "16.000",
+          swatch_hex: "",
           product_count: 2,
         },
         {
           id: "val-ram-32",
           value_text: "32",
-          value_number: 32,
+          value_number: "32.000",
+          swatch_hex: "",
           product_count: 1,
         },
       ],
+      min: "16.000",
+      max: "32.000",
     },
     {
       attribute_id: "attr-storage",
@@ -289,17 +354,46 @@ const FACETS: Facets = {
       code: "storage",
       value_type: "integer",
       unit: "GB",
+      display_as: "text",
       values: [
         {
           id: "val-st-512",
           value_text: "512",
-          value_number: 512,
+          value_number: "512.000",
+          swatch_hex: "",
           product_count: 2,
         },
         {
           id: "val-st-1024",
           value_text: "1024",
-          value_number: 1024,
+          value_number: "1024.000",
+          swatch_hex: "",
+          product_count: 1,
+        },
+      ],
+      min: "512.000",
+      max: "1024.000",
+    },
+    {
+      attribute_id: "attr-colour",
+      name: "Colour",
+      code: "colour",
+      value_type: "text",
+      unit: "",
+      display_as: "swatch",
+      values: [
+        {
+          id: "val-col-midnight",
+          value_text: "Midnight",
+          value_number: null,
+          swatch_hex: "#1C2433",
+          product_count: 1,
+        },
+        {
+          id: "val-col-starlight",
+          value_text: "Starlight",
+          value_number: null,
+          swatch_hex: "#F0E6D8",
           product_count: 1,
         },
       ],
@@ -334,14 +428,14 @@ export async function fetchProducts(
   // in fixtures mode too rather than only after cutover.
   productQueryParams(query);
 
-  if (
-    query.ordering &&
-    !["newest", "price_asc", "price_desc", "featured", "name"].includes(
-      query.ordering,
-    )
-  ) {
+  if (query.ordering && !ORDERING_VALUES.includes(query.ordering)) {
     fixtureError(ERROR.VALIDATION_ERROR, "Invalid input.", {
       details: { ordering: ["Not a valid ordering."] },
+    });
+  }
+  if (query.ordering === "curated" && !query.collection) {
+    fixtureError(ERROR.VALIDATION_ERROR, "Invalid input.", {
+      details: { ordering: ["`curated` needs a collection."] },
     });
   }
 
@@ -356,6 +450,13 @@ export async function fetchProducts(
   }
   if (query.featured) {
     rows = rows.filter((row) => row.is_featured);
+  }
+  if (query.on_sale) {
+    rows = rows.filter(
+      (row) =>
+        row.availability !== "out_of_stock" &&
+        Number(row.compare_at_price ?? 0) > Number(row.price ?? Infinity),
+    );
   }
   if (query.in_stock) {
     // Includes low_stock, exactly as the real filter does.
@@ -385,6 +486,14 @@ export async function fetchProducts(
   if (ordering === "price_asc") rows.sort((a, b) => price(a) - price(b));
   if (ordering === "price_desc") rows.sort((a, b) => price(b) - price(a));
   if (ordering === "name") rows.sort((a, b) => a.name.localeCompare(b.name));
+  if (ordering === "rating") {
+    rows.sort((a, b) => (b.rating_average ?? -1) - (a.rating_average ?? -1));
+  }
+  if (ordering === "discount") {
+    const off = (row: ProductCard) =>
+      1 - Number(row.price ?? 0) / Number(row.compare_at_price ?? row.price);
+    rows.sort((a, b) => (off(b) || 0) - (off(a) || 0));
+  }
   if (ordering === "featured") {
     rows.sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   }
@@ -414,6 +523,34 @@ export async function fetchProducts(
         : {}),
     },
   });
+}
+
+function coordinate(attribute: string, code: string, value: string, unit = "") {
+  return {
+    attribute,
+    code,
+    value,
+    unit,
+    display_as: "text" as const,
+    swatch_hex: "",
+  };
+}
+
+function swatch(value: string, hex: string) {
+  return {
+    attribute: "Colour",
+    code: "colour",
+    value,
+    unit: "",
+    display_as: "swatch" as const,
+    swatch_hex: hex,
+  };
+}
+
+/** A related row: the target's full card plus the link's kind. */
+function related(slug: string, relation: "accessory" | "similar") {
+  const target = PRODUCTS.find((product) => product.slug === slug);
+  return target ? { ...target, product_id: target.id, relation } : null;
 }
 
 /**
@@ -447,29 +584,36 @@ export async function fetchProductDetail(
     release_year: 2026,
     meta_title: card.name,
     meta_description: card.short_description,
+    video_url: "",
     variants: [
       {
         id: "var-16-512",
         sku: "MBA-M3-16-512",
         name_suffix: "16GB / 512GB",
+        is_default: true,
         price: card.price ?? "215000.00",
         compare_at_price: card.compare_at_price,
+        deal: card.deal ?? null,
         availability: "in_stock",
         coordinates: [
-          { attribute: "RAM", code: "ram", value: "16" },
-          { attribute: "Storage", code: "storage", value: "512" },
+          coordinate("RAM", "ram", "16", "GB"),
+          coordinate("Storage", "storage", "512", "GB"),
+          swatch("Midnight", "#1C2433"),
         ],
       },
       {
         id: "var-32-1024",
         sku: "MBA-M3-32-1024",
         name_suffix: "32GB / 1TB",
+        is_default: false,
         price: "289000.00",
         compare_at_price: null,
+        deal: null,
         availability: "low_stock",
         coordinates: [
-          { attribute: "RAM", code: "ram", value: "32" },
-          { attribute: "Storage", code: "storage", value: "1024" },
+          coordinate("RAM", "ram", "32", "GB"),
+          coordinate("Storage", "storage", "1024", "GB"),
+          swatch("Starlight", "#F0E6D8"),
         ],
       },
       {
@@ -479,10 +623,12 @@ export async function fetchProductDetail(
         id: "var-16-only",
         sku: "MBA-M3-16",
         name_suffix: "16GB",
+        is_default: false,
         price: "205000.00",
         compare_at_price: null,
+        deal: null,
         availability: "in_stock",
-        coordinates: [{ attribute: "RAM", code: "ram", value: "16" }],
+        coordinates: [coordinate("RAM", "ram", "16", "GB")],
       },
     ],
     images: [
@@ -555,31 +701,53 @@ export async function fetchProductDetail(
       { attribute: "Weight", code: "weight", unit: "kg", value: "1.24" },
     ],
     related: [
-      {
-        product_id: "66666666-6666-4666-8666-666666666666",
-        name: "Keychron K2 Pro",
-        slug: "keychron-k2-pro",
-        brand_name: "Keychron",
-        relation: "accessory",
-      },
-      {
-        product_id: "33333333-3333-4333-8333-333333333333",
-        name: "Lenovo ThinkPad X1 Carbon",
-        slug: "lenovo-thinkpad-x1-carbon",
-        brand_name: "Lenovo",
-        relation: "similar",
-      },
-    ],
+      related("keychron-k2-pro", "accessory"),
+      related("lenovo-thinkpad-x1-carbon", "similar"),
+    ].filter((row) => row !== null),
   });
 }
 
-/** Bare name strings, max 10 — no ids and no slugs, as the contract specifies. */
-export async function fetchAutocomplete(term: string): Promise<string[]> {
+/** Up to 10 products and 5 each of categories and brands, as the contract says. */
+export async function fetchAutocomplete(term: string): Promise<Autocomplete> {
   const lowered = term.toLowerCase();
+  const products = PRODUCTS.filter((product) =>
+    product.name.toLowerCase().includes(lowered),
+  ).slice(0, 10);
+  const categories = NAVIGATION.flatMap((department) => department.categories)
+    .filter((category) => category.name.toLowerCase().includes(lowered))
+    .slice(0, 5)
+    .map(({ name, slug }) => ({ name, slug }));
+  const brands = BRANDS.filter((brand) =>
+    brand.name.toLowerCase().includes(lowered),
+  )
+    .slice(0, 5)
+    .map(({ name, slug }) => ({ name, slug }));
+
   return fixtureDelay(
-    PRODUCTS.filter((product) => product.name.toLowerCase().includes(lowered))
-      .map((product) => product.name)
-      .slice(0, 10),
+    {
+      products: products.map((product) => ({
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        category_slug: product.category_slug,
+        primary_image: product.primary_image,
+        price: product.price,
+      })),
+      categories,
+      brands,
+    },
     120,
+  );
+}
+
+/** Priced products only — a storefront bestseller always has an active variant. */
+export async function fetchBestsellers(
+  query: BestsellerQuery = {},
+): Promise<ProductCard[]> {
+  return fixtureDelay(
+    PRODUCTS.filter((product) => product.price !== null).slice(
+      0,
+      query.limit ?? 12,
+    ),
   );
 }
