@@ -1,5 +1,13 @@
 import { configureApiClient, getApiErrorMessage } from "@peppermint/api-client";
 
+// By its own path, not the barrel: the barrel carries `"use client"`
+// components, and this file must stay server-safe (see below). The constants
+// file imports nothing but types.
+import {
+  authErrorCode,
+  FORCE_PASSWORD_CHANGE_PATH,
+  MFA_ENROLL_PATH,
+} from "@/modules/core/auth/auth.constants";
 import { authTokens, useAuthStore } from "@/stores/authStore";
 
 // Re-exported so a module can render a query's failure with the same message
@@ -120,4 +128,30 @@ export const api = configureApiClient({
       window.location.href = "/sign-in";
     }
   },
+});
+
+/**
+ * The two gate refusals, answered once for every call (`authenticate` §11).
+ *
+ * `AUTH_PASSWORD_CHANGE_REQUIRED` and `AUTH_MFA_ENROLLMENT_REQUIRED` (403) mean
+ * the session is fine but the account must pass a gate first — e.g. an admin
+ * reset this account's password while it was signed in. The layouts already
+ * route on the session user's flags, but those were read at sign-in; this is
+ * the server saying they changed. A hard navigation re-reads `me` on the way,
+ * so the gate screen sees the new flags. The rejection still propagates.
+ */
+const GATE_PATHS: Partial<Record<string, string>> = {
+  AUTH_PASSWORD_CHANGE_REQUIRED: FORCE_PASSWORD_CHANGE_PATH,
+  AUTH_MFA_ENROLLMENT_REQUIRED: MFA_ENROLL_PATH,
+};
+
+api.interceptors.response.use(undefined, (error: unknown) => {
+  const code = authErrorCode(error);
+  const gate = code ? GATE_PATHS[code] : undefined;
+  if (gate && typeof window !== "undefined") {
+    if (window.location.pathname !== gate) {
+      window.location.href = gate;
+    }
+  }
+  return Promise.reject(error);
 });

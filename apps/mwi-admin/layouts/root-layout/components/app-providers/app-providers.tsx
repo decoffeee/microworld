@@ -7,6 +7,11 @@ import { AppWrapper } from "@peppermint/ui";
 // the module configures Axios once, on first import. It also exports
 // `getApiErrorMessage`, which the mutation defaults below use.
 import { getApiErrorMessage } from "@/lib/api";
+// By path, not the barrel — only the error reader and a sentence are needed.
+import {
+  authErrorCode,
+  RATE_LIMIT_REFUSAL,
+} from "@/modules/core/auth/auth.constants";
 
 import { DEFAULT_COLOR_SCHEME } from "@/config/theme";
 // By its own path, not the barrel: the barrel is read by Server Components and
@@ -53,7 +58,14 @@ import type { AppProvidersProps } from "./app-providers.types";
  * fallback; never the basis of a branch.
  */
 configureAppMutations({
-  getErrorMessage: (error) => getApiErrorMessage(error),
+  // `RATE_LIMIT_EXCEEDED` (429) is the one global code worth its own words:
+  // the server's message names a bucket, not what to do. `BAD_REQUEST`,
+  // `MALFORMED_REQUEST` and `UNSUPPORTED_MEDIA_TYPE` fall through to the
+  // server's own message.
+  getErrorMessage: (error) =>
+    authErrorCode(error) === "RATE_LIMIT_EXCEEDED"
+      ? RATE_LIMIT_REFUSAL
+      : getApiErrorMessage(error),
   errorTitle: "Couldn't complete that",
   successTitle: "Done",
 });
