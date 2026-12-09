@@ -5,14 +5,10 @@ import {
   ClockCounterClockwiseIcon,
   GaugeIcon,
   IdentificationCardIcon,
-  KeyIcon,
   LockKeyIcon,
   PackageIcon,
-  ReceiptIcon,
   StackIcon,
-  StarIcon,
   TreeStructureIcon,
-  UsersIcon,
 } from "@peppermint/ui/icons";
 
 /** One size for every nav icon, so no row's glyph reads heavier than another's. */
@@ -26,18 +22,19 @@ const ICON_SIZE = 16;
  * 404 is worse than a short rail: it teaches the operator that the navigation
  * lies, and that is not a lesson they unlearn once the routes land.
  *
- * The shape it is growing towards (`.todo/implementation-admin.md`, Phase 9):
+ * The shape it is growing towards (`docs/requirements/mwi-admin-rebuild.md`):
  *
  * ```
- * —           Overview
- * Catalogue   Products · Stock · Taxonomy
- * Sales       Orders · Customers · Reviews
- * Store       Company profile
- * Platform    Accounts (superadmin) · Audit log · Policy registry · Security
+ * —            Overview
+ * Catalogue    Products · Stock · Structure
+ * Storefront   Home hero · Collections · FAQ · Blog · Pages
+ * Promotions   Campaigns
+ * Store        Company profile
+ * Platform     Accounts (superadmin) · Audit log · Backups (superadmin) · Security
  * ```
  *
  * That grouping is the *stages of the work*, not a list of database tables:
- * what we sell, who bought it, how the shop presents itself, and who is allowed
+ * what we sell, how the storefront presents it, what is on offer, and who is allowed
  * to touch any of it. `Platform` is last and deliberately quiet — it is where
  * somebody goes to answer a question about the console, not to run the store.
  *
@@ -93,32 +90,6 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
     ],
   },
   {
-    key: "sales",
-    label: "Sales",
-    items: [
-      {
-        key: "orders",
-        label: "Orders",
-        href: "/orders",
-        icon: createElement(ReceiptIcon, { size: ICON_SIZE }),
-      },
-      {
-        key: "customers",
-        label: "Customers",
-        href: "/customers",
-        icon: createElement(UsersIcon, { size: ICON_SIZE }),
-      },
-      {
-        key: "reviews",
-        // "Reviews", not "Moderation". The row names the thing; the screen
-        // says what you do to it.
-        label: "Reviews",
-        href: "/reviews",
-        icon: createElement(StarIcon, { size: ICON_SIZE }),
-      },
-    ],
-  },
-  {
     key: "store",
     label: "Store",
     items: [
@@ -145,12 +116,6 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         label: "Audit log",
         href: "/audit",
         icon: createElement(ClockCounterClockwiseIcon, { size: ICON_SIZE }),
-      },
-      {
-        key: "policy",
-        label: "Policy registry",
-        href: "/policy",
-        icon: createElement(KeyIcon, { size: ICON_SIZE }),
       },
       {
         key: "security",

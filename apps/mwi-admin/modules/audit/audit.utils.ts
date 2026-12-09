@@ -96,7 +96,7 @@ export function hasActiveAuditFilters(state: AuditFilterState): boolean {
 /**
  * Seeds the filter bar from `?entity_type=&entity_id=&order=` — the record
  * timeline deep link (`audit` §"A record's timeline"). Read once, at mount,
- * the same way `orders.tsx` seeds `initialSearch` from `?q=`: after this the
+ * as a list seeds its initial search from the address: after this the
  * operator owns the controls.
  */
 export function initialAuditFilterState(

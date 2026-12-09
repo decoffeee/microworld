@@ -11,7 +11,6 @@
  */
 
 export * from "./authed-image";
-export * from "./bit-columns";
 export * from "./bit-spark";
 export * from "./bit-split";
 export * from "./bit-type";

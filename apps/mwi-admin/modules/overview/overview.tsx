@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ModuleErrorBoundary } from "@peppermint/admin";
 import { Anchor, Group, Stack, Text, Title } from "@peppermint/ui";
 
-import { BitColumns, SectionHeading, StatTiles } from "@/components";
+import { StatTiles } from "@/components";
 import { formatGregorianDateTime } from "@/lib/bs";
 
 import { CountTile, ExceptionStrip } from "./components";
@@ -14,82 +14,47 @@ import {
   FRESHNESS_NOTE,
   OVERVIEW_HEADING,
   OVERVIEW_LEAD,
-  UNSETTLED_TILE_LABEL,
-  UNSETTLED_TILE_NOTE,
-  VOLUME_DAYS,
-  VOLUME_TRUNCATED_NOTE,
 } from "./overview.constants";
 import {
   useAuditStrip,
   useLowStockStrip,
-  useModerationStrip,
-  useOrderVolume,
   useOverviewCounts,
 } from "./overview.hooks";
 
 /**
  * `/` — the signed-in landing page.
  *
- * **The question:** what needs a human right now?
+ * **The question:** what in the catalogue and the storefront needs me today?
  *
  * ## Why it is a signal board and not a report
  *
- * `DESIGN.md` 5C: **exceptions outrank trends.** So the four figures at the top
- * are all things somebody has to act on — orders waiting, money not collected,
- * shelves running out, reviews unjudged — and the three strips underneath are
- * the first few rows of each, with a link to the real screen. There is one
- * chart, and it is last, because thirty days of volume is context for the
- * figures rather than the reason anyone opened this page.
- *
- * This is also the **one expressive surface in the console**
- * (`design-system.md` §1.4). The CRUD tables stay quiet and efficient; the
- * dot-matrix figures and the cell chart live here and nowhere else.
+ * `DESIGN.md` 5C: **exceptions outrank trends.** The figures at the top are
+ * things somebody has to act on — products not yet published, shelves running
+ * out — and the strips underneath are the first few rows of each, with a link
+ * to the real screen.
  *
  * ## Every figure is `meta.count`, and there is no analytics endpoint
  *
  * Each tile asks a list endpoint for **one row** and reads the total off the
- * envelope — see `overview.hooks.ts`. Nothing on this page fetches a page of
- * rows to count them, with one declared exception: the chart needs `placed_at`
- * per order, so it reads one capped page and says when that page was not enough.
- *
- * ## Read-only, and honest about when it was read
- *
- * There is nothing to press here but a link and a retry. And because the
- * figures come from separate queries that do not agree to the second,
- * `FRESHNESS_NOTE` says so under the tiles — `DESIGN.md` Part 3, Truth. A
- * dashboard is the one screen where an uncaveated number gets acted on
- * immediately.
+ * envelope — see `overview.hooks.ts`.
  *
  * ### Output contract
  *
- * Loading is per-region: skeletons shaped like the tiles and the strip rows, so
- * one slow count cannot blank the page. Request-failed is per-region too —
- * **four independent queries fail independently**, and a broken low-stock count
- * leaves the other three figures readable. Empty is `EMPTY_NOTE` when all four
- * counts are genuinely zero, rather than a grid of zeros dressed as data.
- * Permission-denied is N/A: any `is_staff` account may read every figure here.
- * Read-only and pending-mutation are N/A — there are no mutations.
+ * Loading and request-failed are per-region, so one slow or broken count
+ * leaves the others readable. Empty is `EMPTY_NOTE` when every count is
+ * genuinely zero. Permission-denied is N/A: any staff account may read every
+ * figure here. There are no mutations.
  */
 export function ModuleOverview() {
   const counts = useOverviewCounts();
-  const volume = useOrderVolume();
   const lowStock = useLowStockStrip();
-  const moderation = useModerationStrip();
   const audit = useAuditStrip();
 
   /**
    * "Nothing needs attention" is only true when we actually asked and got zero.
-   *
-   * A count that is still pending or that failed reads as `0` in
-   * `TileCount.value`, and treating that as quiet would turn a broken page into
-   * a reassuring one.
+   * A count still pending or failed reads as `0` in `TileCount.value`.
    */
-  const tiles = [
-    counts.ordersNeedingAction,
-    counts.ordersUnsettled,
-    counts.lowStockVariants,
-    counts.reviewsWaiting,
-  ];
+  const tiles = [counts.draftProducts, counts.lowStockVariants];
   const allSettled = tiles.every((tile) => !tile.isPending && !tile.isError);
   const nothingToDo = allSettled && tiles.every((tile) => tile.value === 0);
 
@@ -106,28 +71,16 @@ export function ModuleOverview() {
         <Stack gap="sm">
           <StatTiles columns={4}>
             <CountTile
-              count={counts.ordersNeedingAction}
-              href="/orders"
-              label="Orders needing action"
-              note="Pending, confirmed or being picked"
-            />
-            <CountTile
-              count={counts.ordersUnsettled}
-              href="/orders"
-              label={UNSETTLED_TILE_LABEL}
-              note={UNSETTLED_TILE_NOTE}
+              count={counts.draftProducts}
+              href="/catalogue/products"
+              label="Products in draft"
+              note="Not on the storefront yet"
             />
             <CountTile
               count={counts.lowStockVariants}
               href="/catalogue/stock"
               label="Variants low on stock"
               note="At or under their threshold"
-            />
-            <CountTile
-              count={counts.reviewsWaiting}
-              href="/reviews"
-              label="Reviews waiting"
-              note="Oldest first in the queue"
             />
           </StatTiles>
 
@@ -165,27 +118,6 @@ export function ModuleOverview() {
         </ExceptionStrip>
 
         <ExceptionStrip
-          emptyNote="Nothing is waiting for a verdict."
-          href="/reviews"
-          isError={moderation.isError}
-          isPending={moderation.isPending}
-          linkLabel="The moderation queue"
-          retry={() => void moderation.refetch()}
-          title="Waiting for a verdict"
-        >
-          {(moderation.data?.rows ?? []).map((row) => (
-            <Group gap="sm" justify="space-between" key={row.id} wrap="nowrap">
-              <Text fz="xs" truncate="end">
-                {row.product_name} · {row.title || "No title"}
-              </Text>
-              <Text c="dimmed" ff="var(--font-mono)" fz="xs">
-                {row.rating}/5
-              </Text>
-            </Group>
-          ))}
-        </ExceptionStrip>
-
-        <ExceptionStrip
           emptyNote="No events recorded yet. On a running shop that is worth looking into."
           href="/audit"
           isError={audit.isError}
@@ -205,37 +137,6 @@ export function ModuleOverview() {
             </Group>
           ))}
         </ExceptionStrip>
-
-        <Stack gap="sm">
-          <SectionHeading
-            aside={
-              <Text c="dimmed" size="xs">
-                {VOLUME_DAYS} days
-              </Text>
-            }
-            level="h3"
-            title="Orders per day"
-          />
-
-          {volume.isError ? (
-            <Text c="dimmed" size="xs">
-              The window could not be read.
-            </Text>
-          ) : volume.volume ? (
-            <Stack gap={6}>
-              <BitColumns days={volume.volume.days} />
-              {volume.volume.truncated ? (
-                <Text c="dimmed" size="xs">
-                  {VOLUME_TRUNCATED_NOTE}
-                </Text>
-              ) : null}
-            </Stack>
-          ) : (
-            <Text c="dimmed" size="xs">
-              Counting…
-            </Text>
-          )}
-        </Stack>
       </Stack>
     </ModuleErrorBoundary>
   );

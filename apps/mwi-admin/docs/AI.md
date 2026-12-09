@@ -4,8 +4,14 @@
 
 The staff console for **Microworld**, a single-vendor tech store in Nepal. One
 login per person who works there, and every surface the store is run from:
-catalogue and taxonomy, stock, the order queue, customers, review moderation,
-the company profile, account management, the audit log, and the policy registry.
+catalogue and taxonomy, stock, the storefront's editorial surfaces, campaign
+deals, the company profile, account management, the audit log and backups.
+
+**The rebuild (2026-12-10).** The store sells over WhatsApp, so the console was
+cut to what that needs: orders, customers, reviews and the policy registry were
+**removed**, and content, campaigns and backups are being added against backend
+0.4. The plan of record is `docs/requirements/mwi-admin-rebuild.md` and its
+progress `.todo/mwi-admin-rebuild-todo.md`.
 
 It sits over a Django/DRF backend that is **fully documented and fully built**
 — 130 registered endpoints, 94 of which belong to this app. The storefront the
@@ -38,11 +44,9 @@ in that file's docblock) and delete the fixture file **in the same commit**.
 ### What exists today
 
 **Phases 0–9.** The scaffold, the contract intake, identity, the catalogue's
-structure, products and stock, the order queue, customer oversight and review
-moderation, the four governance surfaces — the company profile, staff accounts,
-the audit log and the policy registry — the landing dashboard, and the chrome:
-an authority-aware rail and a command palette over products, orders and
-customers.
+structure, products and stock, the governance surfaces — the company profile,
+staff accounts and the audit log — the landing dashboard, and the chrome: an
+authority-aware rail and a command palette over products.
 
 **Every one of the 94 endpoints this app owns now has a screen behind it.**
 `docs/backend/_project/COVERAGE.md` has no unmapped rows left. The dashboard and the chrome are built. **What remains is only the live
@@ -64,10 +68,6 @@ it is a count taken from a list that does not exist yet.
 `/catalogue` is the taxonomy — six `inventory` resources in four tabs, with a
 depth-3 category tree and a product-type master-detail. It is the phase
 everything else in the catalogue depends on.
-
-Customer oversight is **read-only by contract** — there is no admin edit of a
-profile, and no admin view of a customer's wishlist or reviews (`customers` §9).
-The only writes are block and restore.
 
 **The rail is authority-aware from Phase 7 on.** `navigationFor(isSuperadmin)`
 drops `/accounts` for an `admin` — hidden, not disabled, because a greyed row
@@ -115,25 +115,12 @@ Every route below is `app/(admin)/…` unless the Layout column says otherwise.
 | `/catalogue/products/[id]`     | `ModuleProductEdit`         | `app/(admin)/layout.tsx`            |
 | `/catalogue/stock`             | `ModuleStock`               | `app/(admin)/layout.tsx`            |
 | `/catalogue/stock/[variantId]` | `ModuleStockLedger`         | `app/(admin)/layout.tsx`            |
-| `/orders`                      | `ModuleOrders`              | `app/(admin)/layout.tsx`            |
-| `/orders/new`                  | `ModuleOrderNew`            | `app/(admin)/layout.tsx`            |
-| `/orders/[id]`                 | `ModuleOrderView`           | `app/(admin)/layout.tsx`            |
-| `/customers`                   | `ModuleCustomers`           | `app/(admin)/layout.tsx`            |
-| `/customers/[id]`              | `ModuleCustomerView`        | `app/(admin)/layout.tsx`            |
-| `/reviews`                     | `ModuleReviews`             | `app/(admin)/layout.tsx`            |
 | `/company`                     | `ModuleCompany`             | `app/(admin)/layout.tsx`            |
 | `/accounts`                    | `ModuleAccounts`            | `app/(admin)/layout.tsx`            |
 | `/accounts/[id]`               | `ModuleAccountView`         | `app/(admin)/layout.tsx`            |
 | `/audit`                       | `ModuleAudit`               | `app/(admin)/layout.tsx`            |
 | `/audit/[id]`                  | `ModuleAuditView`           | `app/(admin)/layout.tsx`            |
-| `/policy`                      | `ModulePolicy`              | `app/(admin)/layout.tsx`            |
-| `/policy/[permissionKey]`      | `ModulePolicyDetail`        | `app/(admin)/layout.tsx`            |
 | `/security`                    | `ModuleSecurity`            | `app/(admin)/layout.tsx`            |
-
-**`/orders` reads `?q=` off the address** and seeds the search box with it, because
-there is no per-customer order endpoint — the customer profile's "orders by this
-customer" link is this queue filtered by their email. It is the only route in the
-app that reads a query parameter.
 
 `app/(admin)/loading.tsx` re-exports `BrandSplash` as the segment's Suspense
 fallback. It is a re-export like every other file in `app/`.
@@ -196,25 +183,19 @@ reload bounces a signed-in operator to the door.
 **The table grows as phases land.** Every module's type is fixed in
 `.todo/implementation-admin.md` before it is built.
 
-| Module    | Path                         | Type              | Route                                               | Module AI map                           |
-| --------- | ---------------------------- | ----------------- | --------------------------------------------------- | --------------------------------------- |
-| Auth      | `modules/core/auth`          | `[CUSTOM]`        | `/sign-in`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`          |
-| Security  | `modules/core/security`      | `[CUSTOM]`        | `/security`                                         | `modules/core/security/docs/AI.md`      |
-| Taxonomy  | `modules/catalogue/taxonomy` | `[CUSTOM]`        | `/catalogue`                                        | `modules/catalogue/taxonomy/docs/AI.md` |
-| Products  | `modules/catalogue/products` | `[MULTI_PAGE]`    | `/catalogue/products` ·`/new` ·`/[id]`              | `modules/catalogue/products/docs/AI.md` |
-| Stock     | `modules/catalogue/stock`    | `[MULTI_PAGE]`    | `/catalogue/stock` ·`/[variantId]`                  | `modules/catalogue/stock/docs/AI.md`    |
-| Orders    | `modules/orders`             | `[MULTI_PAGE]`    | `/orders` ·`/new` ·`/[id]`                          | `modules/orders/docs/AI.md`             |
-| Customers | `modules/customers`          | `[MULTI_PAGE]`    | `/customers` ·`/[id]`                               | `modules/customers/docs/AI.md`          |
-| Reviews   | `modules/reviews`            | `[CONTAINED]`     | `/reviews`                                          | `modules/reviews/docs/AI.md`            |
-| Company   | `modules/company`            | `[CUSTOM]`        | `/company`                                          | `modules/company/docs/AI.md`            |
-| Accounts  | `modules/accounts`           | `[MULTI_PAGE]`    | `/accounts` ·`/[id]` — **superadmin only**          | `modules/accounts/docs/AI.md`           |
-| Audit     | `modules/audit`              | `[MULTI_PAGE]`    | `/audit` ·`/[id]`                                   | `modules/audit/docs/AI.md`              |
-| Policy    | `modules/policy`             | `[CUSTOM]`        | `/policy` ·`/[permissionKey]`                       | `modules/policy/docs/AI.md`             |
-| Overview  | `modules/overview`           | `[NOT_CONTAINED]` | `/`                                                 | `modules/overview/docs/AI.md`           |
+| Module   | Path                         | Type           | Route                                               | Module AI map                           |
+| -------- | ---------------------------- | -------------- | --------------------------------------------------- | --------------------------------------- |
+| Auth     | `modules/core/auth`          | `[CUSTOM]`     | `/sign-in`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`          |
+| Security | `modules/core/security`      | `[CUSTOM]`     | `/security`                                         | `modules/core/security/docs/AI.md`      |
+| Taxonomy | `modules/catalogue/taxonomy` | `[CUSTOM]`     | `/catalogue`                                        | `modules/catalogue/taxonomy/docs/AI.md` |
+| Products | `modules/catalogue/products` | `[MULTI_PAGE]` | `/catalogue/products` ·`/new` ·`/[id]`              | `modules/catalogue/products/docs/AI.md` |
+| Stock    | `modules/catalogue/stock`    | `[MULTI_PAGE]` | `/catalogue/stock` ·`/[variantId]`                  | `modules/catalogue/stock/docs/AI.md`    |
+| Accounts | `modules/accounts`           | `[MULTI_PAGE]` | `/accounts` ·`/[id]` — **superadmin only**          | `modules/accounts/docs/AI.md`           |
+| Audit    | `modules/audit`              | `[MULTI_PAGE]` | `/audit` ·`/[id]`                                   | `modules/audit/docs/AI.md`              |
 
 `modules/catalogue/` carries a group barrel (`modules/catalogue/index.ts`) because
-three modules nest under it. `orders`, `customers` and `reviews` are top-level and
-each route imports its module directly — there is no `modules/index.ts`, and adding
+three modules nest under it. Top-level modules (`company`, `accounts`, `audit`, …)
+are imported by their routes directly — there is no `modules/index.ts`, and adding
 one would be a second place for the same fact to go stale.
 
 **The folder is `taxonomy`; the navigation says "Structure".** Nobody behind a
@@ -234,7 +215,7 @@ to it at all.
 - **`superadmin`** — the store owner. Account management and the eight
   structural catalogue deletes. Does not run day-to-day operations.
 - **`admin`** — everyone who works in the store. Full authority over catalogue,
-  stock, orders, customers, moderation and the company profile. Manages no
+  stock, the storefront's content, campaigns and the company profile. Manages no
   accounts and deletes no structural catalogue records.
 
 The eight superadmin-only deletes are read from `requires_superadmin` in
@@ -284,7 +265,6 @@ exported from `@/components`.
 | `Delta`                  | `components/delta/`           | a movement: direction glyph plus mono number. Red only when the movement is bad news — the signed `quantity` on a stock ledger row is its Phase 4 job |
 | `BitSpark`               | `components/bit-spark/`       | a sparkline as a trail of 2px cells                                                                                                                   |
 | `BitSplit`               | `components/bit-split/`       | three ordered parts of a whole, as a row of cells. **No call site yet** — see the component's own note                                                |
-| `BitColumns`             | `components/bit-columns/`     | days of volume as stacked cells, one cell = N items, with the scale printed. **Its `DayVolume` shape is inherited and Phase 8 reshapes it**           |
 | `StepChart`              | `components/step-chart/`      | a time series in horizontal and vertical steps, never curves                                                                                          |
 | `DottedBaseline`         | `components/dotted-baseline/` | every chart's baseline: a run of 2px cells inside a parent `<svg>`                                                                                    |
 
