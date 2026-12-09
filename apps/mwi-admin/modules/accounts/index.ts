@@ -8,6 +8,7 @@ export { ModuleAccounts } from "./accounts";
 export { ModuleAccountView } from "./pages/view";
 
 export type {
+  AccountAdmin,
   AccountCreateResult,
   AdminRevokeSessionsInput,
   AuthErrorCode,

@@ -189,7 +189,65 @@ export const AUTH_EVENT_TONES = {
     color: "ink",
     description: "A superadmin cleared enrolment.",
   },
+  password_reset_requested: {
+    label: "Password reset requested",
+    color: "gray",
+    description: "A reset link was asked for by email.",
+  },
+  password_reset: {
+    label: "Password reset by link",
+    color: "ink",
+    description: "Set from an emailed link. Every device was signed out.",
+  },
+  email_change_requested: {
+    label: "Email change requested",
+    color: "gray",
+    description:
+      "A link went to the new address. Nothing changes until it is opened.",
+  },
+  email_verified: {
+    label: "Email verified",
+    color: "ink",
+    description: "The address was proven by its link.",
+  },
+  email_change_reverted: {
+    label: "Email change undone",
+    color: "red",
+    description:
+      'The old address said "this wasn\'t me". The account was blocked.',
+  },
+  backup_codes_issued: {
+    label: "Backup codes issued",
+    color: "ink",
+    description: "Ten new codes replaced any old ones.",
+  },
+  backup_code_used: {
+    label: "Backup code used",
+    color: "ink",
+    description: "Signed in with a backup code instead of the authenticator.",
+  },
+  mfa_locked: {
+    label: "Two-factor locked",
+    color: "red",
+    description:
+      "Five wrong codes in a row. Code entry is paused for 15 minutes.",
+  },
 } satisfies StatusToneMap<AuthEventType>;
+
+// ─── Email — never applied on save ──────────────────────────────────────────
+
+/**
+ * `authenticate` 1.6.0: an email set on create or update is **held** in
+ * `pending_email` and a link goes to it. Only its owner can verify it — a
+ * superadmin cannot — so "Saved" alone would mislead.
+ */
+export const EMAIL_PENDING_HELP =
+  "A link is sent to this address. It becomes the account's email once that link is opened.";
+
+export const EMAIL_SAVED_PENDING =
+  "Saved. The new email applies once the link sent to it is opened.";
+
+export const EMAIL_TAKEN_MESSAGE = "Another account already uses this email.";
 
 // ─── Create — the one-time reveal ───────────────────────────────────────────
 
@@ -308,6 +366,8 @@ export function accountsRefusalFor(error: unknown): string {
       return "That device is already signed out. The list has been refreshed.";
     case "AUTH_USER_NOT_FOUND":
       return "That account could not be found. It may have been outside this console's reach all along.";
+    case "AUTH_EMAIL_TAKEN":
+      return EMAIL_TAKEN_MESSAGE;
     default:
       return "That could not be saved.";
   }

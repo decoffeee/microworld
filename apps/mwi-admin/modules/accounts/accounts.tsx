@@ -17,7 +17,7 @@ import { ACCOUNTS_HEADING, ACCOUNTS_LEAD } from "./accounts.constants";
 import { accountKeys } from "./accounts.keys";
 import { AccountsRefusal } from "./components/accounts-refusal";
 import { CreateAccountModal } from "./components/create-account-modal";
-import type { User } from "./accounts.types";
+import type { AccountAdmin } from "./accounts.types";
 
 /**
  * `/accounts` — every staff account, superadmin only.
@@ -88,7 +88,7 @@ export function ModuleAccounts() {
   return (
     <ModuleErrorBoundary moduleName="Accounts">
       <VisuallyHidden component="h1">Accounts</VisuallyHidden>
-      <DataTableShell<User>
+      <DataTableShell<AccountAdmin>
         columns={columns}
         dataKey="rows"
         defaultPageSize={DEFAULT_PAGE_SIZE}

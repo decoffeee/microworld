@@ -1,5 +1,5 @@
-import type { User } from "../../accounts.types";
+import type { AccountAdmin } from "../../accounts.types";
 
 export interface SecureAccountPanelProps {
-  account: User;
+  account: AccountAdmin;
 }

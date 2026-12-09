@@ -25,6 +25,8 @@ import { fieldMessages } from "@/lib/types";
 import {
   CREATE_ACCOUNT_PASSWORD_HELP,
   CREATE_ACCOUNT_TITLE,
+  EMAIL_PENDING_HELP,
+  EMAIL_TAKEN_MESSAGE,
   NO_REVEAL_NOTE,
   TEMP_PASSWORD_TITLE,
   accountsErrorCode,
@@ -118,6 +120,7 @@ function CreateAccountForm({ onClose }: { onClose: () => void }) {
   const createAccount = useCreateAccount();
   const [temporaryPassword, setTemporaryPassword] = useState<string>();
   const [usernameTaken, setUsernameTaken] = useState<string>();
+  const [emailTaken, setEmailTaken] = useState<string>();
   const [passwordErrors, setPasswordErrors] = useState<string[]>();
   const [refusal, setRefusal] = useState<string>();
 
@@ -160,6 +163,7 @@ function CreateAccountForm({ onClose }: { onClose: () => void }) {
           validation={[createAccountSchema]}
           finalSubmitFn={async (values) => {
             setUsernameTaken(undefined);
+            setEmailTaken(undefined);
             setPasswordErrors(undefined);
             setRefusal(undefined);
             try {
@@ -187,6 +191,10 @@ function CreateAccountForm({ onClose }: { onClose: () => void }) {
                 setUsernameTaken("That username is already taken.");
                 return { ok: false };
               }
+              if (code === "AUTH_EMAIL_TAKEN") {
+                setEmailTaken(EMAIL_TAKEN_MESSAGE);
+                return { ok: false };
+              }
               if (code === "AUTH_PASSWORD_WEAK") {
                 setPasswordErrors(
                   fieldMessages(accountsErrorDetails(error), "password"),
@@ -200,6 +208,7 @@ function CreateAccountForm({ onClose }: { onClose: () => void }) {
           }}
         >
           <Fields
+            emailTaken={emailTaken}
             passwordErrors={passwordErrors}
             refusal={refusal}
             usernameTaken={usernameTaken}
@@ -211,10 +220,12 @@ function CreateAccountForm({ onClose }: { onClose: () => void }) {
 }
 
 function Fields({
+  emailTaken,
   passwordErrors,
   refusal,
   usernameTaken,
 }: {
+  emailTaken?: string;
   passwordErrors?: string[];
   refusal?: string;
   usernameTaken?: string;
@@ -242,7 +253,13 @@ function Fields({
 
       <TextInput label="Display name" {...form.getInputProps("display_name")} />
       <TextInput label="Full name" {...form.getInputProps("full_name")} />
-      <TextInput label="Email" type="email" {...form.getInputProps("email")} />
+      <TextInput
+        description={EMAIL_PENDING_HELP}
+        label="Email"
+        type="email"
+        {...form.getInputProps("email")}
+        error={emailTaken ?? form.getInputProps("email").error}
+      />
       <TextInput label="Phone" {...form.getInputProps("phone")} />
 
       <Stack gap={4}>

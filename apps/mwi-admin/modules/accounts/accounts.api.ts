@@ -8,6 +8,7 @@ import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
 
 import { accountsErrorCode } from "./accounts.constants";
 import type {
+  AccountAdmin,
   AccountCreateResult,
   AdminRevokeSessionsInput,
   AuthEvent,
@@ -17,7 +18,6 @@ import type {
   RevokeResult,
   Session,
   UpdateAccountValues,
-  User,
 } from "./accounts.types";
 
 /**
@@ -63,11 +63,11 @@ function statusOf(error: unknown): number | undefined {
 export async function listAccounts(
   page: number,
   pageSize: number,
-): Promise<{ rows: User[]; total: number }> {
+): Promise<{ rows: AccountAdmin[]; total: number }> {
   try {
-    const response = (await api.get<User[]>("/auth/users/", {
+    const response = (await api.get<AccountAdmin[]>("/auth/users/", {
       params: toQuery(listParams({ page, pageSize })),
-    })) as ApiResponse<User[]>;
+    })) as ApiResponse<AccountAdmin[]>;
     return { rows: response.data ?? [], total: response.meta?.count ?? 0 };
   } catch (error) {
     if (isPageOutOfRange(statusOf(error), page)) return { rows: [], total: 0 };
@@ -83,8 +83,8 @@ export async function listAccounts(
  * exist, or it is the caller's own id. The caller renders one screen naming
  * all three; see `ACCOUNT_NOT_FOUND_NOTE`.
  */
-export async function getAccount(id: string): Promise<User> {
-  const { data } = await api.get<User>(`/auth/users/${id}/`);
+export async function getAccount(id: string): Promise<AccountAdmin> {
+  const { data } = await api.get<AccountAdmin>(`/auth/users/${id}/`);
   return data;
 }
 
@@ -125,8 +125,8 @@ export async function createAccount(
 export async function updateAccount(
   id: string,
   values: UpdateAccountValues,
-): Promise<User> {
-  const { data } = await api.patch<User>(`/auth/users/${id}/`, values);
+): Promise<AccountAdmin> {
+  const { data } = await api.patch<AccountAdmin>(`/auth/users/${id}/`, values);
   return data;
 }
 

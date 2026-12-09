@@ -25,7 +25,7 @@ import { Mono } from "@/components";
 import { formatGregorianDateTime } from "@/lib/bs";
 
 import { AUTHORITY_TONES, AUTH_EVENT_TONES } from "./accounts.constants";
-import type { AuthEvent, User } from "./accounts.types";
+import type { AccountAdmin, AuthEvent } from "./accounts.types";
 
 /**
  * The two column sets the requirements doc fixes for this module: the queue
@@ -71,7 +71,7 @@ import type { AuthEvent, User } from "./accounts.types";
  */
 export function buildAccountColumns(
   selfId: string | undefined,
-): DataTableShellColumn<User>[] {
+): DataTableShellColumn<AccountAdmin>[] {
   return [
     {
       accessor: "display_name",
@@ -98,7 +98,7 @@ export function buildAccountColumns(
       render: (row) => <Mono>{row.username}</Mono>,
     },
     {
-      ...statusColumn<User, User["authority_type"]>({
+      ...statusColumn<AccountAdmin, AccountAdmin["authority_type"]>({
         accessor: "authority_type",
         title: "Tier",
         tones: AUTHORITY_TONES,
@@ -111,7 +111,7 @@ export function buildAccountColumns(
       icon: EnvelopeSimpleIcon,
     },
     {
-      ...booleanColumn<User>({
+      ...booleanColumn<AccountAdmin>({
         accessor: "is_active",
         title: "Access",
         trueLabel: "Active",
@@ -120,7 +120,7 @@ export function buildAccountColumns(
       icon: CheckCircleIcon,
     },
     {
-      ...booleanColumn<User>({
+      ...booleanColumn<AccountAdmin>({
         accessor: "mfa_enabled",
         title: "MFA",
         trueLabel: "On",
@@ -129,7 +129,7 @@ export function buildAccountColumns(
       icon: ShieldCheckIcon,
     },
     {
-      ...booleanColumn<User>({
+      ...booleanColumn<AccountAdmin>({
         accessor: "must_change_password",
         title: "Must change password",
         trueLabel: "Yes",
@@ -138,7 +138,7 @@ export function buildAccountColumns(
       icon: LockKeyIcon,
     },
     {
-      ...dateColumn<User>({
+      ...dateColumn<AccountAdmin>({
         accessor: "last_login",
         title: "Last login",
         emptyLabel: "Never",

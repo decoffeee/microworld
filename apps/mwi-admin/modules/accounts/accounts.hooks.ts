@@ -5,7 +5,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import * as api from "./accounts.api";
-import { accountsRefusalFor } from "./accounts.constants";
+import { accountsRefusalFor, EMAIL_SAVED_PENDING } from "./accounts.constants";
 import { accountEventKeys, accountKeys } from "./accounts.keys";
 import type {
   AdminRevokeSessionsInput,
@@ -67,7 +67,11 @@ export function useUpdateAccount(id: string) {
 
   return useAppMutation({
     mutationFn: (values: UpdateAccountValues) => api.updateAccount(id, values),
-    successMessage: "Account details saved.",
+    // An email is held as pending, never applied on save (1.6.0).
+    successMessage: (account, values) =>
+      values.email && account.pending_email === values.email
+        ? EMAIL_SAVED_PENDING
+        : "Account details saved.",
     errorMessage: accountsRefusalFor,
     onSuccess: (user) => {
       queryClient.setQueryData(accountKeys.detail(id), user);
