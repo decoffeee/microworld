@@ -2,12 +2,19 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { listAuditEvents } from "@/modules/audit";
+import { listCampaigns } from "@/modules/campaigns";
 import { listLowStockVariants, listProducts } from "@/modules/catalogue";
+import { listCollections } from "@/modules/storefront/collections";
+import { listHeroSlides } from "@/modules/storefront/hero";
 
-import { STRIP_ROWS } from "./overview.constants";
+import { ENDING_SOON_HOURS, STRIP_ROWS } from "./overview.constants";
 import { overviewKeys } from "./overview.keys";
-import type { OverviewCounts, TileCount } from "./overview.types";
+import type {
+  AttentionItem,
+  AttentionList,
+  OverviewCounts,
+  TileCount,
+} from "./overview.types";
 
 /**
  * The dashboard's data layer — counts and strips.
@@ -39,30 +46,127 @@ export function useOverviewCounts(): OverviewCounts {
     queryFn: () => listLowStockVariants(COUNT_PAGE),
   });
 
+  const live = useQuery({
+    queryKey: overviewKeys.list({ scope: "campaigns-live" }),
+    queryFn: () => listCampaigns({ ...COUNT_PAGE, filters: { state: "live" } }),
+  });
+
+  const scheduled = useQuery({
+    queryKey: overviewKeys.list({ scope: "campaigns-scheduled" }),
+    queryFn: () =>
+      listCampaigns({ ...COUNT_PAGE, filters: { state: "scheduled" } }),
+  });
+
+  const collections = useLiveCollections();
+  const slides = useHeroSlides();
+
+  const liveCollections = (collections.data ?? []).filter((c) => c.is_live);
+  const liveSlides = (slides.data?.rows ?? []).filter((s) => s.is_live);
+
   return {
     draftProducts: fromOne(drafts),
     lowStockVariants: fromOne(lowStock),
+    liveCampaigns: fromOne(live),
+    scheduledCampaigns: fromOne(scheduled),
+    storefrontLive: {
+      value: liveCollections.length + liveSlides.length,
+      isPending: collections.isPending || slides.isPending,
+      isError: collections.isError || slides.isError,
+      refetch: () => {
+        void collections.refetch();
+        void slides.refetch();
+      },
+    },
+    liveCollections: liveCollections.length,
+    liveSlides: liveSlides.length,
   };
 }
 
-/** The first few low-stock variants, for the exception strip. */
+/**
+ * What needs a person today, from three small reads.
+ *
+ * - a live campaign ending within 48 h (its deals stop showing);
+ * - a live collection with nothing the storefront can show;
+ * - a live hero slide whose product the storefront is not showing.
+ *
+ * Campaigns with dead deals are **not** listed: finding them needs every
+ * campaign's item list. "Now" is read inside the query function, not in
+ * render, so the list is as of its last fetch.
+ */
+export function useAttention(): AttentionList {
+  const ending = useQuery({
+    queryKey: overviewKeys.list({ scope: "campaigns-ending" }),
+    queryFn: async () => {
+      const { rows } = await listCampaigns({
+        page: 1,
+        pageSize: 100,
+        filters: { state: "live" },
+      });
+      const horizon = Date.now() + ENDING_SOON_HOURS * 3_600_000;
+      return rows.filter((row) => Date.parse(row.ends_at) <= horizon);
+    },
+  });
+  const collections = useLiveCollections();
+  const slides = useHeroSlides();
+
+  const items: AttentionItem[] = [
+    ...(ending.data ?? []).map((row) => ({
+      key: `campaign-${row.id}`,
+      label: row.name,
+      reason: `Deal ends within ${ENDING_SOON_HOURS} hours`,
+      href: `/campaigns/${row.id}`,
+    })),
+    ...(collections.data ?? [])
+      .filter((row) => row.is_live && row.visible_item_count === 0)
+      .map((row) => ({
+        key: `collection-${row.id}`,
+        label: row.card_title || row.label,
+        reason: "Live, but none of its products is on the storefront",
+        href: `/storefront/collections/${row.id}`,
+      })),
+    ...(slides.data?.rows ?? [])
+      .filter((row) => row.is_live && !row.is_visible)
+      .map((row) => ({
+        key: `slide-${row.id}`,
+        label: row.product.name,
+        reason: "Live hero slide whose product is not shown",
+        href: "/storefront/hero",
+      })),
+  ];
+
+  return {
+    items,
+    isPending: ending.isPending || collections.isPending || slides.isPending,
+    isError: ending.isError || collections.isError || slides.isError,
+    refetch: () => {
+      void ending.refetch();
+      void collections.refetch();
+      void slides.refetch();
+    },
+  };
+}
+
+/** Every collection — small by nature, and shared by the tile and the list. */
+function useLiveCollections() {
+  return useQuery({
+    queryKey: overviewKeys.list({ scope: "collections" }),
+    queryFn: async () =>
+      (await listCollections({ page: 1, pageSize: 100 })).rows,
+  });
+}
+
+/** Every hero slide (capped at 20) — shared by the tile and the list. */
+function useHeroSlides() {
+  return useQuery({
+    queryKey: overviewKeys.list({ scope: "hero" }),
+    queryFn: listHeroSlides,
+  });
+}
+
 export function useLowStockStrip() {
   return useQuery({
     queryKey: overviewKeys.list({ scope: "low-stock-strip" }),
     queryFn: () => listLowStockVariants({ page: 1, pageSize: STRIP_ROWS }),
-  });
-}
-
-/** The newest few audit events. */
-export function useAuditStrip() {
-  return useQuery({
-    queryKey: overviewKeys.list({ scope: "audit-strip" }),
-    queryFn: () =>
-      listAuditEvents({
-        page: 1,
-        pageSize: STRIP_ROWS,
-        filters: { order: "desc" },
-      }),
   });
 }
 

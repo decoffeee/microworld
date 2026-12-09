@@ -26,3 +26,6 @@ export const FRESHNESS_NOTE =
 export const STRIP_ROWS = 5;
 
 export const EMPTY_NOTE = "Nothing needs you right now.";
+
+/** A live campaign ending inside this many hours goes on "Needs attention". */
+export const ENDING_SOON_HOURS = 48;

@@ -1,23 +1,40 @@
 /**
- * The dashboard's own shapes.
+ * What the overview holds.
  *
- * None of these is a wire type. **There is no analytics endpoint** — every
- * figure here is `meta.count` from a filtered list query with `?page_size=1`.
- * So these types describe what this page *computes*.
+ * `TileCount` is one figure and its own load state — each tile loads and
+ * fails on its own, so one slow endpoint never blanks the rest.
  */
 
-/** One tile's figure, or the reason there isn't one. */
 export interface TileCount {
   value: number;
-  /** True while the count is being taken. */
   isPending: boolean;
-  /** True when the query failed — the tile shows a retry, the others render. */
   isError: boolean;
   refetch: () => void;
 }
 
-/** The counts behind the catalogue tiles. */
 export interface OverviewCounts {
   draftProducts: TileCount;
   lowStockVariants: TileCount;
+  liveCampaigns: TileCount;
+  /** Context under the live-deals figure. */
+  scheduledCampaigns: TileCount;
+  /** Live collections + live hero slides. */
+  storefrontLive: TileCount;
+  liveCollections: number;
+  liveSlides: number;
+}
+
+/** One row of the "Needs attention" list — a sentence and where to fix it. */
+export interface AttentionItem {
+  key: string;
+  label: string;
+  reason: string;
+  href: string;
+}
+
+export interface AttentionList {
+  items: AttentionItem[];
+  isPending: boolean;
+  isError: boolean;
+  refetch: () => void;
 }

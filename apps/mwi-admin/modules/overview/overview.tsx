@@ -6,7 +6,6 @@ import { ModuleErrorBoundary } from "@peppermint/admin";
 import { Anchor, Group, Stack, Text, Title } from "@peppermint/ui";
 
 import { StatTiles } from "@/components";
-import { formatGregorianDateTime } from "@/lib/bs";
 
 import { CountTile, ExceptionStrip } from "./components";
 import {
@@ -16,7 +15,7 @@ import {
   OVERVIEW_LEAD,
 } from "./overview.constants";
 import {
-  useAuditStrip,
+  useAttention,
   useLowStockStrip,
   useOverviewCounts,
 } from "./overview.hooks";
@@ -41,22 +40,16 @@ import {
  * ### Output contract
  *
  * Loading and request-failed are per-region, so one slow or broken count
- * leaves the others readable. Empty is `EMPTY_NOTE` when every count is
- * genuinely zero. Permission-denied is N/A: any staff account may read every
+ * leaves the others readable. Empty is "Needs attention"'s own sentence
+ * (`EMPTY_NOTE`). Permission-denied is N/A: any staff account may read every
  * figure here. There are no mutations.
  */
 export function ModuleOverview() {
   const counts = useOverviewCounts();
   const lowStock = useLowStockStrip();
-  const audit = useAuditStrip();
+  const attention = useAttention();
 
-  /**
-   * "Nothing needs attention" is only true when we actually asked and got zero.
-   * A count still pending or failed reads as `0` in `TileCount.value`.
-   */
-  const tiles = [counts.draftProducts, counts.lowStockVariants];
-  const allSettled = tiles.every((tile) => !tile.isPending && !tile.isError);
-  const nothingToDo = allSettled && tiles.every((tile) => tile.value === 0);
+  const scheduled = counts.scheduledCampaigns;
 
   return (
     <ModuleErrorBoundary moduleName="Overview">
@@ -82,13 +75,27 @@ export function ModuleOverview() {
               label="Variants low on stock"
               note="At or under their threshold"
             />
+            <CountTile
+              count={counts.liveCampaigns}
+              href="/campaigns"
+              label="Live deals"
+              note={
+                scheduled.isPending || scheduled.isError
+                  ? "Campaigns showing now"
+                  : `${scheduled.value} more scheduled`
+              }
+            />
+            <CountTile
+              count={counts.storefrontLive}
+              href="/storefront/collections"
+              label="Live on the home page"
+              note={`${counts.liveCollections} collections · ${counts.liveSlides} hero slides`}
+            />
           </StatTiles>
 
           <Text c="dimmed" size="xs">
             {FRESHNESS_NOTE}
           </Text>
-
-          {nothingToDo ? <Text size="sm">{EMPTY_NOTE}</Text> : null}
         </Stack>
 
         <ExceptionStrip
@@ -118,21 +125,31 @@ export function ModuleOverview() {
         </ExceptionStrip>
 
         <ExceptionStrip
-          emptyNote="No events recorded yet. On a running shop that is worth looking into."
-          href="/audit"
-          isError={audit.isError}
-          isPending={audit.isPending}
-          linkLabel="The whole log"
-          retry={() => void audit.refetch()}
-          title="Latest activity"
+          emptyNote={EMPTY_NOTE}
+          href="/campaigns"
+          isError={attention.isError}
+          isPending={attention.isPending}
+          linkLabel="All campaigns"
+          retry={attention.refetch}
+          title="Needs attention"
         >
-          {(audit.data?.rows ?? []).map((row) => (
-            <Group gap="sm" justify="space-between" key={row.id} wrap="nowrap">
-              <Text fz="xs" truncate="end">
-                {row.action} · {row.entity_type}
-              </Text>
-              <Text c="dimmed" ff="var(--font-mono)" fz="xs">
-                {formatGregorianDateTime(row.created_at)}
+          {attention.items.map((item) => (
+            <Group
+              gap="sm"
+              justify="space-between"
+              key={item.key}
+              wrap="nowrap"
+            >
+              <Anchor
+                component={Link}
+                href={item.href}
+                size="xs"
+                truncate="end"
+              >
+                {item.label}
+              </Anchor>
+              <Text c="dimmed" fz="xs" ta="right">
+                {item.reason}
               </Text>
             </Group>
           ))}
