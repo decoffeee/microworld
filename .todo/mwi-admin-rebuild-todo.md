@@ -10,6 +10,13 @@ Branch: `dev/mwi-admin-rebuild`. Single source of truth for this work.
 - Product editor: update in place (tabs), not a guided builder.
 - Landing `/`: catalogue-health overview.
 
+**Round 2 decisions (2026-12-10):** Markdown = Write/Preview tabs (adds react-markdown +
+remark-gfm); reorder = ↑/↓ buttons (collection items keep drag, one PUT); slugs =
+warn + allow; campaigns = publish only from detail, dates locked once ended, warn on
+non-default variant, flag dead deals, Draft/Paused labels; identity = backup codes,
+forgot password (/reset-password), own profile edit (no email change); audit keeps
+orders/customers events. Work happens in worktree `../microworld-admin-rebuild`.
+
 ## Phase 0 — Setup
 
 - [x] Branch `dev/mwi-admin-rebuild`
@@ -17,16 +24,16 @@ Branch: `dev/mwi-admin-rebuild`. Single source of truth for this work.
 
 ## Phase 1 — Contract re-intake (docs only)
 
-- [ ] Re-copy consumer contract into `apps/mwi-admin/docs/backend/` (inventory, company, authenticate, audit, core) + add content, promotions, backups; refresh `INTAKE.md`
-- [ ] Drift digests `docs/api-contracts/<domain>.md` for every kept/new domain
-- [ ] Delete orders, customers, policy_engine intake + digests
+- [x] Re-copy consumer contract into `apps/mwi-admin/docs/backend/` (inventory, company, authenticate, audit, core) + add content, promotions, backups; refresh `INTAKE.md`
+- [x] Drift digests `docs/api-contracts/<domain>.md` for every kept/new domain
+- [x] Delete orders, customers, policy_engine intake + digests
 
 ## Phase 2 — Round 2 + requirements
 
-- [ ] design-decisions 2.2–2.5 + Phase 3
-- [ ] Tuner gap analysis (A–M) → one batched interview
-- [ ] `docs/requirements/mwi-admin-rebuild.md` + /verify 2c
-- [ ] Commit `[mwi-admin/rebuild] docs: tuned requirements`
+- [x] design-decisions 2.2–2.5 + Phase 3
+- [x] Tuner gap analysis (A–M) → one batched interview
+- [x] `docs/requirements/mwi-admin-rebuild.md` + /verify 2c
+- [x] Commit `[mwi-admin/rebuild] docs: tuned requirements`
 
 ## Phase 3 — Remove dropped modules
 
