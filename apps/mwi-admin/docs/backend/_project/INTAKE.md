@@ -31,61 +31,44 @@ cross-app dependency graph.
 
 ## Versions at intake
 
-| File                                   | Source                                           | Version | Dated      |
-| -------------------------------------- | ------------------------------------------------ | ------- | ---------- |
-| `_project/core-INTEGRATION.md`         | `backend/core/docs/INTEGRATION.md`               | 1.6.0   | 2026-08-18 |
-| `_project/FRONTEND_README.md`          | `FRONTEND_README.md`                             | 1.0.0   | 2026-07-22 |
-| `_project/project_overview.txt`        | `concepts/project_overview.txt`                  | —       | —          |
-| `_project/registry_export.json`        | `backend/core/policy_engine/docs/…`              | 1.0.0   | —          |
-| `_project/openapi.json`                | `backend/core/policy_engine/docs/…`              | 3.1.0   | —          |
-| `authenticate/INTEGRATION.md`          | `backend/authenticate/docs/INTEGRATION.md`       | 1.4.0   | 2026-08-18 |
-| `authenticate/authenticate_flows.md`   | `concepts/authenticate_flows.md`                 | —       | 2026-07-22 |
-| `inventory/INTEGRATION.md`             | `backend/inventory/docs/INTEGRATION.md`          | 1.2.0   | 2026-08-18 |
-| `inventory/inventory_flows.md`         | `concepts/inventory_flows.md`                    | —       | 2026-08-18 |
-| `orders/INTEGRATION.md`                | `backend/orders/docs/INTEGRATION.md`             | 1.1.0   | 2026-08-18 |
-| `orders/orders_flows.md`               | `concepts/orders_flows.md`                       | —       | 2026-08-18 |
-| `customers/INTEGRATION.md`             | `backend/customers/docs/INTEGRATION.md`          | 1.0.1   | 2026-08-18 |
-| `customers/customers_flows.md`         | `concepts/customers_flows.md`                    | —       | 2026-08-18 |
-| `company/INTEGRATION.md`               | `backend/company/docs/INTEGRATION.md`            | 1.0.0   | 2026-08-18 |
-| `company/company_flows.md`             | `concepts/company_flows.md`                      | —       | 2026-08-18 |
-| `audit/INTEGRATION.md`                 | `backend/audit/docs/INTEGRATION.md`              | 1.1.0   | 2026-07-24 |
-| `audit/audit_flows.md`                 | `concepts/audit_flows.md`                        | —       | 2026-07-24 |
-| `policy_engine/INTEGRATION.md`         | `backend/core/policy_engine/docs/INTEGRATION.md` | 1.0.0   | 2026-07-21 |
-| `policy_engine/policy_engine_flows.md` | `concepts/policy_engine_flows.md`                | —       | 2026-07-22 |
+Re-taken **2026-12-10** for the rebuild (`.todo/mwi-admin-rebuild-todo.md`),
+against backend **0.4.0 + Unreleased** (`.backend` HEAD `5a2e002`). The
+`orders`, `customers` and `policy_engine` copies were **removed**: this admin no
+longer has those screens. `content`, `promotions` and `backups` were added.
+
+| File                            | Source                                     | Version | Was   |
+| ------------------------------- | ------------------------------------------ | ------- | ----- |
+| `_project/core-INTEGRATION.md`  | `backend/core/docs/INTEGRATION.md`         | 1.31.0  | 1.6.0 |
+| `_project/FRONTEND_README.md`   | `FRONTEND_README.md`                       | 1.0.0   | 1.0.0 |
+| `_project/project_overview.txt` | `concepts/project_overview.txt`            | —       | —     |
+| `_project/registry_export.json` | `backend/core/policy_engine/docs/…`        | 254 eps | 130   |
+| `_project/openapi.json`         | `backend/core/policy_engine/docs/…`        | —       | —     |
+| `authenticate/INTEGRATION.md`   | `backend/authenticate/docs/INTEGRATION.md` | 1.7.2   | 1.4.0 |
+| `inventory/INTEGRATION.md`      | `backend/inventory/docs/INTEGRATION.md`    | 1.16.1  | 1.2.0 |
+| `company/INTEGRATION.md`        | `backend/company/docs/INTEGRATION.md`      | 1.4.1   | 1.0.0 |
+| `audit/INTEGRATION.md`          | `backend/audit/docs/INTEGRATION.md`        | 1.2.2   | 1.1.0 |
+| `content/INTEGRATION.md`        | `backend/content/docs/INTEGRATION.md`      | 1.3.0   | new   |
+| `promotions/INTEGRATION.md`     | `backend/promotions/docs/INTEGRATION.md`   | 1.1.1   | new   |
+| `backups/INTEGRATION.md`        | `backend/backups/docs/INTEGRATION.md`      | 1.0.0   | new   |
+
+Each domain folder also carries `concepts/<app>.txt` and `concepts/<app>_flows.md`
+as of the same date. `promotions` is consumed for **campaigns only** — coupons
+work through the cart, which no app uses.
 
 The version in the `**Version:**` header is the authority, not the last row of
 the `Change History` table — several of those tables are **not** in date order
 (`core-INTEGRATION.md` runs 1.0.0, 1.1.0, 1.6.0, 1.5.0, …). Read the header.
 
-`registry_export.json` reports **130 endpoints across 7 applications**, and CI
+`registry_export.json` reports **254 endpoints across 11 applications** (2026-12-10), and CI
 rejects any routed endpoint missing from it. It is therefore the authority on
 _which endpoints exist_. It is **not** the authority on payload shapes.
 
 ## Staleness flags — `FRONTEND_README.md` §6
 
-### ⚠ `authenticate_flows.md` predates its own contract by four weeks
-
-The flow file is dated **2026-07-22**; `authenticate/INTEGRATION.md` reached
-**1.4.0 on 2026-08-18**. Two changes landed inside that window, and one is
-breaking:
-
-- **1.3.0 (2026-07-25) — "Breaking: English-only names."** The `_np` /
-  `_romanized` columns were dropped and the `_en` fields renamed to bare, so
-  `User.full_name_en` became `User.full_name`. Any field name the flow file
-  spells is from **before** that rename.
-- 1.4.0 (2026-08-18) — the remainder.
-
-**Consequence for Phase 2:** read the flow file for the _sequence of screens and
-the order of calls_ — which is what a flow file is for, and which the rename did
-not touch — and take **every field name and every payload shape** from
-`authenticate/INTEGRATION.md` §4. Where the two disagree about a name, the
-`INTEGRATION.md` wins and the flow file is stale.
-
-### The rest are in step
-
-`audit` and `policy_engine` flow files are same-day or newer than their
-contracts. `inventory`, `orders`, `customers` and `company` were all published
-on 2026-08-18 alongside their contracts.
+None at the 2026-12-10 intake. Every flow file was updated with or after its
+contract (`authenticate_flows.md` is dated 2026-09-27; the 2026-07-22 copy that
+predated the English-only rename is gone). Where a flow file and an
+`INTEGRATION.md` still disagree about a field name, the `INTEGRATION.md` wins.
 
 ## Two rules that come from this intake and hold everywhere
 
