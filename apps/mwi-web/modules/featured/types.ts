@@ -23,6 +23,11 @@ export interface FeaturedCollection {
   productIds: string[];
 }
 
+/**
+ * The built-in collections: the home cards when no collection is published, and
+ * the pages those cards open. Live collections come from the content API
+ * (`modules/content`) and replace them.
+ */
 export const FEATURED_COLLECTIONS: FeaturedCollection[] = [
   {
     slug: "deals-of-the-month",

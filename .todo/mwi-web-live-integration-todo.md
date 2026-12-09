@@ -123,11 +123,11 @@ their data import.
 
 ### Phase 4: Explore + featured collection pages
 
-- [ ] `modules/explore/api/products.ts`: `useProductsList` calls `fetchProducts` with
+- [x] `modules/explore/api/products.ts`: `useExploreListing` (replaces `useProductsList`; shared with featured) calls `fetchProducts` with
       `include_facets=true`, `page_size=PAGE_SIZE`, and maps `{rows, meta}` →
       `{ items, total: meta.count, page, pageSize }` (the existing response type). Delete
       `DUMMY_PRODUCTS`.
-- [ ] Filter state → query, in a new `explore.utils.ts`:
+- [x] Filter state → query, in a new `explore.utils.ts`:
   - brands → `brands` (slugs)
   - categories → `category` (D3)
   - colors → `values` (swatch attribute value ids)
@@ -136,24 +136,24 @@ their data import.
   - priceRange → `price_min/price_max`, sent only when moved off `[0, PRICE_MAX]`
   - sort map → `newest|price_asc|price_desc|rating|popular`
   - search → `q`
-- [ ] `modules/explore/types.ts`: `FILTER_OPTIONS` stops being a static export and is
+- [x] `modules/explore/types.ts`: `FILTER_OPTIONS` stops being a static export and is
       built from `meta.facets` + navigation by `toFilterOptions()` (same object shape:
       `brands[]`, `categories[]`, `colors[{name,hex}]`, `releaseYears[]`, `processors[]`,
-      `ram[]`, `storage[]`). Option values carry slug/id; labels are unchanged.
-- [ ] `ExploreFiltersPanel.tsx`: read options from a new `options` prop instead of the
+      `ram[]`, `storage[]`). Labels stay the panel's values; a merged lookup maps them to slugs/ids.
+- [x] `ExploreFiltersPanel.tsx`: read options from a new `options` prop instead of the
       import. **Only the data reference changes**; the JSX loops stay identical.
-- [ ] `modules/explore/index.tsx`: also read `category`, `department` and `brands` from
+- [x] `modules/explore/index.tsx`: also read `category`, `department` and `brands` from
       the URL (the nav links now send them), keeping `q`/`brand` working
-- [ ] An out-of-range page renders as empty (`listTolerant` already does this);
+- [x] An out-of-range page renders as empty (`listTolerant` already does this);
       `VALIDATION_ERROR` behaves as an empty result rather than a crash
-- [ ] `modules/featured/api/collections.ts`:
+- [x] `modules/featured/api/collections.ts`:
       `useFeaturedCollection` ← `content/public/collections/<slug>/` (404 → `null` → the
       existing "no longer available" branch). `useCollectionProducts` ← the same listing
       with `collection=<slug>`; it omits `ordering` while the toolbar is on its default,
       so the collection keeps its curated order.
-- [ ] `modules/featured/types.ts`: keep the `FeaturedCollection` interface; the static
+- [x] `modules/featured/types.ts`: keep the `FeaturedCollection` interface; the static
       array is kept only as the home-card fallback (Phase 3)
-- [ ] Verify + commit `[mwi-web/explore] update: listing, facets and collections from the API`
+- [x] Verify + commit `[mwi-web/explore] update: listing, facets and collections from the API`
 
 ### Phase 5: Product detail
 

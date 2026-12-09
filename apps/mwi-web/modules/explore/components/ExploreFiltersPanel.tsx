@@ -15,16 +15,19 @@ import {
 import { TrashIcon } from "@peppermint/ui/icons";
 
 import { PANEL } from "@/config/theme/tokens";
-import type { ExploreFilters } from "../types";
-import { DEFAULT_FILTERS, FILTER_OPTIONS, PRICE_MAX } from "../types";
+import type { ExploreFilterOptions, ExploreFilters } from "../types";
+import { DEFAULT_FILTERS, PRICE_MAX } from "../types";
 
 interface ExploreFiltersPanelProps {
   filters: ExploreFilters;
+  /** The live options (`useExploreListing`). */
+  options: ExploreFilterOptions;
   onChange: (filters: ExploreFilters) => void;
 }
 
 export function ExploreFiltersPanel({
   filters,
+  options,
   onChange,
 }: ExploreFiltersPanelProps) {
   const hasActiveFilters = Object.entries(filters).some(([key, value]) => {
@@ -137,7 +140,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
-                {FILTER_OPTIONS.brands.map((brand) => (
+                {options.brands.map((brand) => (
                   <Checkbox
                     key={brand}
                     label={brand}
@@ -165,7 +168,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
-                {FILTER_OPTIONS.categories.map((category) => (
+                {options.categories.map((category) => (
                   <Checkbox
                     key={category}
                     label={category}
@@ -227,7 +230,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Group justify="center" gap="md">
-                {FILTER_OPTIONS.colors.map((color) => (
+                {options.colors.map((color) => (
                   <ColorSwatch
                     key={color.hex}
                     color={color.hex}
@@ -259,7 +262,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
-                {FILTER_OPTIONS.releaseYears.map((year) => (
+                {options.releaseYears.map((year) => (
                   <Checkbox
                     key={year}
                     label={year.toString()}
@@ -287,7 +290,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
-                {FILTER_OPTIONS.processors.map((processor) => (
+                {options.processors.map((processor) => (
                   <Checkbox
                     key={processor}
                     label={processor}
@@ -315,7 +318,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
-                {FILTER_OPTIONS.ram.map((ramOption) => (
+                {options.ram.map((ramOption) => (
                   <Checkbox
                     key={ramOption}
                     label={ramOption}
@@ -343,7 +346,7 @@ export function ExploreFiltersPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
-                {FILTER_OPTIONS.storage.map((storageOption) => (
+                {options.storage.map((storageOption) => (
                   <Checkbox
                     key={storageOption}
                     label={storageOption}

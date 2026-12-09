@@ -27,11 +27,15 @@ export function ModuleFeatured() {
   const [sort, setSort] = useState<SortOption>("release_date");
   const [page, setPage] = useState(1);
 
-  const { data: collection, isLoading: collectionLoading } =
-    useFeaturedCollection(slug);
+  const {
+    data: collection,
+    isLoading: collectionLoading,
+    isLive,
+  } = useFeaturedCollection(slug);
 
-  const { data, isLoading } = useCollectionProducts(
+  const { data, isLoading, options } = useCollectionProducts(
     slug,
+    { isLive, ready: collection !== undefined },
     debouncedSearch,
     filters,
     sort,
@@ -100,6 +104,7 @@ export function ModuleFeatured() {
             <Grid.Col span={{ base: 12, lg: 2 }}>
               <ExploreFiltersPanel
                 filters={filters}
+                options={options}
                 onChange={handleFiltersChange}
               />
             </Grid.Col>

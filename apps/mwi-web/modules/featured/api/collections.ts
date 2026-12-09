@@ -1,68 +1,61 @@
-import { useQuery } from "@tanstack/react-query";
-import { DUMMY_PRODUCTS } from "@/modules/explore/api/products";
-import type {
-  ExploreFilters,
-  ProductsListResponse,
-  SortOption,
-} from "@/modules/explore/types";
-import { PAGE_SIZE } from "@/modules/explore/types";
+"use client";
+
+import { useExploreListing } from "@/modules/explore/api/products";
+import type { ExploreFilters, SortOption } from "@/modules/explore/types";
+import { toFeaturedCollection, useCollection } from "@/modules/content";
+
 import type { FeaturedCollection } from "../types";
 import { getFeaturedCollection } from "../types";
 
-async function getCollection(slug: string): Promise<FeaturedCollection | null> {
-  // Stub API — collection metadata will come from the CMS
-  return getFeaturedCollection(slug) ?? null;
-}
+/**
+ * A collection page's header: the live collection, else the built-in one of the
+ * same slug (the demo collections the home cards fall back to), else `null` —
+ * the page's "no longer available" branch.
+ *
+ * `isLive` says which: only a live collection can scope the product grid.
+ */
+export function useFeaturedCollection(slug: string): {
+  data: FeaturedCollection | null | undefined;
+  isLoading: boolean;
+  isLive: boolean;
+} {
+  const query = useCollection(slug);
 
-async function getCollectionProducts(
-  slug: string,
-  _search?: string,
-  _filters?: Partial<ExploreFilters>,
-  _sort?: SortOption,
-  _page?: number,
-): Promise<ProductsListResponse> {
-  // Stub API — returns the dummy products assigned to this collection.
-  // Real implementation will apply search, filters, sort, and pagination.
-  const collection = getFeaturedCollection(slug);
-  const items = collection
-    ? DUMMY_PRODUCTS.filter((p) => collection.productIds.includes(p.id))
-    : [];
+  if (query.isPending) {
+    return { data: undefined, isLoading: query.isLoading, isLive: false };
+  }
 
+  const live = query.data ? toFeaturedCollection(query.data) : null;
   return {
-    items,
-    total: items.length,
-    page: 1,
-    pageSize: PAGE_SIZE,
+    data: live ?? getFeaturedCollection(slug) ?? null,
+    isLoading: false,
+    isLive: live !== null,
   };
 }
 
-export function useFeaturedCollection(slug: string) {
-  return useQuery({
-    queryKey: ["featured-collection", slug],
-    queryFn: () => getCollection(slug),
-    enabled: Boolean(slug),
-    staleTime: 1000 * 60 * 5,
-  });
-}
-
+/**
+ * The collection's grid: the listing with `?collection=<slug>`, in the
+ * collection's own order while the sort menu is on its default. A built-in demo
+ * collection has nothing to scope by, so it lists the catalogue
+ * (`pending-integration.md`). Waits until the header has said which it is.
+ */
 export function useCollectionProducts(
   slug: string,
-  search?: string,
-  filters?: Partial<ExploreFilters>,
-  sort?: SortOption,
-  page: number = 1,
+  collection: { isLive: boolean; ready: boolean },
+  search: string,
+  filters: ExploreFilters,
+  sort: SortOption,
+  page: number,
 ) {
-  return useQuery({
-    queryKey: [
-      "featured-collection-products",
-      slug,
+  return useExploreListing(
+    {
       search,
       filters,
       sort,
       page,
-    ],
-    queryFn: () => getCollectionProducts(slug, search, filters, sort, page),
-    enabled: Boolean(slug),
-    staleTime: 1000 * 60 * 5,
-  });
+      scope: collection.isLive ? { collection: slug } : {},
+      defaultSortIsCurated: collection.isLive,
+    },
+    { enabled: collection.ready },
+  );
 }
