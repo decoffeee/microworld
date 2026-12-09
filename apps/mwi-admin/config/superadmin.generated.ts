@@ -38,4 +38,5 @@ export const SUPERADMIN_PERMISSION_KEYS = [
   "notifications.outbound_email.send_test",
 ] as const;
 
-export type SuperadminPermissionKey = (typeof SUPERADMIN_PERMISSION_KEYS)[number];
+export type SuperadminPermissionKey =
+  (typeof SUPERADMIN_PERMISSION_KEYS)[number];

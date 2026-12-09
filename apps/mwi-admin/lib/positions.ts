@@ -1,6 +1,6 @@
 "use client";
 
-import type { QueryKey } from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 
 import { useAppMutation } from "@peppermint/admin";
 
@@ -24,6 +24,19 @@ import { useAppMutation } from "@peppermint/admin";
  *
  * `rows` must be the **full list in server order**; a filtered or searched view
  * has gaps, so callers disable the buttons while one is active.
+ *
+ * ## One move at a time
+ *
+ * A move plans from `rows` as they were when it started. A second move begun
+ * while the first's PATCHes are in flight would plan from the old order and
+ * write over it — so **every row's buttons disable while `isPending`**, not
+ * just the moving row's. Pass `pending={move.isPending}` to each `MoveButtons`.
+ *
+ * ## A failed move reloads the list
+ *
+ * A move is several PATCHes and can fail half-way, leaving the server with an
+ * order the cache does not show. The list is invalidated on failure as well as
+ * success, so the next move plans from what the server really holds.
  */
 
 export interface Positioned {
@@ -44,11 +57,23 @@ export function useMovePosition<T extends Positioned>(options: {
   invalidateKeys: QueryKey[];
 }) {
   const { rows, patchPosition, invalidateKeys } = options;
+  const queryClient = useQueryClient();
 
   return useAppMutation({
     mutationFn: async ({ id, direction }: MoveVars) => {
-      for (const step of planMove(rows, id, direction)) {
-        await patchPosition(step.id, step.position);
+      try {
+        for (const step of planMove(rows, id, direction)) {
+          await patchPosition(step.id, step.position);
+        }
+      } catch (error) {
+        // `useAppMutation` invalidates on success only; a half-applied move
+        // must reload too, or the next one plans from a stale order.
+        await Promise.all(
+          invalidateKeys.map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey }),
+          ),
+        );
+        throw error;
       }
     },
     invalidateKeys,

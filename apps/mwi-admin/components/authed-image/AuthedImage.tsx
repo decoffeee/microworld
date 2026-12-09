@@ -101,25 +101,25 @@ export function AuthedImage({
   const frameH = height ?? size;
 
   /**
-   * The result, **tagged with the `src` it belongs to.**
+   * The result, **tagged with the request path it belongs to.**
    *
    * One piece of state rather than a `url` and a `failed` flag reset at the top
    * of the effect. Resetting synchronously inside an effect is what the
    * cascading-renders lint rule catches, and it is right to: the reset renders
    * once, then the fetch renders again, for every `src` change.
    *
-   * Tagging instead means a stale result is **derived** away — if `loaded.src`
-   * is not the current `src`, there is simply nothing loaded yet — so changing
+   * Tagging instead means a stale result is **derived** away — if `loaded.path`
+   * is not the current path (`src` plus any `productWidth`), there is simply nothing loaded yet — so changing
    * products shows the loader immediately with no extra render and no effect
    * that writes state on its way in.
    */
   const [loaded, setLoaded] = useState<{
-    src: string;
+    path: string;
     url?: string;
     failed?: boolean;
   }>();
 
-  const current = loaded?.src === src ? loaded : undefined;
+  const current = loaded?.path === path ? loaded : undefined;
 
   useEffect(() => {
     let objectUrl: string | undefined;
@@ -131,10 +131,10 @@ export function AuthedImage({
         // The api-client unwraps a JSON envelope; a blob passes through
         // untouched, so `data` is the Blob itself.
         objectUrl = URL.createObjectURL(response.data);
-        setLoaded({ src, url: objectUrl });
+        setLoaded({ path, url: objectUrl });
       })
       .catch(() => {
-        if (!cancelled) setLoaded({ src, failed: true });
+        if (!cancelled) setLoaded({ path, failed: true });
       });
 
     return () => {
@@ -143,7 +143,7 @@ export function AuthedImage({
       // are up to 5 MB each and there are no thumbnails.
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [src, path]);
+  }, [path]);
 
   return (
     <Box

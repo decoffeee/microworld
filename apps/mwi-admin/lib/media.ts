@@ -31,7 +31,10 @@ export function toApiPath(
   url: string,
   options: { width?: ProductImageWidth } = {},
 ): string {
-  const path = url.startsWith(API_PREFIX) ? url.slice(API_PREFIX.length) : url;
+  const path =
+    url === API_PREFIX || url.startsWith(`${API_PREFIX}/`)
+      ? url.slice(API_PREFIX.length)
+      : url;
 
   if (!options.width || !PRODUCT_IMAGE_STREAM.test(path)) return path;
 

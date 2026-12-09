@@ -20,9 +20,14 @@ export function fromNepalWallTime(wall: string): string {
   return `${date}T${seconds}+05:45`;
 }
 
-/** Any ISO instant → `YYYY-MM-DD HH:mm:ss` on the Nepal clock. */
+/**
+ * Any ISO instant → `YYYY-MM-DD HH:mm:ss` on the Nepal clock. An unparseable
+ * string gives `""` rather than throwing during render.
+ */
 export function toNepalWallTime(iso: string): string {
-  const shifted = new Date(Date.parse(iso) + NEPAL_OFFSET_MINUTES * 60_000);
+  const instant = Date.parse(iso);
+  if (Number.isNaN(instant)) return "";
+  const shifted = new Date(instant + NEPAL_OFFSET_MINUTES * 60_000);
   return shifted.toISOString().slice(0, 19).replace("T", " ");
 }
 

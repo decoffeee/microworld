@@ -22,4 +22,9 @@ export interface VariantPickerProps {
   disabled?: boolean;
   /** Variant ids already chosen (a campaign's items) — hidden from hits. */
   excludeIds?: string[];
+  /**
+   * The saved value's label on an edit form — without it a set `value` shows
+   * as an empty field until the operator searches.
+   */
+  initialLabel?: string;
 }

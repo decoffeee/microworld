@@ -27,15 +27,26 @@ export function VariantPicker({
   required,
   disabled,
   excludeIds,
+  initialLabel,
 }: VariantPickerProps) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<VariantOption | null>(null);
 
   const selectedLabel =
-    selected && selected.id === value ? describe(selected) : null;
+    selected && selected.id === value
+      ? describe(selected)
+      : value
+        ? (initialLabel ?? "Selected variant")
+        : null;
   const typed = search === selectedLabel ? "" : search.trim();
   const [term] = useDebouncedValue(typed, 250);
-  const { data = [], isFetching } = useVariantOptions(term);
+  const { data: fetched, isFetching } = useVariantOptions(term);
+  // Below two characters the query is off, but `keepPreviousData` would still
+  // hand back the last hits — and the "type at least 2" hint would never show.
+  const data = useMemo(
+    () => (term.length < 2 ? [] : (fetched ?? [])),
+    [term, fetched],
+  );
 
   const options = useMemo(() => {
     const hits = data
@@ -49,6 +60,7 @@ export function VariantPicker({
 
   return (
     <Select
+      allowDeselect={!required}
       clearable={!required}
       data={options}
       description={description}

@@ -102,6 +102,7 @@ export function MediaSlot({
           {(props) => (
             <Button
               {...props}
+              aria-label={`${url ? "Replace" : "Upload"} ${label.toLowerCase()}`}
               disabled={disabled}
               leftSection={<UploadSimpleIcon size={14} />}
               loading={pending}
@@ -115,6 +116,7 @@ export function MediaSlot({
 
         {url && onRemove ? (
           <Button
+            aria-label={`Remove ${label.toLowerCase()}`}
             color="red"
             disabled={disabled || pending}
             leftSection={<TrashIcon size={14} />}

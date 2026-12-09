@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormInstance } from "@peppermint/admin";
-import { Anchor, Group, Text, TextInput } from "@peppermint/ui";
+import { Anchor, Group, Stack, Text, TextInput } from "@peppermint/ui";
 import { WarningIcon } from "@peppermint/ui/icons";
 
 import { SLUG_HINT, slugify } from "@/lib/slug";
@@ -42,56 +42,55 @@ export function SlugField({
 
   const source = form.values[sourceField];
   const current = form.values[name];
-  const suggestion = typeof source === "string" ? slugify(source) : "";
+  const derived = typeof source === "string" ? slugify(source) : "";
+  // Cut to the field's limit, so "Use …" never writes what the server refuses.
+  const suggestion = maxLength
+    ? derived.slice(0, maxLength).replace(/-+$/, "")
+    : derived;
   const canDerive = Boolean(suggestion) && suggestion !== current;
   const changedWhileLive =
     published && savedValue !== undefined && current !== savedValue;
 
   return (
-    <TextInput
-      description={
-        changedWhileLive ? (
-          <Group component="span" gap={4} wrap="nowrap">
-            <WarningIcon aria-hidden size={12} />
-            <Text c="red" component="span" size="xs">
-              {SLUG_CHANGE_WARNING}
+    <Stack gap={4}>
+      <TextInput
+        description={
+          changedWhileLive ? (
+            <Group component="span" gap={4} wrap="nowrap">
+              <WarningIcon aria-hidden size={12} />
+              <Text c="red" component="span" size="xs">
+                {SLUG_CHANGE_WARNING}
+              </Text>
+            </Group>
+          ) : (
+            description
+          )
+        }
+        disabled={disabled}
+        label={label}
+        leftSection={
+          prefix ? (
+            <Text c="dimmed" ff="var(--font-mono)" size="xs">
+              {prefix}
             </Text>
-          </Group>
-        ) : (
-          description
-        )
-      }
-      disabled={disabled}
-      label={
-        <Group gap="xs" justify="space-between" w="100%" wrap="nowrap">
-          <span>{label}</span>
-          {canDerive && !disabled ? (
-            <Anchor
-              component="button"
-              fw={400}
-              onClick={(event) => {
-                event.preventDefault();
-                form.setFieldValue(name, suggestion);
-              }}
-              size="xs"
-              type="button"
-            >
-              Use “{suggestion}”
-            </Anchor>
-          ) : null}
-        </Group>
-      }
-      leftSection={
-        prefix ? (
-          <Text c="dimmed" ff="var(--font-mono)" size="xs">
-            {prefix}
-          </Text>
-        ) : undefined
-      }
-      leftSectionWidth={prefix ? prefix.length * 7 + 16 : undefined}
-      maxLength={maxLength}
-      placeholder={suggestion || placeholder}
-      {...form.getInputProps(name)}
-    />
+          ) : undefined
+        }
+        leftSectionWidth={prefix ? prefix.length * 7 + 16 : undefined}
+        maxLength={maxLength}
+        placeholder={suggestion || placeholder}
+        {...form.getInputProps(name)}
+      />
+      {/* Outside the label, so the input's accessible name stays the label. */}
+      {canDerive && !disabled ? (
+        <Anchor
+          component="button"
+          onClick={() => form.setFieldValue(name, suggestion)}
+          size="xs"
+          type="button"
+        >
+          Use “{suggestion}”
+        </Anchor>
+      ) : null}
+    </Stack>
   );
 }

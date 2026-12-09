@@ -50,12 +50,7 @@ export function MarkdownField({
             </Text>
           ) : null}
         </Text>
-        <Text
-          c={over ? "red" : "dimmed"}
-          ff="var(--font-mono)"
-          size="xs"
-          aria-live="polite"
-        >
+        <Text c={over ? "red" : "dimmed"} ff="var(--font-mono)" size="xs">
           {value.length.toLocaleString("en-IN")} /{" "}
           {maxLength.toLocaleString("en-IN")}
         </Text>
@@ -84,6 +79,13 @@ export function MarkdownField({
         </Tabs.Panel>
 
         <Tabs.Panel pt="xs" value="preview">
+          {/* The refusal sits on the textarea; repeat it here so Preview
+              does not hide a problem that blocks the save. */}
+          {(inputProps.error ?? problem) ? (
+            <Text c="red" role="alert" size="xs">
+              {inputProps.error ?? problem}
+            </Text>
+          ) : null}
           <Box mih={120} p="sm">
             {value.trim() ? (
               <MarkdownPreview>{value}</MarkdownPreview>

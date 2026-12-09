@@ -28,7 +28,9 @@ export const LIVE_STATE_TONES: StatusToneMap<LiveStateValue> = {
  * Derives the state from what the server computed.
  *
  * `is_live` is the server's; this only splits "not live" into *why* by reading
- * the window, and "live" into shown or not.
+ * the window, and "live" into shown or not. "Ended" needs a `shows_until` in
+ * the past — a published record with an open window that is still not live is
+ * "Not shown", never a quiet gray "Ended".
  */
 export function deriveLiveState(
   record: LiveStateInput,
@@ -39,7 +41,12 @@ export function deriveLiveState(
   if (record.shows_from && Date.parse(record.shows_from) > now) {
     return "scheduled";
   }
-  return "ended";
+  if (record.shows_until && Date.parse(record.shows_until) <= now) {
+    return "ended";
+  }
+  // Published, inside its window (or with none), and still not live: the
+  // server is not showing it for a reason the window does not explain.
+  return "not_shown";
 }
 
 export function LiveState({ record, notShownReason }: LiveStateProps) {
