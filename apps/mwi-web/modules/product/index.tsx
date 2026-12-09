@@ -10,51 +10,77 @@ import {
 } from "@peppermint/ui";
 import { PlayIcon } from "@peppermint/ui/icons";
 
-import { notFound } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef } from "react";
+import { notFound, useParams } from "next/navigation";
 
 import { ProductHeader } from "./components/ProductHeader";
 import { ProductGallery } from "./components/ProductGallery";
 import { ProductInfo } from "./components/ProductInfo";
 import { ProductSpecHighlights } from "./components/ProductInfo/ProductSpecHighlights";
 import { ProductSpecTable } from "./components/ProductInfo/ProductSpecTable";
-import { getProductData } from "./product.api";
-import { usePopularProducts } from "@/modules/home/api/products";
+import { toProductData, useProductDetail } from "./product.api";
 import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeading } from "@/components/Section";
 import { VideoModal } from "@/components/VideoModal";
 import { GRID, HERO, SPACING } from "@/config/theme/tokens";
+import { ERROR, isApiError } from "@/lib/errors";
+import {
+  toCardProducts,
+  useNavigation,
+  useRecordProductView,
+} from "@/modules/catalogue";
 import { youtubeId } from "@/utils/video";
 
 export function ModuleProduct() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["product", "id"],
-    queryFn: () => getProductData("asus-rog-zephyrus-g16-2025-gu605"),
-  });
+  /** `/[group]/[id]`: the second segment is the slug; the first is cosmetic. */
+  const params = useParams<{ group: string; id: string }>();
+  const slug = params?.id ?? "";
 
-  const { data: relatedProducts = [], isLoading: relatedLoading } =
-    usePopularProducts();
+  const { data: detail, isLoading, error } = useProductDetail(slug);
+  const { data: departments } = useNavigation();
+  const { mutate: recordView } = useRecordProductView();
+  const recordedSlug = useRef<string | null>(null);
 
   const [videoOpened, { open: openVideo, close: closeVideo }] =
     useDisclosure(false);
 
+  const data = useMemo(
+    () => (detail ? toProductData(detail, departments) : undefined),
+    [detail, departments],
+  );
+  const relatedProducts = useMemo(
+    () => toCardProducts(detail?.related ?? []),
+    [detail],
+  );
+
   /** Products without their own film fall back to the home hero reel. */
   const videoId = youtubeId(data?.videoUrl) ?? HERO.videoId;
+
+  /**
+   * One view per page open, after the detail read succeeded, in the browser
+   * only. The ref keeps strict mode's double effect from counting twice; its
+   * failures are ignored by contract.
+   */
+  useEffect(() => {
+    if (!detail || recordedSlug.current === detail.slug) return;
+    recordedSlug.current = detail.slug;
+    recordView(detail.slug);
+  }, [detail, recordView]);
 
   if (isLoading) {
     return <>Loading ...</>;
   }
 
   /*
-   * No product for that slug.
-   *
-   * The `initialData` block that used to sit on the query above hid this case: it
-   * handed every consumer an object with empty arrays and no `shortName`, `price` or
-   * `brand`, so an unknown slug rendered a blank product page that looked like a
-   * styling bug rather than a missing product. Removing it surfaced the real
-   * branch — which is what the live endpoint does too, since it 404s on a draft or
-   * archived product.
+   * D9: only a real 404 — a draft, archived or unknown product — is "not
+   * found". Anything else (the API down, a 500) is re-thrown to the error
+   * boundary, so an outage never reads as a missing product.
    */
+  if (error) {
+    if (isApiError(error) && error.code === ERROR.NOT_FOUND) notFound();
+    throw error;
+  }
+
   if (!data) {
     notFound();
   }
@@ -120,7 +146,7 @@ export function ModuleProduct() {
           spacing={GRID.spacing}
           my={SPACING.blockMy}
         >
-          {relatedLoading
+          {isLoading
             ? Array(GRID.railSkeletonCount)
                 .fill(null)
                 .map((_, idx) => <ProductCard key={idx} isLoading />)

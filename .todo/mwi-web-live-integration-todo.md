@@ -157,15 +157,15 @@ their data import.
 
 ### Phase 5: Product detail
 
-- [ ] `modules/product/index.tsx`: slug ← `useParams().id` instead of the hard-coded
+- [x] `modules/product/index.tsx`: slug ← `useParams().id` instead of the hard-coded
       string. Data ← `useProductDetail(slug)` → `toProductData`. A 404 goes to the existing
       `notFound()`; any other error is re-thrown (D9). Related strip ← `detail.related` →
       `toCardProduct` (drops the `usePopularProducts` borrow). Fire `recordProductView`
       once per slug (a `useMutation`, guarded so React strict-mode double-mount doesn't
       count twice).
-- [ ] `modules/product/product.api.ts`: delete the fixture object; re-export the adapter-
+- [x] `modules/product/product.api.ts`: delete the fixture object; re-export the adapter-
       backed fetch
-- [ ] `PropProductData` field map (type unchanged). Fields marked pending go in the
+- [x] `PropProductData` field map (type unchanged). Fields marked pending go in the
       pending file.
 
 | UI field                                          | Source                                                                                                 |
@@ -186,9 +186,9 @@ their data import.
 | `specHighlights`                                  | `attributes[]` → `{ label: attribute, value: value + unit }`                                           |
 | `specifications`                                  | `specifications[]` ordered by group/display_order → `{ label, value }`                                 |
 | `vatInclusive`                                    | `true` (prices are VAT-inclusive by contract)                                                          |
-| `freeShipping`, `ratingAudience/Emojis/Breakdown` | **no source**: keep today's values (D7), pending                                                       |
+| `freeShipping`, `ratingAudience/Emojis/Breakdown` | `freeShipping` stays `true` (D7); rating audience/emojis/breakdown have no source and are not rendered — left empty; pending                                                       |
 
-- [ ] Verify + commit `[mwi-web/product] update: product detail from the API`
+- [x] Verify + commit `[mwi-web/product] update: product detail from the API`
 
 ### Phase 6: New screens — FAQ and Blog
 
