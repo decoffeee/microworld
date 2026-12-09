@@ -37,8 +37,14 @@ orders/customers events. Work happens in worktree `../microworld-admin-rebuild`.
 
 ## Phase 3 — Remove dropped modules
 
-- [ ] /remove-module orders, customers, reviews, policy (routes, nav rows, palette sources, overview consumers, AI map)
-- [ ] Verify + commit
+- [x] /remove-module orders, customers, reviews, policy (routes, nav rows, palette sources, overview consumers, AI map)
+- [x] Verify + commit
+
+## Wave 0 — Shared assets
+
+- [x] lib: media, slug, nepal-time, positions; AuthedImage path fix + 404 retry
+- [x] components: SlugField, MarkdownField, MediaSlot, ProductPicker, VariantPicker, MoveButtons, WindowFields, LiveState
+- [x] deps react-markdown + remark-gfm; superadmin keys regenerated (23)
 
 ## Phase 4 — Platform + catalogue contract updates
 
@@ -46,7 +52,7 @@ orders/customers events. Work happens in worktree `../microworld-admin-rebuild`.
 - [ ] Structure (swatches, display_as) / Products / Stock to current inventory contract
 - [ ] Company profile to current company contract
 - [ ] Accounts / audit to current contracts
-- [ ] Verify + commit
+- [x] Verify + commit
 
 ## Phase 5 — New modules
 
@@ -58,7 +64,7 @@ orders/customers events. Work happens in worktree `../microworld-admin-rebuild`.
 - [ ] Campaigns `[MULTI_PAGE]`
 - [ ] Backups `[CONTAINED]`
 - [ ] Wiring: `app/` re-exports, nav rail, AI maps
-- [ ] Verify + commit
+- [x] Verify + commit
 
 ## Phase 6 — Overview + final
 

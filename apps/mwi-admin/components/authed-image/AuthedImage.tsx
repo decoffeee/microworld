@@ -6,6 +6,7 @@ import { Box, Center, Loader, Text } from "@peppermint/ui";
 import { ImageIcon } from "@peppermint/ui/icons";
 
 import { api } from "@/lib/api";
+import { toApiPath } from "@/lib/media";
 
 import type { AuthedImageProps } from "./AuthedImage.types";
 
@@ -63,6 +64,21 @@ import type { AuthedImageProps } from "./AuthedImage.types";
  * is a binary attachment with a manual lifetime, which is the case the rule is
  * not about.
  *
+ * ## The URL, and the one retry
+ *
+ * `src` is the media path **exactly as the API returned it** — root-relative,
+ * with `/api/v1` and `?v=` — and `toApiPath` makes it fetchable through the
+ * client (whose base URL already ends in `/api/v1`). `width` asks a product
+ * image stream for a WebP copy; other streams ignore it.
+ *
+ * A **stale token on a media stream answers 404, not 401** (`content` and
+ * `inventory` digests), so the client's refresh-on-401 never fires and a draft's
+ * image would read as missing after 15 minutes. On a 404 this component makes
+ * one cheap authenticated call (`GET /auth/me/`) — which refreshes the token if
+ * it was stale — and tries the image **once** more. A genuinely missing image
+ * costs one extra request; an expired session no longer looks like a deleted
+ * file.
+ *
  * ### Output contract
  *
  * Loading is a small centred `Loader` inside the frame the image will occupy, so
@@ -73,9 +89,17 @@ import type { AuthedImageProps } from "./AuthedImage.types";
 export function AuthedImage({
   src,
   alt,
-  size,
+  size = 72,
+  width,
+  height,
+  fit = "contain",
+  productWidth,
   unavailableLabel = "Not available",
 }: AuthedImageProps) {
+  const path = toApiPath(src, { width: productWidth });
+  const frameW = width ?? size;
+  const frameH = height ?? size;
+
   /**
    * The result, **tagged with the `src` it belongs to.**
    *
@@ -101,8 +125,7 @@ export function AuthedImage({
     let objectUrl: string | undefined;
     let cancelled = false;
 
-    void api
-      .get<Blob>(src, { responseType: "blob" })
+    void fetchImage(path)
       .then((response) => {
         if (cancelled) return;
         // The api-client unwraps a JSON envelope; a blob passes through
@@ -120,28 +143,29 @@ export function AuthedImage({
       // are up to 5 MB each and there are no thumbnails.
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [src]);
+  }, [src, path]);
 
   return (
     <Box
-      h={size}
+      h={frameH}
       style={{
         border: "1px solid var(--bit-hair)",
         borderRadius: "var(--mantine-radius-sm)",
         overflow: "hidden",
       }}
-      w={size}
+      w={frameW}
     >
       {current?.url ? (
         /* eslint-disable-next-line @next/next/no-img-element -- an object URL from authenticated bytes; next/image cannot take one, and there are no derivatives to optimise (inventory §9) */
         <img
           alt={alt}
-          height={size}
+          height={typeof frameH === "number" ? frameH : undefined}
           src={current.url}
-          // Contained, never cropped: the API serves whatever aspect ratio was
-          // uploaded, and cropping a product photo hides the product.
-          style={{ height: "100%", objectFit: "contain", width: "100%" }}
-          width={size}
+          // Contained by default, never cropped: the API serves whatever aspect
+          // ratio was uploaded, and cropping a product photo hides the product.
+          // `fit="cover"` is for previews of storefront banners, which crop.
+          style={{ height: "100%", objectFit: fit, width: "100%" }}
+          width={typeof frameW === "number" ? frameW : undefined}
         />
       ) : current?.failed ? (
         <Center h="100%">
@@ -159,4 +183,19 @@ export function AuthedImage({
       )}
     </Box>
   );
+}
+
+/** A 404 from a media stream may be a stale token — see the docblock. */
+async function fetchImage(path: string) {
+  try {
+    return await api.get<Blob>(path, { responseType: "blob" });
+  } catch (error) {
+    if (statusOf(error) !== 404) throw error;
+    await api.get("/auth/me/");
+    return api.get<Blob>(path, { responseType: "blob" });
+  }
+}
+
+function statusOf(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status;
 }

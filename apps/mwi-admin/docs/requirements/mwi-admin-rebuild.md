@@ -115,11 +115,13 @@ Platform     Accounts (superadmin) · Audit log · Backups (superadmin) · Secur
 
 ## Cross-cutting rules (every module)
 
-- **Status words, never colour alone.** Badges carry the word. The palette is the
-  app's near-monochrome ink; **red is reserved for bad news** — here: a failed
-  backup, a dead deal, a live collection or slide the storefront is not showing.
-  Everything else is ink filled (Live/Published), ink outline (Scheduled, Paused),
-  gray (Draft, Ended).
+- **Status words, never colour alone.** Badges carry the word, through
+  `StatusBadge` + a `StatusToneMap`. Tones follow the app's existing convention
+  (`products.constants.ts`): **ink** = needs your attention (Draft, Paused),
+  **gray** = settled (Live, Published, Scheduled, Ended), **red** = bad news — a
+  failed backup, a dead deal, a live collection or slide the storefront is not
+  showing. `LiveState` / `LIVE_STATE_TONES` is the shared vocabulary for hero and
+  collections.
 - **Dates.** Display Nepal time with the BS twin (`*_bs`). Send content/promotions
   datetimes with an explicit `+05:45`.
 - **Text normalisation.** Compare dirty state against the server response, not

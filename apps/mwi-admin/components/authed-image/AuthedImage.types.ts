@@ -1,16 +1,24 @@
+import type { ProductImageWidth } from "@/lib/media";
+
 export interface AuthedImageProps {
   /**
-   * The media route, relative and origin-less, exactly as the API returned it —
-   * e.g. `/api/v1/inventory/images/<id>/file/`.
-   *
-   * Passed to the configured Axios instance, so the app's base URL and auth
-   * header are applied the same way they are for every other request.
+   * The media path **exactly as the API returned it** — root-relative, with
+   * its `/api/v1` prefix and its `?v=` cache key, e.g.
+   * `/api/v1/content/blog/<id>/cover/?v=3`. `toApiPath` does the rest.
    */
   src: string;
   /** Required. An image with no accessible name is furniture. */
   alt: string;
-  /** Rendered edge length in pixels. The image is contained, never cropped. */
-  size: number;
+  /** Square edge length in pixels. Ignored on an axis `width`/`height` sets. */
+  size?: number;
+  /** Frame width — a number of pixels or any CSS width (`"100%"`). */
+  width?: number | string;
+  /** Frame height in pixels or any CSS height. */
+  height?: number | string;
+  /** `contain` (default) for products and logos; `cover` for banner previews. */
+  fit?: "contain" | "cover";
+  /** Ask a product image stream for a WebP copy this wide. */
+  productWidth?: ProductImageWidth;
   /** A short label under the frame when the bytes cannot be fetched. */
   unavailableLabel?: string;
 }
