@@ -15,7 +15,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
 import { Section, SectionHeading } from "@/components/Section";
 import { GRID, MEDIA, SPACING } from "@/config/theme/tokens";
-import { useFeaturedProducts } from "../../api/products";
+import { toFeaturedCollection, useCollections } from "@/modules/content";
 import type { FeaturedCollection } from "@/modules/featured/types";
 import { FEATURED_COLLECTIONS } from "@/modules/featured/types";
 
@@ -84,7 +84,13 @@ function FeaturedCardContent({ card }: { card: FeaturedCollection }) {
 }
 
 export function HomeFeatured() {
-  const { isLoading } = useFeaturedProducts();
+  const { data: liveCollections, isLoading } = useCollections();
+
+  /** The built-in cards stand in when nothing is published or the read fails. */
+  const collections =
+    liveCollections && liveCollections.length > 0
+      ? liveCollections.map(toFeaturedCollection)
+      : FEATURED_COLLECTIONS;
 
   return (
     <Section>
@@ -109,7 +115,7 @@ export function HomeFeatured() {
                 <FeaturedCardSkeleton />
               </Reveal>
             ))
-          : FEATURED_COLLECTIONS.map((card, idx) => (
+          : collections.map((card, idx) => (
               <Reveal key={card.slug} index={idx}>
                 <FeaturedCardContent card={card} />
               </Reveal>

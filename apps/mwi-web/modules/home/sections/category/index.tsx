@@ -9,13 +9,52 @@ import { useCategoryProducts } from "../../api/products";
 import { useState } from "react";
 import styles from "./category.module.css";
 
-const CATEGORIES = [
-  { id: "mac", label: "Mac", icon: "🖥️" },
-  { id: "iphone", label: "iPhone", icon: "📱" },
-  { id: "ipad", label: "iPad", icon: "📑" },
+/** The catalogue scope behind a tab: a category slug, narrowed to brands. */
+interface CategoryScope {
+  category: string;
+  brands?: string[];
+}
+
+/**
+ * The tab list stays built-in — the backend has no icons (D2). Each tab that has
+ * a backend category carries its scope, and the rail below lists it. Tabs without
+ * one show an empty rail until the catalogue has a matching category
+ * (`pending-integration.md`).
+ */
+const APPLE: string[] = ["apple"];
+
+const CATEGORIES: Array<{
+  id: string;
+  label: string;
+  icon: string;
+  scope?: CategoryScope;
+}> = [
+  {
+    id: "mac",
+    label: "Mac",
+    icon: "🖥️",
+    scope: { category: "laptops", brands: APPLE },
+  },
+  {
+    id: "iphone",
+    label: "iPhone",
+    icon: "📱",
+    scope: { category: "smartphones", brands: APPLE },
+  },
+  {
+    id: "ipad",
+    label: "iPad",
+    icon: "📑",
+    scope: { category: "tablets", brands: APPLE },
+  },
   { id: "apple-watch", label: "Apple Watch", icon: "⌚" },
   { id: "apple-vision", label: "Apple Vision Pro", icon: "🥽" },
-  { id: "airpods", label: "AirPods", icon: "🎧" },
+  {
+    id: "airpods",
+    label: "AirPods",
+    icon: "🎧",
+    scope: { category: "wireless-earbuds", brands: APPLE },
+  },
   { id: "airtag", label: "AirTag", icon: "🔍" },
   { id: "apple-tv", label: "Apple TV 4K", icon: "📺" },
   { id: "homepod", label: "HomePod", icon: "🔊" },
@@ -24,8 +63,11 @@ const CATEGORIES = [
 ];
 
 export function HomeCategory() {
-  const { data: products = [], isLoading } = useCategoryProducts();
   const [selectedCategory, setSelectedCategory] = useState<string>("mac");
+  const selectedScope = CATEGORIES.find(
+    (category) => category.id === selectedCategory,
+  )?.scope;
+  const { data: products = [], isLoading } = useCategoryProducts(selectedScope);
 
   const skeletonArray = Array(GRID.railSkeletonCount).fill(null);
 

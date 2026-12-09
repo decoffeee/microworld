@@ -1,173 +1,82 @@
+"use client";
+
 import { useQuery } from "@tanstack/react-query";
+
 import type { Product } from "@/components/ProductCard";
+import {
+  catalogueKeys,
+  fetchBestsellers,
+  fetchProducts,
+  toCardProducts,
+  type BestsellerQuery,
+  type ProductQuery,
+} from "@/modules/catalogue";
 
-// API endpoints
-const FEATURED_ENDPOINT = "/api/products/featured";
-const POPULAR_ENDPOINT = "/api/products/popular";
-const SALE_ENDPOINT = "/api/products/sale";
-const CATEGORIES_ENDPOINT = "/api/products/categories";
+/*
+ * The home rails, each one catalogue read mapped into the `Product` shape the
+ * rails already render. The keys are the catalogue's own, so a rail and any
+ * other surface asking the same question share one request.
+ */
 
-// Dummy product data
-const DUMMY_PRODUCTS: Product[] = [
-  {
-    id: "1",
-    title: "Skull Candy Rail True Wireless",
-    description:
-      "Skullcandy Rail Wireless Earbuds, Bluetooth Headphones, Noise Isolating Fit, Up to 42 Hours Battery, Resistant, Microphone for calls",
-    price: 13444,
-    originalPrice: 16999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#111", "#333", "#555"],
-  },
-  {
-    id: "2",
-    title: "Sony WH-CH720N Headphones",
-    description:
-      "Premium noise-cancelling wireless headphones with 35-hour battery life and exceptional audio quality",
-    price: 12999,
-    originalPrice: 15999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#1a1a1a", "#2d2d2d"],
-  },
-  {
-    id: "3",
-    title: "Apple AirPods Pro Max",
-    description:
-      "Premium spatial audio with dynamic head tracking and industry-leading noise cancellation",
-    price: 54900,
-    originalPrice: 64900,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#C0C0C0", "#FFD700", "#000"],
-  },
-  {
-    id: "4",
-    title: "Beats Studio Pro",
-    description:
-      "Professional-grade audio with dynamic noise cancellation and 40-hour battery life",
-    price: 38900,
-    originalPrice: 45000,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#888", "#111"],
-  },
-  {
-    id: "5",
-    title: "JBL Flip 6 Bluetooth Speaker",
-    description:
-      "Portable waterproof speaker with powerful JBL Pro Sound and up to 12-hour playtime",
-    price: 9999,
-    originalPrice: 12999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#FF0000", "#0000FF", "#000"],
-  },
-  {
-    id: "6",
-    title: "Samsung Galaxy Buds2",
-    description:
-      "True wireless earbuds with adaptive noise cancellation and 29-hour total battery life",
-    price: 11999,
-    originalPrice: 14999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#FFF", "#666"],
-  },
-  {
-    id: "7",
-    title: "Samsung Galaxy Buds2",
-    description:
-      "True wireless earbuds with adaptive noise cancellation and 29-hour total battery life",
-    price: 11999,
-    originalPrice: 14999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#FFF", "#666"],
-  },
-  {
-    id: "8",
-    title: "Samsung Galaxy Buds2",
-    description:
-      "True wireless earbuds with adaptive noise cancellation and 29-hour total battery life",
-    price: 11999,
-    originalPrice: 14999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#FFF", "#666"],
-  },
-  {
-    id: "9",
-    title: "Samsung Galaxy Buds2",
-    description:
-      "True wireless earbuds with adaptive noise cancellation and 29-hour total battery life",
-    price: 11999,
-    originalPrice: 14999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#FFF", "#666"],
-  },
-  {
-    id: "10",
-    title: "Samsung Galaxy Buds2",
-    description:
-      "True wireless earbuds with adaptive noise cancellation and 29-hour total battery life",
-    price: 11999,
-    originalPrice: 14999,
-    image:
-      "https://skullcandy.co.nz/cdn/shop/files/RailTrueBlackBuyBox1.png?v=1721776488",
-    colors: ["#000", "#FFF", "#666"],
-  },
-];
+/** Listings move with price and stock during the day. */
+const RAIL_STALE_MS = 60 * 1000;
 
-// Temporary mock data - replace with actual axios calls
-async function fetchFeaturedProducts(): Promise<Product[]> {
-  return DUMMY_PRODUCTS.slice(0, 3);
-}
+/** How many cards a scrolling rail asks for. */
+const RAIL_SIZE = 10;
 
-/** The sale rail is a fixed five-across row, so it never returns more. */
-async function fetchSaleProducts(): Promise<Product[]> {
-  return DUMMY_PRODUCTS.slice(0, 5);
-}
+/** D8: any discounted, in-stock product, biggest cut first; five across. */
+const SALE_QUERY: ProductQuery = {
+  on_sale: true,
+  ordering: "discount",
+  page_size: 5,
+};
 
-async function fetchPopularProducts(): Promise<Product[]> {
-  return DUMMY_PRODUCTS;
-}
+const BESTSELLER_QUERY: BestsellerQuery = { limit: RAIL_SIZE };
 
-async function fetchCategoryProducts(): Promise<Product[]> {
-  return DUMMY_PRODUCTS;
-}
+/** Most viewed over the last 30 days: stands in until anything has sold. */
+const MOST_VIEWED_QUERY: ProductQuery = {
+  ordering: "popular",
+  page_size: RAIL_SIZE,
+};
 
-// TanStack Query hooks
-export function useFeaturedProducts() {
+function useRail(query: ProductQuery, enabled = true) {
   return useQuery({
-    queryKey: ["featured-products"],
-    queryFn: fetchFeaturedProducts,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    queryKey: catalogueKeys.productList(query),
+    queryFn: () => fetchProducts(query),
+    select: (page): Product[] => toCardProducts(page.rows),
+    staleTime: RAIL_STALE_MS,
+    enabled,
   });
 }
 
 export function useSaleProducts() {
-  return useQuery({
-    queryKey: ["sale-products"],
-    queryFn: fetchSaleProducts,
-    staleTime: 1000 * 60 * 5,
-  });
+  return useRail(SALE_QUERY);
 }
 
+/**
+ * Bestsellers by units sold. A new store has none — the list is `[]` until
+ * orders arrive — so the most-viewed listing fills the rail until then.
+ */
 export function usePopularProducts() {
-  return useQuery({
-    queryKey: ["popular-products"],
-    queryFn: fetchPopularProducts,
-    staleTime: 1000 * 60 * 5,
+  const bestsellers = useQuery({
+    queryKey: catalogueKeys.bestsellers(BESTSELLER_QUERY),
+    queryFn: () => fetchBestsellers(BESTSELLER_QUERY),
+    select: toCardProducts,
+    staleTime: RAIL_STALE_MS,
   });
+
+  const noSales = bestsellers.isSuccess && bestsellers.data.length === 0;
+  const mostViewed = useRail(MOST_VIEWED_QUERY, noSales);
+
+  return noSales ? mostViewed : bestsellers;
 }
 
-export function useCategoryProducts() {
-  return useQuery({
-    queryKey: ["category-products"],
-    queryFn: fetchCategoryProducts,
-    staleTime: 1000 * 60 * 5,
-  });
+/**
+ * The home category rail for the selected tab's catalogue scope (D2). A tab
+ * with no scope has no backend category behind it and shows an empty rail.
+ */
+export function useCategoryProducts(
+  scope: Pick<ProductQuery, "category" | "brands"> | undefined,
+) {
+  return useRail({ ...scope, page_size: RAIL_SIZE }, Boolean(scope?.category));
 }

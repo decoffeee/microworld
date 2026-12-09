@@ -103,23 +103,23 @@ Files: `modules/catalogue/catalogue.{types,api,hooks,keys,adapters,fixtures}.ts`
 Change `modules/home/api/products.ts` to use the real hooks. Section components change only
 their data import.
 
-- [ ] Hero (`sections/hero/index.tsx`): first slide of `useHeroSlides()`:
+- [x] Hero (`sections/hero/index.tsx`): first slide of `useHeroSlides()`:
   - name = `product.name`, description = `product.short_description`
-  - price = `display_price ?? product.price`, strike = `product.compare_at_price`
+  - price = `deal.price ?? product.price`; strike = regular price under a deal, else `display_price` when higher, else `compare_at_price` (contract: `display_price` is display-only, never the charged price)
   - href = productHref, video id = `youtube_video_id`
   - With no slides, use the current constants (D6).
   - `VIDEO_SRC` is built at module scope from `HERO.videoId` today. It moves inside the
     component so it can use the slide's id. The iframe markup is unchanged.
   - The slide's `quote` field has no slot in the current hero → pending.
-- [ ] Featured cards (`sections/featured/index.tsx`): `useCollections()` →
+- [x] Featured cards (`sections/featured/index.tsx`): `useCollections()` →
       `toFeaturedCollection`. Loading uses the existing skeleton; on empty or error, fall
       back to the static list.
-- [ ] Sale (`sections/sale`): per D8, default `public/products/?on_sale=true&ordering=discount&page_size=5`
-- [ ] Popular (`sections/popular`): `public/bestsellers/?limit=10`
-- [ ] Category (`sections/category`): rail ← `public/products/?category=<tab slug>`
+- [x] Sale (`sections/sale`): per D8, default `public/products/?on_sale=true&ordering=discount&page_size=5`
+- [x] Popular (`sections/popular`): `public/bestsellers/?limit=10`, falling back to `ordering=popular` (most viewed) while bestsellers is `[]`
+- [x] Category (`sections/category`): rail ← `public/products/?category=<tab slug>`
       per D2 (the tab selection actually filters now)
-- [ ] Remove the `DUMMY_PRODUCTS` block from `home/api/products.ts`
-- [ ] Verify + commit `[mwi-web/home] update: hero, collections and rails from the API`
+- [x] Remove the `DUMMY_PRODUCTS` block from `home/api/products.ts`
+- [x] Verify + commit `[mwi-web/home] update: hero, collections and rails from the API`
 
 ### Phase 4: Explore + featured collection pages
 
