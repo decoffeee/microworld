@@ -27,7 +27,6 @@ import {
   companyErrorDetails,
   companyRefusalFor,
   HOURS_SAVE_LABEL,
-  MEDIA_SLOTS,
   PROFILE_LIVE_NOTE,
 } from "./company.constants";
 import {
@@ -35,16 +34,19 @@ import {
   formToProfile,
   hoursToForm,
   profileToForm,
-  useHours,
+  usePatchMedia,
   useProfile,
   useSetHours,
   useUpdateProfile,
 } from "./company.hooks";
 import { hoursSchema, profileSchema } from "./company.schema";
 import type {
+  HoursFormProps,
   HoursFormValues,
+  LoadFailedProps,
   MediaField,
   ProfileFormValues,
+  SaveRowProps,
 } from "./company.types";
 import { HoursGrid, ProfileFields } from "./components";
 
@@ -63,7 +65,7 @@ import { HoursGrid, ProfileFields } from "./components";
  * ## Why two tabs and not one long form
  *
  * Two endpoints, two independent saves: `PATCH` the profile, `PUT` the whole
- * week. Stacking them in one scroll would put **two primary actions in view at
+ * week. (One read: the week rides on the profile as `hours`.) Stacking them in one scroll would put **two primary actions in view at
  * once**, and the operator would have no way to tell which button their edit
  * belonged to. A tab set is what two parallel categories want (`forms.md` §7),
  * and it keeps exactly one save on screen.
@@ -83,8 +85,7 @@ import { HoursGrid, ProfileFields } from "./components";
  *
  * ### Output contract
  *
- * Loading is a spinner per panel, because the two resources load independently
- * and one being slow should not hide the other. Request-failed is an alert with
+ * Loading is a spinner per panel. Request-failed is an alert with
  * a retry. Pending is each save button's own state. Empty and no-results are
  * N/A — there is exactly one profile and always exactly seven rows.
  * Permission-denied is the refusal sentence: any `is_staff` account may read
@@ -124,79 +125,49 @@ export function ModuleCompany() {
 function ProfilePanel() {
   const profile = useProfile();
   const update = useUpdateProfile();
+  const media = usePatchMedia();
 
   /**
-   * Files chosen but not yet sent.
+   * Re-seeds the form after a **text** save, and only then.
    *
-   * Held here rather than in the form, because `FormWrapper`'s values are the
-   * JSON body and a `File` is not part of it — the files ride as multipart
-   * parts on the same request. Cleared on success, so a second save does not
-   * re-upload bytes the server already has.
+   * `FormWrapper` captures `initial` once at mount, so the form has to remount
+   * to take the server's normalised text (Devanagari and accented input come
+   * back byte-different, and a form still holding what was typed would sit
+   * dirty forever). Keying on React Query's `dataUpdatedAt` would also remount
+   * on an image save — the cache moves then too — and throw away text typed
+   * but not yet saved. A counter bumped by the text save alone avoids that.
    */
-  const [files, setFiles] = useState<Partial<Record<MediaField, File>>>({});
+  const [formKey, setFormKey] = useState(0);
 
   if (profile.isPending) return <Loader size="sm" />;
 
   if (profile.isError || !profile.data) {
     return (
-      <Alert
-        color="red"
-        icon={<WarningIcon size={16} />}
+      <LoadFailed
+        error={profile.error}
+        onRetry={() => void profile.refetch()}
         title="The profile did not load"
-      >
-        <Stack align="flex-start" gap="sm">
-          <Text size="sm">{companyRefusalFor(profile.error)}</Text>
-          <Button onClick={() => void profile.refetch()} size="xs">
-            Try again
-          </Button>
-        </Stack>
-      </Alert>
+      />
     );
   }
 
   const record = profile.data;
-
-  // Image refusals come back per field in `VALIDATION_ERROR`'s `details`, and
-  // there is no form field to hang them on — the slots are not form values.
-  const details = companyErrorDetails(update.error);
-  const mediaErrors = Object.fromEntries(
-    MEDIA_SLOTS.map((slot) => [slot.field, fieldMessages(details, slot.field)]),
-  ) as Partial<Record<MediaField, string>>;
+  const mediaErrors = mediaErrorsFor(media.error, media.variables?.field);
 
   return (
     <FormWrapper<ProfileFormValues>
-      /**
-       * Remounted whenever the cached profile changes — which is what makes
-       * the dirty tracking actually work.
-       *
-       * `FormWrapper` captures `initial` **once at mount** and never re-reads
-       * the prop (`initialRef`). So writing the save's response into the cache
-       * updates `record` and changes nothing about the form: it keeps the
-       * values that were typed and the baseline it started with. Text is
-       * Unicode-normalised server-side, so Devanagari or accented input comes
-       * back byte-different — and the panel would sit there dirty, with a save
-       * button that cannot clear it however many times it is pressed.
-       *
-       * `dataUpdatedAt` is React Query's own stamp for "the data in this cache
-       * entry changed", which is exactly when this form has to re-seed. The
-       * cost is that focus is lost after a save; the save is finished, so that
-       * is the right moment to lose it.
-       */
-      key={profile.dataUpdatedAt}
+      key={formKey}
       formClearOnSuccess={false}
       initial={profileToForm(record)}
       validation={[profileSchema]}
       finalSubmitFn={async (values) => {
         try {
-          await update.mutateAsync({
-            fields: formToProfile(values),
-            files: Object.keys(files).length > 0 ? files : undefined,
-          });
-          setFiles({});
+          await update.mutateAsync(formToProfile(values));
+          setFormKey((key) => key + 1);
           return { ok: true };
         } catch (error) {
-          // `VALIDATION_ERROR` is already on the fields and the slots; a
-          // second copy of it in the panel's alert would say it twice.
+          // `VALIDATION_ERROR` is already on the fields; a second copy of it
+          // in the panel's alert would say it twice.
           return companyErrorCode(error) === "VALIDATION_ERROR"
             ? { ok: false }
             : { ok: false, message: companyRefusalFor(error) };
@@ -208,17 +179,11 @@ function ProfilePanel() {
           disabled={update.isPending}
           media={record.media}
           mediaErrors={mediaErrors}
-          onPick={(field, file) =>
-            setFiles((current) => {
-              if (!file) {
-                const { [field]: _removed, ...rest } = current;
-                return rest;
-              }
-              return { ...current, [field]: file };
-            })
+          onRemove={(field) => media.mutate({ field, file: null })}
+          onUpload={(field, file) => media.mutate({ field, file })}
+          pendingField={
+            media.isPending ? (media.variables?.field ?? null) : null
           }
-          pendingFiles={files}
-          updatedAt={record.updated_at}
         />
 
         <SaveRow label="Save the profile" note={PROFILE_LIVE_NOTE} />
@@ -227,57 +192,92 @@ function ProfilePanel() {
   );
 }
 
+/**
+ * The last refused image save's message, on the slot it was for.
+ *
+ * `VALIDATION_ERROR` names the field in `details`; anything else (a
+ * `BAD_REQUEST`, a network failure) has no field, so it goes on the slot that
+ * was being saved.
+ */
+function mediaErrorsFor(
+  error: unknown,
+  field: MediaField | undefined,
+): Partial<Record<MediaField, string>> {
+  if (!error || !field) return {};
+  const fromDetails = fieldMessages(companyErrorDetails(error), field);
+  return { [field]: fromDetails?.join(" ") ?? companyRefusalFor(error) };
+}
+
 function HoursPanel() {
-  const hours = useHours();
+  const profile = useProfile();
   const save = useSetHours();
 
-  if (hours.isPending) return <Loader size="sm" />;
+  if (profile.isPending) return <Loader size="sm" />;
 
-  if (hours.isError || !hours.data) {
+  if (profile.isError || !profile.data) {
     return (
-      <Alert
-        color="red"
-        icon={<WarningIcon size={16} />}
+      <LoadFailed
+        error={profile.error}
+        onRetry={() => void profile.refetch()}
         title="The week did not load"
-      >
-        <Stack align="flex-start" gap="sm">
-          <Text size="sm">{companyRefusalFor(hours.error)}</Text>
-          <Button onClick={() => void hours.refetch()} size="xs">
-            Try again
-          </Button>
-        </Stack>
-      </Alert>
+      />
     );
   }
 
   return (
+    <HoursForm
+      hours={profile.data.hours}
+      onSave={(rows) => save.mutateAsync(rows)}
+      pending={save.isPending}
+    />
+  );
+}
+
+/**
+ * The week's form, re-seeded only when the stored week changes.
+ *
+ * `initial` is captured once at mount. A closed row's times are nulled
+ * server-side, so the week that comes back is not the week that was sent —
+ * keying on the stored rows remounts the form on the response and nothing
+ * else (a profile text or image save leaves `hours` as it was).
+ */
+function HoursForm({ hours, onSave, pending }: HoursFormProps) {
+  return (
     <FormWrapper<HoursFormValues>
-      // Re-seeded on every cache change, for the same reason as the profile
-      // panel above: `initial` is captured once at mount. A closed row's times
-      // are nulled server-side, so the week that comes back is genuinely not
-      // the week that was sent, and a form still holding the sent one would
-      // read as unsaved.
-      key={hours.dataUpdatedAt}
+      key={JSON.stringify(hours)}
       formClearOnSuccess={false}
-      initial={hoursToForm(hours.data)}
+      initial={hoursToForm(hours)}
       validation={[hoursSchema]}
       finalSubmitFn={async (values) => {
         try {
-          await save.mutateAsync(formToHours(values));
+          await onSave(formToHours(values));
           return { ok: true };
         } catch (error) {
           // Passed through verbatim: the contract guarantees this message
-          // names the weekday, which is the only thing that makes it
-          // actionable in a seven-row grid.
+          // names the weekday.
           return { ok: false, message: companyRefusalFor(error) };
         }
       }}
     >
       <Stack gap="lg">
-        <HoursGrid disabled={save.isPending} />
+        <HoursGrid disabled={pending} />
         <SaveRow label={HOURS_SAVE_LABEL} />
       </Stack>
     </FormWrapper>
+  );
+}
+
+/** A panel's read failed: the refusal sentence and a retry. */
+function LoadFailed({ title, error, onRetry }: LoadFailedProps) {
+  return (
+    <Alert color="red" icon={<WarningIcon size={16} />} title={title}>
+      <Stack align="flex-start" gap="sm">
+        <Text size="sm">{companyRefusalFor(error)}</Text>
+        <Button onClick={onRetry} size="xs">
+          Try again
+        </Button>
+      </Stack>
+    </Alert>
   );
 }
 
@@ -288,7 +288,7 @@ function HoursPanel() {
  * label and the note — and because `useFormControls` has to be called inside
  * the `FormWrapper` it belongs to, which rules out lifting the button out.
  */
-function SaveRow({ label, note }: { label: string; note?: string }) {
+function SaveRow({ label, note }: SaveRowProps) {
   const { handleSubmit, isLoading } = useFormControls();
 
   return (

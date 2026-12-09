@@ -7,13 +7,18 @@
  * 1. **The three image fields are write-only.** They are absent from
  *    `CompanyAdmin` on purpose — an upload never echoes the field back, and the
  *    only way to read an image is the `media` map. A `logo_light?: string` on
- *    this interface would be a field that is never populated.
+ *    this interface would be a field that is never populated. Writing one as
+ *    JSON `null` clears it (1.2.0).
  * 2. **`weekday` is `0` = Monday.** Python's convention, not ISO's 1–7 and not
  *    JavaScript's `getDay()`, where `0` is Sunday. The integer is converted in
  *    exactly one place (`company.constants.ts` → `WEEKDAYS`) and is never shown.
  */
 
-/** Each value is a relative streaming path, or `null` when the slot is unset. */
+/**
+ * Each value is a **root-relative, versioned** path
+ * (`/api/v1/company/media/logo_light/?v=<µs>`), or `null` when unset. The `?v=`
+ * moves whenever the bytes do — use it exactly as given, through `toApiPath`.
+ */
 export interface MediaMap {
   /**
    * **For dark backgrounds.** The key reads like the opposite of its use, and
@@ -31,27 +36,34 @@ export interface CompanyAdmin {
   name: string;
   tagline: string;
   description: string;
-  /** **Never public.** Absent from the storefront's shape entirely. */
+  /** **Public since 1.4.0** — printed in the storefront footer. */
   pan_number: string;
+  /** Public; shown beside the PAN as "VAT registered". */
+  vat_registered: boolean;
   contact_email: string;
   support_email: string;
   phone_primary: string;
   phone_secondary: string;
+  /** E.164 (`"+9779801234567"`) or `""`, which hides the WhatsApp button. */
+  whatsapp_number: string;
   address: string;
   /** Decimal strings with six places (`"27.704300"`), or `null`. */
   latitude: string | null;
   longitude: string | null;
+  /** An `https://` map place page for "Visit store", or `""`. */
+  map_url: string;
   facebook_url: string;
   instagram_url: string;
   tiktok_url: string;
   traffic_note: string;
   /** Read-only here — the counterpart to the write-only image fields. */
   media: MediaMap;
-  /**
-   * Also the cache-buster. A replaced image **keeps its path**, so this is the
-   * only thing that changes when the bytes do.
-   */
   updated_at: string;
+  /**
+   * The week, weekday-ordered, or `[]` until first set (1.1.0). **The only way
+   * to read the hours** — there is no `GET /company/admin/hours/`.
+   */
+  hours: BusinessHour[];
 }
 
 /** One row per weekday. Times are `null` exactly when `is_closed`. */
@@ -84,14 +96,17 @@ export interface ProfileFormValues extends Record<string, unknown> {
   support_email: string;
   phone_primary: string;
   phone_secondary: string;
+  whatsapp_number: string;
   address: string;
   latitude: string;
   longitude: string;
+  map_url: string;
   facebook_url: string;
   instagram_url: string;
   tiktok_url: string;
   traffic_note: string;
   pan_number: string;
+  vat_registered: boolean;
 }
 
 /** One row of the hours form. `""` rather than `null`, because a `TimeInput` is a text input. */
@@ -128,13 +143,31 @@ export type ProfilePatch = Omit<
 };
 
 /**
- * What `PATCH /company/admin/profile/` receives.
+ * One image, sent alone.
  *
- * A **subset** is valid — the endpoint patches. The files ride as
- * `multipart/form-data` parts when any are present, which is why they are a
- * separate member rather than fields on the same object.
+ * Core refuses a request carrying more than one file (`BAD_REQUEST`), so each
+ * slot is its own `PATCH`: a `File` uploads it, `null` clears it (1.2.0).
  */
-export interface ProfileUpdateInput {
-  fields: ProfilePatch;
-  files?: Partial<Record<MediaField, File>>;
+export interface MediaPatch {
+  field: MediaField;
+  file: File | null;
+}
+
+// ─── The page's own pieces ───────────────────────────────────────────────────
+
+export interface HoursFormProps {
+  hours: BusinessHour[];
+  onSave: (rows: BusinessHour[]) => Promise<BusinessHour[]>;
+  pending: boolean;
+}
+
+export interface LoadFailedProps {
+  title: string;
+  error: unknown;
+  onRetry: () => void;
+}
+
+export interface SaveRowProps {
+  label: string;
+  note?: string;
 }

@@ -6,8 +6,8 @@ import type { MediaField } from "./company.types";
  * The company module's words, its weekday table, and its error codes.
  *
  * Most of the strings here exist to say something the contract enforces but the
- * screen would not otherwise reveal: two different upload limits, an image that
- * cannot be removed, and a holiday calendar that does not exist.
+ * screen would not otherwise reveal: two different upload limits, images that
+ * save on their own, and a holiday calendar that does not exist.
  */
 
 export const COMPANY_LABEL = "Company profile";
@@ -118,25 +118,21 @@ export const MEDIA_SLOTS: {
 ];
 
 /**
- * Two limits on one screen, said once on the section.
- *
- * "Logos ≤ 2 MB, hero ≤ 5 MB" is exactly the kind of rule that otherwise gets
- * discovered by a rejection after the upload has already been waited for.
+ * Two limits on one screen, and a save that is not the form's — said once on
+ * the section. Each image is its own request (core refuses two files at once),
+ * so it saves the moment it is chosen rather than with the button below.
  */
 export const MEDIA_SECTION_NOTE =
-  "Logos up to 2 MB, the hero up to 5 MB. JPEG, PNG or WEBP. An image can be replaced but never removed.";
+  "Logos up to 2 MB, the hero up to 5 MB — JPEG, PNG or WEBP. Each image saves as soon as you choose it, separately from the button below.";
 
-/** JPEG/PNG/WEBP, content-validated server-side by decoding. */
-export const MEDIA_ACCEPT = ["image/jpeg", "image/png", "image/webp"];
+/** Said where PAN and VAT are entered: both are public since `company` 1.4.0. */
+export const FOOTER_SECTION_NOTE = "Shown on the storefront footer.";
 
-/**
- * A replaced image keeps its path, so the path alone can never tell a browser
- * the bytes changed — `company` says to bust the key yourself. `updated_at` is
- * the one value that moves on every save, which makes it the natural nonce.
- */
-export function mediaSrc(path: string, updatedAt: string): string {
-  return `${path}?v=${encodeURIComponent(updatedAt)}`;
-}
+export const WHATSAPP_HINT =
+  "International form, e.g. +97798…; blank hides the WhatsApp button.";
+
+export const MAP_URL_HINT =
+  "The map's share link for the shop, starting with https://. Used by “Visit store”.";
 
 // ─── Reading an error ────────────────────────────────────────────────────────
 
@@ -144,6 +140,7 @@ export function mediaSrc(path: string, updatedAt: string): string {
 export type CompanyErrorCode =
   | "COMPANY_HOURS_INVALID"
   | "VALIDATION_ERROR"
+  | "BAD_REQUEST"
   | "PERMISSION_DENIED"
   | "NOT_FOUND";
 
@@ -196,10 +193,9 @@ export function companyRefusalFor(error: unknown): string {
     return "Some fields were refused — see the messages on them.";
   }
 
+  if (code === "BAD_REQUEST") {
+    return "Send one image at a time.";
+  }
+
   return "The save did not go through. Nothing was changed.";
 }
-
-export const COMPANY_ERROR = (code: CompanyErrorCode, message: string) =>
-  Object.assign(new Error(message), {
-    response: { data: { error: { code, message } } },
-  });
