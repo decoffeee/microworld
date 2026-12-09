@@ -80,23 +80,23 @@ Files: `modules/catalogue/catalogue.{types,api,hooks,keys,adapters,fixtures}.ts`
 
 ### Phase 2: Site chrome (nav, search, footer, WhatsApp)
 
-- [ ] `config/navigation.ts`: keep the types, `exploreHref` and `NAV_PAGES`. Add
+- [x] `config/navigation.ts`: keep the types, `exploreHref` and `NAV_PAGES`. Add
       `toNavCategories(departments, brandFacets)` that builds the **same `NavCategory`
       shape** per D1, with links to `/explore?category=<slug>` / `?department=` /
       `?brands=<slug>`. Static `NAV_CATEGORIES` stays as the loading/error fallback.
-- [ ] `layouts/site/navigation/index.tsx` + `megamenu.tsx`: source `NAV_CATEGORIES` from
+- [x] `layouts/site/navigation/index.tsx` (+ new `navigation.hooks.ts`; `megamenu.tsx` needed no change): source `NAV_CATEGORIES` from
       `useNavigation()` (+ lazy brand facet on open). Phone text ←
       `phone_primary, phone_secondary`; "Visit Store" href ← `map_url` (fallback
       `STORE_MAP_URL`).
-- [ ] `layouts/site/navigation/search.tsx`: the spotlight actions follow the live nav.
+- [x] `layouts/site/navigation/search.tsx`: the spotlight actions follow the live nav.
       As the user types (≥2 chars, debounced), add autocomplete groups: Products →
       product page, Categories → `/explore?category=`, Brands → `/explore?brands=`.
       Same `Spotlight` component and props.
-- [ ] `layouts/site/index.tsx` footer: phone and email text ← profile (per D5).
+- [x] `layouts/site/index.tsx` footer: phone and email text ← profile (per D5).
       Everything else stays static.
-- [ ] `config/contact.ts` + `modules/product/whatsapp.ts`: number ← profile
+- [x] `config/contact.ts` + `modules/product/whatsapp.ts`: number ← profile
       `whatsapp_number`, falling back to the env var
-- [ ] Verify + commit `[mwi-web/layouts] update: live navigation, search and contact details`
+- [x] Verify + commit `[mwi-web/layouts] update: live navigation, search and contact details`
 
 ### Phase 3: Home
 

@@ -72,13 +72,13 @@ export function useBrands() {
  */
 export function useProducts(
   query: ProductQuery = {},
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   return useQuery({
     queryKey: catalogueKeys.productList(query),
     queryFn: () => catalogueApi.fetchProducts(query),
     placeholderData: keepPreviousData,
-    staleTime: LISTING_STALE_MS,
+    staleTime: options.staleTime ?? LISTING_STALE_MS,
     enabled: options.enabled ?? true,
   });
 }
@@ -95,7 +95,7 @@ export function useProducts(
  */
 export function useProductsWithFacets(
   query: ProductQuery,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const result = useProducts({ ...query, include_facets: true }, options);
 
@@ -118,6 +118,29 @@ export function useProductsWithFacets(
      * represents.
      */
     attributeFacetsPossible: Boolean(query.category),
+  };
+}
+
+/**
+ * The brands with products in one department, for the megamenu's "Shop by
+ * brand" column: the brand facets of a one-row listing scoped to it. Fires only
+ * once a department is given (when its menu opens) and is cached like the
+ * taxonomy, so each menu costs one call an hour.
+ *
+ * `brands` is undefined while the department's own answer is loading, rather
+ * than showing the previously opened department's brands.
+ */
+export function useDepartmentBrands(department: string | undefined) {
+  const result = useProductsWithFacets(
+    { department, page_size: 1 },
+    { enabled: Boolean(department), staleTime: TAXONOMY_STALE_MS },
+  );
+  return {
+    ...result,
+    brands:
+      result.data && !result.isPlaceholderData
+        ? result.facets.brands
+        : undefined,
   };
 }
 

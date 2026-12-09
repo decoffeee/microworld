@@ -2,9 +2,18 @@
  * Catalogue behind the nav's category menus.
  *
  * Every quick option resolves to the explore page, because that is the only
- * listing surface the site has. `q` seeds the explore search box and `brand`
- * seeds its brand filter — see `modules/explore` for the parameters it reads.
+ * listing surface the site has. The live menus come from the catalogue's
+ * navigation (`toNavCategories`) and link by slug — `category`, `department`,
+ * `brands`. `NAV_CATEGORIES` below is the built-in menu, shown while the live one
+ * loads or when it cannot; its links seed the search box (`q`) and the brand
+ * filter (`brand`). See `modules/explore` for the parameters it reads.
  */
+
+import type {
+  BrandFacet,
+  CategoryNode,
+  NavDepartment,
+} from "@/modules/catalogue";
 
 /** Google Maps pin for the physical shop, behind the nav's "Visit Store". */
 export const STORE_MAP_URL = "https://maps.app.goo.gl/XbVCVPMpmadmu1U37";
@@ -46,6 +55,8 @@ export function exploreScopeHref(scope: {
 export interface NavQuickLink {
   label: string;
   href: string;
+  /** The spotlight's line under the label, for the plain page links. */
+  description?: string;
 }
 
 export interface NavColumn {
@@ -309,6 +320,87 @@ export const NAV_CATEGORIES: NavCategory[] = [
     ],
   },
 ];
+
+/* -------------------------------------------------------------------------- */
+/* Live menus                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/** Depth-first, parents before their children, in display order. */
+function flattenTree(nodes: CategoryNode[]): CategoryNode[] {
+  return nodes.flatMap((node) => [node, ...flattenTree(node.children)]);
+}
+
+/**
+ * The built-in "More from …" column for a department, when the built-in menu
+ * has an entry of the same id or name. The backend has no service links.
+ */
+function staticMoreColumn(department: NavDepartment): NavColumn | undefined {
+  const match = NAV_CATEGORIES.find(
+    (category) =>
+      category.id === department.slug ||
+      category.label.toLowerCase() === department.name.toLowerCase(),
+  );
+  const more = match?.columns.at(-1);
+  return more?.title.startsWith("More from")
+    ? { ...more, title: `More from ${department.name}` }
+    : undefined;
+}
+
+/**
+ * The menus from the live navigation, in the same `NavCategory` shape as the
+ * built-in ones (D1):
+ *
+ * 1. "Explore {department}" — the whole department, then each category.
+ * 2. "Shop by brand" — the brands with products in the department, when they
+ *    have been fetched (they load when that menu opens).
+ * 3. "More from {department}" — built-in service links, where they exist.
+ *
+ * A column with nothing to list is dropped.
+ */
+export function toNavCategories(
+  departments: Array<NavDepartment & { tree: CategoryNode[] }>,
+  brandsByDepartment: Record<string, BrandFacet[] | undefined> = {},
+): NavCategory[] {
+  return departments.map((department) => {
+    const explore: NavColumn = {
+      title: `Explore ${department.name}`,
+      lead: true,
+      links: [
+        {
+          label: `All ${department.name}`,
+          href: exploreScopeHref({ department: department.slug }),
+        },
+        ...flattenTree(department.tree).map((category) => ({
+          label: category.name,
+          href: exploreScopeHref({ category: category.slug }),
+        })),
+      ],
+    };
+
+    const brands = brandsByDepartment[department.slug] ?? [];
+    const byBrandColumn: NavColumn | undefined =
+      brands.length > 0
+        ? {
+            title: "Shop by brand",
+            links: brands.map((brand) => ({
+              label: brand.name,
+              href: exploreScopeHref({
+                department: department.slug,
+                brands: [brand.slug],
+              }),
+            })),
+          }
+        : undefined;
+
+    return {
+      id: department.slug,
+      label: department.name,
+      columns: [explore, byBrandColumn, staticMoreColumn(department)].filter(
+        (column): column is NavColumn => column !== undefined,
+      ),
+    };
+  });
+}
 
 /** Nav entries that are plain links rather than category menus. */
 export const NAV_PAGES: NavQuickLink[] = [

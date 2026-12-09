@@ -14,10 +14,15 @@ import { StorefrontIcon } from "@peppermint/ui/icons";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_CATEGORIES, NAV_PAGES, STORE_MAP_URL } from "@/config/navigation";
+import { NAV_PAGES, STORE_MAP_URL } from "@/config/navigation";
 import { HERO, LAYOUT } from "@/config/theme/tokens";
+import { useStoreContact } from "@/modules/company";
 import { MegaMenu } from "./megamenu";
+import { useNavCategories } from "./navigation.hooks";
 import { NavSearch } from "./search";
+
+/** Shown until the store profile has phone numbers. */
+const FALLBACK_PHONES = "+977-9813412345 , 9831412312";
 
 /**
  * True while the nav is sitting over the home hero film.
@@ -54,6 +59,8 @@ function useOverHero() {
 export function Navigation() {
   const overHero = useOverHero();
   const [openId, setOpenId] = useState<string | null>(null);
+  const navCategories = useNavCategories(openId);
+  const contact = useStoreContact();
 
   const close = useCallback(() => setOpenId(null), []);
 
@@ -74,7 +81,7 @@ export function Navigation() {
   const textColor = transparent ? "white" : undefined;
 
   const openCategory =
-    NAV_CATEGORIES.find((category) => category.id === openId) ?? null;
+    navCategories.find((category) => category.id === openId) ?? null;
 
   return (
     <nav
@@ -136,7 +143,7 @@ export function Navigation() {
                 gap="md"
                 wrap="nowrap"
               >
-                {NAV_CATEGORIES.map((category) => (
+                {navCategories.map((category) => (
                   <UnstyledButton
                     key={category.id}
                     h={LAYOUT.navHeight}
@@ -182,11 +189,13 @@ export function Navigation() {
                 onMouseEnter={close}
               >
                 <Text visibleFrom="lg" size="xs" c={textColor}>
-                  +977-9813412345 , 9831412312
+                  {contact.phones.length > 0
+                    ? contact.phones.join(" , ")
+                    : FALLBACK_PHONES}
                 </Text>
                 <Button
                   component="a"
-                  href={STORE_MAP_URL}
+                  href={contact.mapUrl ?? STORE_MAP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   h={LAYOUT.navHeight}

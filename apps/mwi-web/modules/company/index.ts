@@ -2,5 +2,9 @@
 
 export * from "./company.types";
 export { fetchCompanyProfile } from "./company.api";
-export { useCompanyProfile, useWhatsAppNumber } from "./company.hooks";
+export {
+  useCompanyProfile,
+  useStoreContact,
+  useWhatsAppNumber,
+} from "./company.hooks";
 export { companyKeys } from "./company.keys";

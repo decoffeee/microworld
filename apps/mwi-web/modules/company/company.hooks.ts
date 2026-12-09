@@ -29,3 +29,29 @@ export function useWhatsAppNumber(): string {
   const digits = data?.whatsapp_number.replace(/\D/g, "") ?? "";
   return digits || WHATSAPP_NUMBER;
 }
+
+/**
+ * The contact details the site chrome prints, each `null` (or `[]`) while the
+ * profile loads or when staff have not set it — the caller keeps its built-in
+ * text then.
+ *
+ * `mapUrl` is the "Visit store" link: the profile's `map_url`, else a map search
+ * on its coordinates, as the contract says.
+ */
+export function useStoreContact() {
+  const { data } = useCompanyProfile();
+
+  const phones = [data?.phone_primary, data?.phone_secondary].filter(
+    (phone): phone is string => Boolean(phone),
+  );
+  const coordinates =
+    data?.latitude && data?.longitude
+      ? `https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`
+      : null;
+
+  return {
+    phones,
+    email: data?.contact_email || null,
+    mapUrl: data?.map_url || coordinates,
+  };
+}

@@ -15,12 +15,14 @@ import { ShoppingCartIcon } from "@peppermint/ui/icons";
 import { useState } from "react";
 import { Countdown } from "@/components/Countdown";
 import { SALE } from "@/config/theme/tokens";
+import { useWhatsAppNumber } from "@/modules/company";
 import { discountPercent } from "@/utils/pricing";
 import type { PropProductData } from "../../types";
 import { buildWhatsAppOrderUrl } from "../../whatsapp";
 
 export function ProductGallery({ product }: { product: PropProductData }) {
   const [selectedImage, setSelectedImage] = useState(0);
+  const whatsappNumber = useWhatsAppNumber();
   const discount = discountPercent(product.price, product.mrp);
   const onSale = discount !== null;
 
@@ -117,7 +119,9 @@ export function ProductGallery({ product }: { product: PropProductData }) {
               style={{ fontSize: "var(--mantine-font-size-md)" }}
               component="a"
               href={
-                product.inStock ? buildWhatsAppOrderUrl(product) : undefined
+                product.inStock
+                  ? buildWhatsAppOrderUrl(product, whatsappNumber)
+                  : undefined
               }
               target="_blank"
               rel="noopener noreferrer"

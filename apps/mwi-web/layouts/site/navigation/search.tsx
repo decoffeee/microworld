@@ -1,13 +1,75 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ActionIcon, Spotlight, spotlight } from "@peppermint/ui";
+import {
+  ActionIcon,
+  Spotlight,
+  spotlight,
+  useDebouncedValue,
+} from "@peppermint/ui";
 import type { SpotlightActionGroupData } from "@peppermint/ui";
 import { MagnifyingGlassIcon } from "@peppermint/ui/icons";
 
-import { NAV_CATEGORIES, NAV_PAGES } from "@/config/navigation";
+import { NAV_PAGES, exploreScopeHref } from "@/config/navigation";
 import { LAYOUT } from "@/config/theme/tokens";
+import {
+  productHref,
+  useAutocomplete,
+  type Autocomplete,
+} from "@/modules/catalogue";
+import { useNavCategories } from "./navigation.hooks";
+
+/**
+ * Autocomplete waits for a pause in typing: `storefront_search` allows 60
+ * requests a minute per IP, shared by everyone behind one NAT.
+ */
+const AUTOCOMPLETE_DEBOUNCE_MS = 250;
+
+/**
+ * The catalogue's suggestions for the typed term, as spotlight groups. Each
+ * action carries the term as a keyword so the spotlight's own filter keeps it —
+ * the server's typo-tolerant matches need not contain the term.
+ */
+function autocompleteGroups(
+  term: string,
+  suggestions: Autocomplete | undefined,
+  go: (href: string) => void,
+): SpotlightActionGroupData[] {
+  if (!suggestions) return [];
+
+  const groups: SpotlightActionGroupData[] = [
+    {
+      group: "Products",
+      actions: suggestions.products.map((product) => ({
+        id: `ac-product-${product.slug}`,
+        label: product.name,
+        keywords: [term],
+        onClick: () => go(productHref(product)),
+      })),
+    },
+    {
+      group: "Categories",
+      actions: suggestions.categories.map((category) => ({
+        id: `ac-category-${category.slug}`,
+        label: category.name,
+        keywords: [term],
+        onClick: () => go(exploreScopeHref({ category: category.slug })),
+      })),
+    },
+    {
+      group: "Brands",
+      actions: suggestions.brands.map((brand) => ({
+        id: `ac-brand-${brand.slug}`,
+        label: brand.name,
+        keywords: [term],
+        onClick: () => go(exploreScopeHref({ brands: [brand.slug] })),
+      })),
+    },
+  ];
+
+  return groups.filter((group) => group.actions.length > 0);
+}
 
 interface NavSearchProps {
   /** Matches the nav's over-hero state so the trigger stays legible. */
@@ -21,9 +83,13 @@ interface NavSearchProps {
  */
 export function NavSearch({ transparent }: NavSearchProps) {
   const router = useRouter();
+  const navCategories = useNavCategories();
+  const [query, setQuery] = useState("");
+  const [debouncedQuery] = useDebouncedValue(query, AUTOCOMPLETE_DEBOUNCE_MS);
+  const { data: suggestions } = useAutocomplete(debouncedQuery);
 
   const actions = useMemo<SpotlightActionGroupData[]>(() => {
-    const categoryGroups = NAV_CATEGORIES.map((category) => ({
+    const categoryGroups = navCategories.map((category) => ({
       group: category.label,
       actions: category.columns.flatMap((column) =>
         column.links.map((link) => ({
@@ -37,18 +103,21 @@ export function NavSearch({ transparent }: NavSearchProps) {
     }));
 
     return [
+      ...autocompleteGroups(debouncedQuery.trim(), suggestions, (href) =>
+        router.push(href),
+      ),
       {
         group: "Pages",
         actions: NAV_PAGES.map((page) => ({
           id: `page-${page.label}`,
           label: page.label,
-          description: "Browse the full catalogue",
+          description: page.description ?? "Browse the full catalogue",
           onClick: () => router.push(page.href),
         })),
       },
       ...categoryGroups,
     ];
-  }, [router]);
+  }, [router, navCategories, debouncedQuery, suggestions]);
 
   return (
     <>
@@ -63,6 +132,8 @@ export function NavSearch({ transparent }: NavSearchProps) {
       </ActionIcon>
 
       <Spotlight
+        query={query}
+        onQueryChange={setQuery}
         actions={actions}
         limit={8}
         scrollable

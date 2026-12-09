@@ -1,4 +1,3 @@
-import { WHATSAPP_NUMBER } from "@/config/contact";
 import type { PropProductData } from "./types";
 
 /**
@@ -7,8 +6,13 @@ import type { PropProductData } from "./types";
  * The message is pre-filled so the customer only has to hit send: the product
  * code identifies what they want and the offer code (when the product carries
  * one) tells sales which promotion to honour.
+ *
+ * `whatsappNumber` is digits only, country code included (`useWhatsAppNumber`).
  */
-export function buildWhatsAppOrderUrl(product: PropProductData): string {
+export function buildWhatsAppOrderUrl(
+  product: PropProductData,
+  whatsappNumber: string,
+): string {
   const lines = [
     `Hi, I'd like to place an order.`,
     ``,
@@ -24,5 +28,5 @@ export function buildWhatsAppOrderUrl(product: PropProductData): string {
     lines.push(`Price: ${product.currency} ${product.price}`);
   }
 
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

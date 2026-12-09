@@ -32,6 +32,7 @@ export {
   useAutocomplete,
   useBestsellers,
   useRecordProductView,
+  useDepartmentBrands,
 } from "./catalogue.hooks";
 
 export { catalogueKeys, normaliseQuery } from "./catalogue.keys";
