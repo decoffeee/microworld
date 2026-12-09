@@ -26,8 +26,10 @@ import type { AuditEvent } from "./audit.types";
  * accept one, so each is spread and the icon added after, same as
  * `catalogue/stock`'s `stock.columns.tsx`.
  *
- * **No `source` column** — `audit` §9 is explicit that only `authenticate`
- * populates it, so a column would read empty for every other app.
+ * **No `source` column** — since `audit` 1.2.0 every new event carries it,
+ * but it is the emitting function's dotted path
+ * (`inventory.services.publish_product`): a developer's detail, kept for the
+ * event's detail view rather than the scan.
  */
 export const AUDIT_COLUMNS: DataTableShellColumn<AuditEvent>[] = [
   {

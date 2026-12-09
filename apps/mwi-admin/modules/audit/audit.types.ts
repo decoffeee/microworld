@@ -47,7 +47,10 @@ export interface AuditEvent {
   /** `null` when the action is not scoped to one record. */
   entity_id: string | null;
   reason: string;
-  /** Effectively unpopulated — only `authenticate` sets it. No column is built on it (`audit` §9). */
+  /**
+   * The emitting function's dotted path (`inventory.services.publish_product`),
+   * set on every event since `audit` 1.2.0 — older rows may be empty. Opaque.
+   */
   source: string;
   ip_address: string | null;
   success: boolean;

@@ -92,7 +92,8 @@ export const DATE_FILTER_NOTE =
 
 export const FISCAL_YEAR_PLACEHOLDER = "2082/83";
 
-export const FISCAL_YEAR_FORMAT_ERROR = "Use the form YYYY/YY, e.g. 2082/83.";
+export const FISCAL_YEAR_FORMAT_ERROR =
+  "Use the form YYYY/YY with consecutive years, e.g. 2082/83.";
 
 export const DATE_RANGE_ORDER_ERROR = "From must not be after To.";
 

@@ -42,7 +42,7 @@ import type { AuditFiltersBarProps } from "./audit-filters-bar.types";
  * component call `useTableStore` to reset the table to page 1 on every
  * change. `forceFilters` itself is a prop on `<DataTableShell>`, so the
  * *values* have to be owned one level up, in `audit.tsx` — the same split
- * `customers.tsx`'s `StatusFilter` uses for its one filter; this is that
+ * `catalogue/stock`'s ledger filters use for its one filter; this is that
  * pattern carrying ten.
  *
  * ## The pinned mode
