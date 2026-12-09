@@ -7,13 +7,18 @@
  * featured cards.
  */
 
-import { get, listAll } from "@/lib/api";
+import { buildParams, get, listAll, listTolerant } from "@/lib/api";
+import type { Paginated } from "@/lib/envelope";
 import { ERROR, type ApiError } from "@/lib/errors";
 import { FIXTURES_ENABLED, fixtureDelay } from "@/lib/mode";
 
+import * as fixtures from "./content.fixtures";
 import type {
+  BlogCard,
+  BlogPost,
   CollectionCard,
   CollectionPublic,
+  FaqItem,
   HeroSlidePublic,
 } from "./content.types";
 
@@ -46,4 +51,31 @@ export async function fetchCollection(
     if ((thrown as ApiError)?.code === ERROR.NOT_FOUND) return null;
     throw thrown;
   }
+}
+
+/** `GET /content/public/faq/` — every published item, unpaginated, in order. */
+export async function fetchFaq(): Promise<FaqItem[]> {
+  if (FIXTURES_ENABLED) return fixtures.fetchFaq();
+  return listAll<FaqItem>("/content/public/faq/");
+}
+
+/** Posts per blog page. */
+export const BLOG_PAGE_SIZE = 12;
+
+/**
+ * `GET /content/public/blog/?page=` — published posts, newest first.
+ * `listTolerant`: a page past the end is a 404, rendered as an empty page.
+ */
+export async function fetchBlogPosts(
+  page: number,
+): Promise<Paginated<BlogCard>> {
+  if (FIXTURES_ENABLED) return fixtures.fetchBlogPosts(page, BLOG_PAGE_SIZE);
+  const params = buildParams({ page, page_size: BLOG_PAGE_SIZE });
+  return listTolerant<BlogCard>(`/content/public/blog/?${params.toString()}`);
+}
+
+/** `GET /content/public/blog/<slug>/` — a 404 when no published post has it. */
+export async function fetchBlogPost(slug: string): Promise<BlogPost> {
+  if (FIXTURES_ENABLED) return fixtures.fetchBlogPost(slug);
+  return get<BlogPost>(`/content/public/blog/${encodeURIComponent(slug)}/`);
 }

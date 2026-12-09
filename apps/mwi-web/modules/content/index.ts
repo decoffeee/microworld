@@ -1,6 +1,7 @@
 /**
- * The public content layer: the home hero and the featured collections. Data
- * only — the screens that render it live in `home` and `featured`.
+ * The public content layer: the home hero, the featured collections, the FAQ
+ * and the blog. Data only — the screens live in `home`, `featured`, `faq` and
+ * `blog`.
  */
 
 export * from "./content.types";
@@ -9,9 +10,22 @@ export {
   fetchHeroSlides,
   fetchCollections,
   fetchCollection,
+  fetchFaq,
+  fetchBlogPosts,
+  fetchBlogPost,
+  BLOG_PAGE_SIZE,
 } from "./content.api";
 
-export { useHeroSlides, useCollections, useCollection } from "./content.hooks";
+export {
+  useHeroSlides,
+  useCollections,
+  useCollection,
+  useFaq,
+  useBlogPosts,
+  useBlogPost,
+} from "./content.hooks";
+
+export { groupFaqByTopic } from "./content.utils";
 
 export { contentKeys } from "./content.keys";
 

@@ -168,25 +168,25 @@ their data import.
 - [x] `PropProductData` field map (type unchanged). Fields marked pending go in the
       pending file.
 
-| UI field                                          | Source                                                                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `id`, `shortName`                                 | `id`, `name`                                                                                           |
-| `fullName`                                        | `short_description` (fallback `name`)                                                                  |
-| `productCode`                                     | default variant `sku`                                                                                  |
-| `offerCode`                                       | default variant `deal.code` (campaign code), else omitted                                              |
-| `brand`, `brandLogo`                              | `brand.name`, `mediaUrl(brand.logo_url)`                                                               |
-| `breadcrumbs`                                     | department → category chain from cached navigation via `category_slug`, links to `/explore?…`          |
-| `images`                                          | `galleryFor(images, defaultVariant)` → `mediaUrl(url + ?w=1024)`                                       |
-| `colorOptions`                                    | distinct `coordinates` with `display_as: "swatch"` → `{ name: value, hex: swatch_hex }`                |
-| `price`, `mrp`, `currency`                        | `deal.price ?? price`; `compare_at_price` (or the regular price under a deal); en-IN formatted; `"रु"` |
-| `dealEndsAt`                                      | `deal.ends_at` (drives the existing `Countdown`)                                                       |
-| `inStock`                                         | default variant `availability !== "out_of_stock"`                                                      |
-| `rating`, `reviewCount`                           | `rating_average ?? 0`, `rating_count`                                                                  |
-| `videoUrl`                                        | `video_url` (falls back to the hero reel as it does today)                                             |
-| `specHighlights`                                  | `attributes[]` → `{ label: attribute, value: value + unit }`                                           |
-| `specifications`                                  | `specifications[]` ordered by group/display_order → `{ label, value }`                                 |
-| `vatInclusive`                                    | `true` (prices are VAT-inclusive by contract)                                                          |
-| `freeShipping`, `ratingAudience/Emojis/Breakdown` | `freeShipping` stays `true` (D7); rating audience/emojis/breakdown have no source and are not rendered — left empty; pending                                                       |
+| UI field                                          | Source                                                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `shortName`                                 | `id`, `name`                                                                                                                 |
+| `fullName`                                        | `short_description` (fallback `name`)                                                                                        |
+| `productCode`                                     | default variant `sku`                                                                                                        |
+| `offerCode`                                       | default variant `deal.code` (campaign code), else omitted                                                                    |
+| `brand`, `brandLogo`                              | `brand.name`, `mediaUrl(brand.logo_url)`                                                                                     |
+| `breadcrumbs`                                     | department → category chain from cached navigation via `category_slug`, links to `/explore?…`                                |
+| `images`                                          | `galleryFor(images, defaultVariant)` → `mediaUrl(url + ?w=1024)`                                                             |
+| `colorOptions`                                    | distinct `coordinates` with `display_as: "swatch"` → `{ name: value, hex: swatch_hex }`                                      |
+| `price`, `mrp`, `currency`                        | `deal.price ?? price`; `compare_at_price` (or the regular price under a deal); en-IN formatted; `"रु"`                       |
+| `dealEndsAt`                                      | `deal.ends_at` (drives the existing `Countdown`)                                                                             |
+| `inStock`                                         | default variant `availability !== "out_of_stock"`                                                                            |
+| `rating`, `reviewCount`                           | `rating_average ?? 0`, `rating_count`                                                                                        |
+| `videoUrl`                                        | `video_url` (falls back to the hero reel as it does today)                                                                   |
+| `specHighlights`                                  | `attributes[]` → `{ label: attribute, value: value + unit }`                                                                 |
+| `specifications`                                  | `specifications[]` ordered by group/display_order → `{ label, value }`                                                       |
+| `vatInclusive`                                    | `true` (prices are VAT-inclusive by contract)                                                                                |
+| `freeShipping`, `ratingAudience/Emojis/Breakdown` | `freeShipping` stays `true` (D7); rating audience/emojis/breakdown have no source and are not rendered — left empty; pending |
 
 - [x] Verify + commit `[mwi-web/product] update: product detail from the API`
 
@@ -199,72 +199,71 @@ colours.
 
 **Data (`modules/content/`, extends Phase 1)**
 
-- [ ] `content.types.ts`:
+- [x] `content.types.ts`:
   - `FaqItem { id, question, answer, topic }`
   - `BlogCard { slug, title, excerpt, cover_image_url, author_name, published_at, published_at_bs }`
   - `BlogPost` = `BlogCard` + `{ body, seo_title, seo_description }`
-- [ ] `content.api.ts`: `fetchFaq()` (`listAll`), `fetchBlogPosts({ page })`
+- [x] `content.api.ts`: `fetchFaq()` (`listAll`), `fetchBlogPosts({ page })`
       (`listTolerant`, page size 12), `fetchBlogPost(slug)` (`get`)
-- [ ] `content.keys.ts` / `content.hooks.ts`: `useFaq` (1h stale), `useBlogPosts(page)`
+- [x] `content.keys.ts` / `content.hooks.ts`: `useFaq` (1h stale), `useBlogPosts(page)`
       (`keepPreviousData`), `useBlogPost(slug)` (`retry: false`, so a 404 resolves fast)
-- [ ] `content.utils.ts`: `groupFaqByTopic`. It groups in the order topics first appear,
+- [x] `content.utils.ts`: `groupFaqByTopic`. It groups in the order topics first appear,
       compares topics as exact text, and puts the `topic: ""` items last with no heading.
-- [ ] Fixtures for all three, so fixtures mode keeps working
+- [x] Fixtures for all three, so fixtures mode keeps working
 
 **Shared**
 
-- [ ] `pnpm --filter mwi-web add react-markdown remark-gfm` (D11)
-- [ ] `components/Markdown/index.tsx` (+ `Markdown.module.css` only if needed): wraps
-      `react-markdown` in Mantine `TypographyStylesProvider`. GFM is on and raw HTML is
+- [x] `pnpm --filter mwi-web add react-markdown remark-gfm` (D11)
+- [x] `components/Markdown/index.tsx` (+ `Markdown.module.css` only if needed): wraps
+      `react-markdown` in Mantine `Typography` (v9 name of `TypographyStylesProvider`). GFM is on and raw HTML is
       off. External links open in a new tab.
-- [ ] Routes (thin, like the existing ones): `app/(site)/faq/page.tsx`,
+- [x] Routes (thin, like the existing ones): `app/(site)/faq/page.tsx`,
       `app/(site)/blog/page.tsx`, `app/(site)/blog/[slug]/page.tsx`. The static `blog`
       segment wins over the catch-all product route `/[group]/[id]`, so `/blog/<slug>`
       never reaches the product page.
-- [ ] Nav entry points per D10
+- [x] Nav entry points per D10
 
 **`/faq` → `modules/faq/` (`ModuleFaq`)**
 
-- [ ] Header: "frequently asked" + muted "questions." (same layout as `/explore`)
-- [ ] One block per topic: the topic as a `SectionHeading`, then a Mantine `Accordion` of
+- [x] Header: "frequently asked" + muted "questions." (same layout as `/explore`)
+- [x] One block per topic: the topic as a `SectionHeading`, then a Mantine `Accordion` of
       questions. The question is plain text and the answer is `<Markdown>`.
-- [ ] States:
+- [x] States:
   - loading: accordion-row skeletons
   - empty: "No questions yet." plus the store phone/email from the company profile
   - error: a short message with a retry button
-- [ ] Accessibility: Accordion gives button/region semantics. `id`-based anchors
+- [x] Accessibility: Accordion gives button/region semantics. `id`-based anchors
       (`/faq#<id>`) let staff link to a single answer.
 
 **`/blog` → `modules/blog/` (`ModuleBlog`)**
 
-- [ ] Header: "the blog" + muted "stories & guides."
-- [ ] Grid of post cards (`GRID.railCols`), each card a link to `/blog/<slug>`:
+- [x] Header: "the blog" + muted "stories & guides."
+- [x] Grid of post cards (`GRID.railCols`), each card a link to `/blog/<slug>`:
   - cover image (`mediaUrl`, `fit="cover"`, a neutral placeholder when there is no
     cover)
   - date in AD with the BS twin (`lib/bs.ts` `formatBoth`)
   - title, and the excerpt clamped to 3 lines
   - author
-- [ ] Pagination below the grid, the same component and placement as explore. The page
+- [x] Pagination below the grid, the same component and placement as explore. The page
       lives in `?page=`. An out-of-range page renders as empty.
-- [ ] States:
+- [x] States:
   - loading: card skeletons in the grid
   - empty: "No posts yet."
   - error: a message with a retry button
 
 **`/blog/<slug>` → `modules/blog/pages/post/` (`ModuleBlogPost`)**
 
-- [ ] Narrow reading column (`Container size="sm"`), with a "Back to Blog" button styled
+- [x] Narrow reading column (`Container size="sm"`), with a "Back to Blog" button styled
       like the product page's "Back to Explore"
-- [ ] Title (`TYPE.pageTitle`), then the byline: author · AD date (BS date)
-- [ ] Cover image full width when present. Its alt text is the post title, because the
+- [x] Title (`TYPE.pageTitle`), then the byline: author · AD date (BS date)
+- [x] Cover image full width when present. Its alt text is the post title, because the
       backend has no alt text field.
-- [ ] Body as `<Markdown>`
-- [ ] A `404` calls `notFound()`; any other error shows the error message with retry
-- [ ] Loading: title, byline and paragraph skeletons
+- [x] Body as `<Markdown>`
+- [x] A `404` calls `notFound()`; any other error shows the error message with retry
+- [x] Loading: title, byline and paragraph skeletons
 
-- [ ] Verify: format + check-types + lint + build; run through all three routes with real
-      data, empty data, and the backend down
-- [ ] Commit `[mwi-web/content] add: FAQ and blog screens`
+- [x] Verify: format + check-types + lint + build ✔. **Not done:** the run-through with real data, empty data and the backend down (no running backend; waived by user)
+- [x] Commit `[mwi-web/content] add: FAQ and blog screens`
 
 ### Phase 7: Pending file, docs, final verification
 

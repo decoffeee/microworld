@@ -7,4 +7,10 @@ export const contentKeys = {
   collections: () => [...contentKeys.all, "collections"] as const,
   collection: (slug: string) =>
     [...contentKeys.collections(), "detail", slug] as const,
+
+  faq: () => [...contentKeys.all, "faq"] as const,
+
+  blog: () => [...contentKeys.all, "blog"] as const,
+  blogList: (page: number) => [...contentKeys.blog(), "list", page] as const,
+  blogPost: (slug: string) => [...contentKeys.blog(), "post", slug] as const,
 };

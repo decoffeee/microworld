@@ -1,12 +1,13 @@
 /**
- * The public content surface, from `content/INTEGRATION.md` §4: the home hero
- * and the featured collections.
+ * The public content surface, from `content/INTEGRATION.md` §4: the home hero,
+ * the featured collections, the FAQ and the blog.
  *
  * Every text field here is **plain text** — render it as text, never as HTML or
  * Markdown. Image URLs are versioned (`?v=`) paths on the API: `mediaUrl()` them
  * and keep the version.
  */
 
+import type { BsDate } from "@/lib/bs";
 import type { Decimal } from "@/lib/money";
 import type { ProductCard } from "@/modules/catalogue";
 
@@ -66,4 +67,54 @@ export interface CollectionPublic extends CollectionCard {
   /** At most 2,000, plain text. */
   description: string;
   header_image_url?: string | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* FAQ                                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One published FAQ item. `question` and `topic` are plain text; `answer` is
+ * CommonMark/GFM Markdown, rendered with raw HTML off. `id` is a stable anchor.
+ */
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  /** `""` means no group. Topics compare as exact text. */
+  topic: string;
+}
+
+/** FAQ items under one topic, in the order the API listed them. */
+export interface FaqGroup {
+  /** `""` for the items with no topic, which come last. */
+  topic: string;
+  items: FaqItem[];
+}
+
+/* -------------------------------------------------------------------------- */
+/* Blog                                                                       */
+/* -------------------------------------------------------------------------- */
+
+/** One entry of the public blog list. Plain text except where noted. */
+export interface BlogCard {
+  slug: string;
+  title: string;
+  excerpt: string;
+  /** Versioned path, or null with no cover. */
+  cover_image_url?: string | null;
+  /** A byline, not an account; may be `""`. */
+  author_name: string;
+  /** ISO 8601 UTC; always set on a published post. */
+  published_at: string;
+  published_at_bs: BsDate | null;
+}
+
+/** A published post. `body` is CommonMark/GFM Markdown, raw HTML off. */
+export interface BlogPost extends BlogCard {
+  body: string;
+  /** `""` when unset: fall back to `title`. */
+  seo_title: string;
+  /** `""` when unset: fall back to `excerpt`. */
+  seo_description: string;
 }

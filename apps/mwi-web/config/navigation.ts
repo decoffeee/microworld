@@ -405,4 +405,7 @@ export function toNavCategories(
 /** Nav entries that are plain links rather than category menus. */
 export const NAV_PAGES: NavQuickLink[] = [
   { label: "Explore", href: "/explore" },
+  // D10: FAQ and Blog render like Explore; the spotlight picks them up.
+  { label: "FAQ", href: "/faq", description: "Answers to common questions" },
+  { label: "Blog", href: "/blog", description: "Stories and buying guides" },
 ];

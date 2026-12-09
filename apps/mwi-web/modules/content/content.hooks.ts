@@ -1,9 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import * as contentApi from "./content.api";
 import { contentKeys } from "./content.keys";
+import { groupFaqByTopic } from "./content.utils";
 
 /**
  * Staff edit the hero and the collections rarely, and every read spends the
@@ -37,5 +38,37 @@ export function useCollection(slug: string) {
     queryFn: () => contentApi.fetchCollection(slug),
     enabled: Boolean(slug),
     staleTime: CONTENT_STALE_MS,
+  });
+}
+
+/** The FAQ, grouped by topic. Staff edit it rarely: cached for an hour. */
+export function useFaq() {
+  return useQuery({
+    queryKey: contentKeys.faq(),
+    queryFn: contentApi.fetchFaq,
+    select: groupFaqByTopic,
+    staleTime: CONTENT_STALE_MS,
+    gcTime: CONTENT_STALE_MS,
+  });
+}
+
+/** One page of the blog; the previous page stays on screen while the next loads. */
+export function useBlogPosts(page: number) {
+  return useQuery({
+    queryKey: contentKeys.blogList(page),
+    queryFn: () => contentApi.fetchBlogPosts(page),
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** One post. `retry: false`, so an unknown slug reaches "not found" at once. */
+export function useBlogPost(slug: string) {
+  return useQuery({
+    queryKey: contentKeys.blogPost(slug),
+    queryFn: () => contentApi.fetchBlogPost(slug),
+    enabled: Boolean(slug),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 }
