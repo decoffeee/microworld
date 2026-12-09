@@ -3,8 +3,9 @@
 ## Purpose
 
 What happened, who did it, and when — read-only. The central, immutable,
-cross-app activity history: `authenticate`, `inventory`, `orders`,
-`customers` and `company` all emit into it; `audit` §"Endpoints" is the whole
+cross-app activity history: `authenticate`, `inventory`, `company`, `content`,
+`promotions` and `backups` emit into it — and historical `orders` / `customers`
+events stay visible even though those screens were removed (owner decision); `audit` §"Endpoints" is the whole
 contract, three endpoints, all read-only over HTTP.
 
 **The one sentence every other fact here is subordinate to:** emission is
@@ -28,22 +29,21 @@ is the thing one operator sends another ("look at what happened here").
 
 ## Files
 
-| File                            | Holds                                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `audit.types.ts`                | `AuditEvent`, `AuditChanges`, `AuditFacets`, the wire filters, and the screen's own `AuditFilterState`       |
-| `audit.constants.ts`            | Every sentence the requirements doc names, `OUTCOME_TONES`, `ACTOR_TYPE_LABELS`, the error-code helpers      |
-| `audit.utils.ts`                | The wire ⇄ screen filter translation, the NPT day helper, the fixture-only fiscal-year helper, the deep link |
-| `audit.keys.ts`                 | `createQueryKeys` × 2 — events and facets, kept separate on purpose (risk 2)                                 |
-| `audit.api.ts`                  | The API seam. Real signatures, stubbed bodies, the `api.*` call in each docblock                             |
-| `audit.fixtures.ts`             | The stand-in server — the one fixture whose whole job is AND-combining filters. Delete on go-live            |
-| `audit.hooks.ts`                | `useAuditFacets`, `useAuditEvent` — the paginated list read lives in `audit.tsx`'s own `queryGetFn`          |
-| `audit.columns.tsx`             | The list page's one column set                                                                               |
-| `audit.tsx`                     | `/audit` — `ModuleAudit`                                                                                     |
-| `pages/view/audit-view.tsx`     | `/audit/[id]` — `ModuleAuditView`                                                                            |
-| `components/audit-filters-bar/` | Every filter control, and the record-timeline pinned banner — risk 1                                         |
-| `components/copyable-id/`       | A truncated, copyable UUID — shared by the list's Entity column and the view page's Context section          |
-| `components/changes-diff/`      | `changes` as a before/after diff, generic and `unknown`-valued                                               |
-| `components/metadata-bag/`      | `metadata` as an open key/value bag, same posture as `changes-diff`                                          |
+| File                            | Holds                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `audit.types.ts`                | `AuditEvent`, `AuditChanges`, `AuditFacets`, the wire filters, and the screen's own `AuditFilterState`                         |
+| `audit.constants.ts`            | Every sentence the requirements doc names, `OUTCOME_TONES`, `ACTOR_TYPE_LABELS`, the error-code helpers                        |
+| `audit.utils.ts`                | The wire ⇄ screen filter translation, `isFiscalYear` (consecutive BS years, e.g. `2082/83`), the NPT day helper, the deep link |
+| `audit.keys.ts`                 | `createQueryKeys` × 2 — events and facets, kept separate on purpose (risk 2)                                                   |
+| `audit.api.ts`                  | The three `audit` calls, live                                                                                                  |
+| `audit.hooks.ts`                | `useAuditFacets`, `useAuditEvent` — the paginated list read lives in `audit.tsx`'s own `queryGetFn`                            |
+| `audit.columns.tsx`             | The list page's one column set                                                                                                 |
+| `audit.tsx`                     | `/audit` — `ModuleAudit`                                                                                                       |
+| `pages/view/audit-view.tsx`     | `/audit/[id]` — `ModuleAuditView`                                                                                              |
+| `components/audit-filters-bar/` | Every filter control, and the record-timeline pinned banner — risk 1                                                           |
+| `components/copyable-id/`       | A truncated, copyable UUID — shared by the list's Entity column and the view page's Context section                            |
+| `components/changes-diff/`      | `changes` as a before/after diff, generic and `unknown`-valued                                                                 |
+| `components/metadata-bag/`      | `metadata` as an open key/value bag, same posture as `changes-diff`                                                            |
 
 ## Known risks — read before editing
 
@@ -54,8 +54,8 @@ _inside_ the shell — through `headerRight`, the only extension point that
 does. But `forceFilters` is a prop `<DataTableShell>` needs _before_ it
 renders its children, so the filter **values** have to live one level up, in
 `audit.tsx`. `AuditFiltersBar` (rendered via `headerRight`) therefore takes
-`value`/`onChange` rather than owning its own state — the same shape
-`customers.tsx`'s `StatusFilter` uses for one filter, scaled to ten. Moving
+`value`/`onChange` rather than owning its own state — the usual
+controlled-filter shape, scaled to ten. Moving
 the state into `AuditFiltersBar` itself would silently break `forceFilters`,
 because the parent would have nothing to compute it from.
 
@@ -81,10 +81,9 @@ lookup-table problem `lib/bs.ts` opts out of. Do not confuse the two: `nptDay`
 is a timezone conversion (always correct, no table needed); a BS↔AD
 conversion is the thing this app never does anywhere, including here. There
 is deliberately no BS date picker — `?fiscal_year=` is the BS-aligned range
-filter, and `audit.utils.ts`'s `fiscalYearOf` computes it from a **fixture
-event's own hand-authored `created_at_bs`**, never from `created_at` — a real
-backend derives it from its own authoritative BS calendar, which this app
-does not have.
+filter, typed by the operator and checked by `isFiscalYear` (two consecutive
+years). The backend owns the BS calendar; this app never derives a fiscal year
+from `created_at`.
 
 **5. The record-timeline deep link is the module's one export a sibling needs, and it is a function, not a route.**
 `auditRecordTimelineHref(entityType, entityId)` builds

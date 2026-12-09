@@ -10,9 +10,9 @@ screen.
 | `/sign-in`               | Are you who you say you are?                                    |
 | `/force-password-change` | This account still has its issued password — what should it be? |
 | `/mfa-enroll`            | How do we prove it is you next time?                            |
+| `/reset-password`        | You followed a reset link — what is the new password?           |
 
-**There is no registration, no invitation, and no forgot-password flow.**
-`authenticate` §1 is explicit. Accounts are provisioned superadmin → admin; the
+**There is no registration and no invitation.** `authenticate` §1 is explicit. Accounts are provisioned superadmin → admin; the
 first superadmin comes from `python manage.py bootstrap_superadmin` on the
 server.
 
@@ -28,26 +28,40 @@ table. Two of its three routes exist only to be escaped from.
 | `/sign-in`               | `app/sign-in/page.tsx`                        | `ModuleSignIn`              | root only — no gate       |
 | `/force-password-change` | `app/(forced)/force-password-change/page.tsx` | `ModuleForcePasswordChange` | `app/(forced)/layout.tsx` |
 | `/mfa-enroll`            | `app/(forced)/mfa-enroll/page.tsx`            | `ModuleMfaEnroll`           | same                      |
+| `/reset-password`        | `app/reset-password/page.tsx`                 | `ModuleResetPassword`       | root only — no gate       |
 
 Every path is a constant in `auth.constants.ts`. Three surfaces redirect between
 them — `useSessionStart`, `LayoutAdmin` and `LayoutForced` — and a typo in any
 direction strands somebody who is already locked out.
 
-### Two routes that deliberately do not exist
+### Forgot password — a modal and a landing page (`authenticate` 1.6.0)
 
-**`/forgot-password`** — deleted, not rewritten. `authenticate` publishes no
-self-service reset, so the route the clone shipped promised an email that
-nothing sends. A whole route for one sentence is furniture; the sentence
-(`NO_SELF_SERVICE_RESET`) sits under the sign-in button and names **who** can
-help. Gone with it: `forgot-password-fields`, `reset-acknowledgement`,
-`forgotPasswordSchema`, `requestPasswordReset`, `useRequestPasswordReset`,
-`resetRequestFixture` and both reset constants.
+"Forgot password?" on the sign-in form opens `ForgotPasswordModal`, which posts
+`password/reset/` and **always gives the same answer** (`RESET_REQUEST_SENT`) —
+the server never says whether the account exists. Only a rate limit or a network
+failure is told apart.
+
+The email links to `/reset-password#token=…`. The token is in the **fragment**,
+so it never reaches a server log. `ModuleResetPassword` reads it once
+(`reset-password.utils.ts`, cached at module scope), clears it with
+`history.replaceState`, and sends no referrer (`next.config.ts`). **Opening the
+link changes nothing** — the `POST password/reset/confirm/` is behind the
+button. Success signs out every device; the next sign-in still needs the
+authenticator or a backup code.
+
+> **Known gap.** A reset link is only sent to a **verified** email, and an
+> email is only verified by opening the link `/verify-email` handles — a route
+> this app does not have (excluded with customer auth). Until it exists, every
+> address stays unverified and the modal's request sends nothing. The same gap
+> means an email change in Accounts stays pending.
+
+### A route that deliberately does not exist
 
 **`/mfa-challenge`** — never built. §3: _"you may send `otp_code` on the FIRST
 `login` and succeed in one call."_ So the challenge is a step revealed **in
-place** on the sign-in screen. A route would mean holding a password across a
-navigation to ask one question, and it would make the one-call login — the
-common case, when a browser autofills the code — impossible to express.
+place** on the sign-in screen — a six-digit code, or "Use a backup code instead"
+(`backup_code`, 10 characters). A route would mean holding a password across a
+navigation to ask one question.
 
 ## The gates
 
@@ -88,27 +102,37 @@ gate then does exactly what it did before the restore existed.
 **In development this always fails**, because the credential comes back in the
 response body rather than a cookie. A reload signs you out. That difference
 belongs to the contract (§3), not to this app. Production behaviour is open
-question 33 — confirm it before the Phase 10 cutover.
+question 33 — confirm it on the first production deploy.
+
+### The gate refusals mid-session
+
+A session that is already in the app can be sent to a gate by the server — an
+admin reset the password, say. `AUTH_PASSWORD_CHANGE_REQUIRED` /
+`AUTH_MFA_ENROLLMENT_REQUIRED` (403) are caught once, by the response
+interceptor in `lib/api.ts`, which hard-navigates to the gate.
 
 ## Files
 
-| File                                 | Holds                                                                                                                                                                                                           |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.types.ts`                      | `User`, `Session`, `AuthEvent`, `MfaEnrollment`, `SignInResult`, the enums, the four form-value shapes                                                                                                          |
-| `auth.constants.ts`                  | Every string, the `AuthErrorCode` union, `authErrorCode`/`authErrorDetails`, `AUTH_ERROR`                                                                                                                       |
-| `auth.storage.ts`                    | The remembered username **and `device_id`**                                                                                                                                                                     |
-| `auth.schema.ts`                     | Zod — presence only, except the six-digit code                                                                                                                                                                  |
-| `auth.api.ts`                        | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious                                                        |
-| `auth.fixtures.ts`                   | The stand-in server + four demo accounts. **Delete on go-live**                                                                                                                                                 |
-| `auth.hooks.ts`                      | `useSignIn`, `useSessionRestore`, `useSessionUser`, `useSignOut`, `useChangePassword`, `useMfaEnroll`/`Verify`/`Disable`, `useSessions`, `useRevokeSessions`, `landingFor`, `signInRefusalFor`, `isMfaRequired` |
-| `components/auth-frame/`             | `AuthShell` + the mark, masthead, product name, panel                                                                                                                                                           |
-| `components/auth-aside/`             | The 60% brand panel — the statement, on dot-grid paper                                                                                                                                                          |
-| `components/sign-in-fields/`         | Two icon-only fields, the revealed code step, remember, submit                                                                                                                                                  |
-| `components/code-field/`             | The shared six-digit `PinInput`                                                                                                                                                                                 |
-| `components/password-change-fields/` | The three password fields + the server's strength list                                                                                                                                                          |
-| `components/mfa-enrol-panel/`        | The QR, the manual key, the no-backup-codes warning                                                                                                                                                             |
-| `components/refusal-alert/`          | The one-line refusal, under the submit button                                                                                                                                                                   |
-| `components/legal-note/`             | Terms + Privacy, as names or links depending on the hrefs                                                                                                                                                       |
+| File                                 | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.types.ts`                      | `User`, `Session`, `AuthEvent`, `MfaEnrollment`, `BackupCodes`, `BackupCodesStatus`, `SignInResult`, the enums, the form-value shapes                                                                                                                                                                                                                                                                                                         |
+| `auth.constants.ts`                  | Every string, the `AuthErrorCode` union, `authErrorCode`/`authErrorDetails`, the route paths. Imports only types — `lib/api.ts` and `app-providers.tsx` import it **by path**                                                                                                                                                                                                                                                                 |
+| `auth.storage.ts`                    | The remembered username **and `device_id`**                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `auth.schema.ts`                     | Zod — presence only, except the six-digit code, the backup code (`[a-z2-7]{10}` after dropping spaces and dashes) and the profile limits                                                                                                                                                                                                                                                                                                      |
+| `auth.api.ts`                        | Every `authenticate` self-service call: login, refresh, me / `PATCH me`, password change / reset / reset-confirm, MFA enrol / verify / disable / backup codes, sessions                                                                                                                                                                                                                                                                       |
+| `auth.hooks.ts`                      | `useSignIn`, `useSessionRestore`, `useSessionUser`, `useSignOut`, `useChangePassword`, `useMfaEnroll`/`Verify`/`Disable`, `useFinishMfaSetup`, `useBackupCodesStatus`, `useRegenerateBackupCodes`, `useUpdateMe`, `useRequestPasswordReset`, `useConfirmPasswordReset`, `useSessions`, `useRevokeSessions`, `landingFor`, and the refusal tables (`signInRefusalFor`, `mfaPasswordRefusalFor`, `mfaCodeRefusalFor`, `resetConfirmRefusalFor`) |
+| `components/auth-frame/`             | `AuthShell` + the mark, masthead, product name, panel                                                                                                                                                                                                                                                                                                                                                                                         |
+| `components/auth-aside/`             | The 60% brand panel — the statement, on dot-grid paper                                                                                                                                                                                                                                                                                                                                                                                        |
+| `components/sign-in-fields/`         | Two icon-only fields, the revealed code / backup-code step, remember, "Forgot password?", submit                                                                                                                                                                                                                                                                                                                                              |
+| `components/forgot-password-modal/`  | The reset request — one answer for every account                                                                                                                                                                                                                                                                                                                                                                                              |
+| `components/code-field/`             | The shared six-digit `PinInput`                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `components/password-change-fields/` | The three password fields + the server's strength list                                                                                                                                                                                                                                                                                                                                                                                        |
+| `components/mfa-setup-flow/`         | Password → QR + code → backup codes. Shared by `/mfa-enroll` and `/security`                                                                                                                                                                                                                                                                                                                                                                  |
+| `components/mfa-enrol-panel/`        | The QR, the manual key, the otpauth link                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `components/backup-codes-panel/`     | The ten codes, shown once: copy, download `.txt`, "I've saved them"                                                                                                                                                                                                                                                                                                                                                                           |
+| `components/refusal-alert/`          | The one-line refusal, under the submit button                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `components/legal-note/`             | Terms + Privacy, as names or links depending on the hrefs                                                                                                                                                                                                                                                                                                                                                                                     |
+| `pages/reset-password/`              | `ModuleResetPassword` + the fragment reader (`reset-password.utils.ts`)                                                                                                                                                                                                                                                                                                                                                                       |
 
 The Microworld mark is **not** in this module — it is
 `@/components/microworld-mark`, because the admin navbar shows it too. The QR is
@@ -124,9 +148,12 @@ return `AUTH_CREDENTIALS_INVALID`. Distinguishing them turns the form into an
 oracle that enumerates real accounts without one successful sign-in. Do not
 "improve" the error by passing the server's message through.
 
-**2. Two rejections _are_ named, and only because the password already passed.**
-`AUTH_DEVICE_LIMIT_REACHED` and `AUTH_MFA_INVALID` both arrive _after_ the
-credential was accepted, so naming them reveals nothing about whether the
+**2. A few rejections _are_ named, and only because the password already passed
+(or nothing was checked).**
+`AUTH_DEVICE_LIMIT_REACHED`, `AUTH_MFA_INVALID` and `AUTH_MFA_LOCKED` (429, five
+bad codes → 15 minutes) arrive _after_ the credential was accepted;
+`RATE_LIMIT_EXCEEDED` says nothing about the account. Naming them reveals nothing
+about whether the account exists, so naming them reveals nothing about whether the
 account exists. `signInRefusalFor` owns the whole table — add to it there, never
 at a call site.
 
@@ -147,12 +174,13 @@ split "by design". `auth.api.ts` owns the mapping so a form field is named once.
 **5. `AUTH_MFA_INVALID` is 401 at login and 400 at verify.**
 Branch on the **code string**, never the status alone.
 
-**6. A password change and an MFA disable revoke every session; `verify` does
-not.**
-§7. Both of the first two end at `/sign-in` and say so before the button. The
-third leaves the session alive, which is exactly what lets the forced enrolment
-gate land the operator _in_ the app — and is why the contract asks for the
-password change first.
+**6. A password change, a reset and an MFA disable revoke every session;
+`verify` keeps this one.**
+§7. The first three end at `/sign-in` and say so before the button. `verify`
+(1.7.0) signs out every **other** device but keeps this session, which is what
+lets the forced enrolment gate land the operator _in_ the app. The session user
+is re-read only after "I've saved them" (`useFinishMfaSetup`) — re-reading it
+earlier would let the gate navigate away from codes that are never shown again.
 
 **7. `device_id` is required on every login, and losing it burns a slot.**
 Client-generated, not server-validated, persisted in `localStorage`. **One
@@ -162,8 +190,8 @@ slot. Every storage call is wrapped — `localStorage` **throws** in Safari priv
 mode — and a blocked write still returns a usable id, so such a browser burns a
 slot per sign-in rather than being unable to sign in at all.
 
-**8. Enrolment is a mutation, not a query, and it runs once.**
-`POST /auth/mfa/enroll/` creates a pending TOTP device and **invalidates any
+**8. Enrolment is a mutation, not a query, and it needs the password.**
+`POST /auth/mfa/enroll/` takes `current_password` (1.7.0), creates a pending TOTP device and **invalidates any
 previous pending one**. A `useQuery` would refetch on a remount or a window
 focus and silently generate a second secret while the first QR was on screen —
 so the operator would scan a secret the server had already discarded.
@@ -173,12 +201,12 @@ QR **and** plain key. The QR alone strands anyone whose authenticator is on the
 same machine as the browser; the key alone is six taps on a phone. The
 `otpauth://` link is offered third, for the same-device case.
 
-**10. There are no MFA backup codes, and the screen says so.**
-§9, a deliberate concept decision. Every comparable product hands out backup
-codes, so their absence is not something anybody thinks to check — and the cost
-of finding out later is an account that needs another human, or for the owner
-somebody with server access. It is stated at the one moment the person is
-looking at a secret they could still write down.
+**10. Backup codes are shown once and live only in component state.**
+Ten codes come back from `verify` and from regenerating (`POST
+mfa/backup-codes/`, password + code). They are never returned again, so the
+panel will not let the operator leave without ticking "I've saved them", and
+nothing writes them to storage, the query cache or the URL. Each works once at
+sign-in, in place of the authenticator.
 
 **11. Password rules are the server's, rendered verbatim.**
 §9: the validators are Django's and _"the precise message text is returned in
@@ -199,11 +227,9 @@ above a form already corrected.
 **14. `useFormInstance` throws in the component that renders `FormWrapper`.**
 That is why every field set is a separate component.
 
-**15. The demo credentials are on screen.**
-`auth.fixtures.ts` holds four accounts — `admin`, `newbie` (forced password
-change), `owner` (superadmin with MFA), `crowded` (device limit) — and the
-sign-in footer posts them. **Delete only the credential block** in the same
-commit as the fixture file. The legal note above it stays.
+**15. The reset token is single-use and leaves the address bar at once.**
+Never move it into a query param, state that outlives the page, or a request
+fired on load — a link preview or a prefetch would spend it.
 
 ## What not to touch
 

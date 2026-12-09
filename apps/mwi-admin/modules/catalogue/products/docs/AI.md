@@ -44,7 +44,6 @@ form, `/[id]` a **six-tab workbench with no `FormShell`** — see risk 1.
 | `components/publish-readiness-strip/`                                                       | The persistent pre-publish blocker strip                                                                                                                     |
 | `components/blocked-dialog/`                                                                | The one shape every "no, and here's why" dialog takes                                                                                                        |
 | `components/product-edit-states/`                                                           | Loading/NotFound/Failure for `/[id]`                                                                                                                         |
-| `components/slug-field/`                                                                    | **Emptied — to be deleted** (`git rm -r`). Superseded by `@/components` `SlugField`; nothing imports it                                                      |
 
 ## Known risks — read before editing
 
