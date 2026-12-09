@@ -48,26 +48,27 @@ orders/customers events. Work happens in worktree `../microworld-admin-rebuild`.
 
 ## Phase 4 — Platform + catalogue contract updates
 
-- [ ] Auth / security to current authenticate contract
-- [ ] Structure (swatches, display_as) / Products / Stock to current inventory contract
-- [ ] Company profile to current company contract
-- [ ] Accounts / audit to current contracts
+- [x] Auth / security to current authenticate contract
+- [x] Structure (swatches, display_as) / Products / Stock to current inventory contract
+- [x] Company profile to current company contract
+- [x] Accounts / audit to current contracts
 - [x] Verify + commit
 
 ## Phase 5 — New modules
 
-- [ ] Hero `[CONTAINED]`
-- [ ] FAQ `[CONTAINED]`
-- [ ] Collections `[MULTI_PAGE]`
-- [ ] Blog `[MULTI_PAGE]`
-- [ ] Policy pages `[MULTI_PAGE]`
-- [ ] Campaigns `[MULTI_PAGE]`
-- [ ] Backups `[CONTAINED]`
-- [ ] Wiring: `app/` re-exports, nav rail, AI maps
+- [x] Hero `[CONTAINED]`
+- [x] FAQ `[CONTAINED]`
+- [x] Collections `[MULTI_PAGE]`
+- [x] Blog `[MULTI_PAGE]`
+- [x] Policy pages `[MULTI_PAGE]`
+- [x] Campaigns `[MULTI_PAGE]`
+- [x] Backups `[CONTAINED]`
+- [x] Wiring: `app/` re-exports, nav rail, AI maps
 - [x] Verify + commit
 
 ## Phase 6 — Overview + final
 
-- [ ] Catalogue-health overview
-- [ ] Command palette sources
-- [ ] /verify, commit, push, review ask
+- [x] Catalogue-health overview
+- [x] Command palette sources
+- [x] /verify (tsc, eslint, next build), commit, push
+- [ ] Review ask (PARALLEL.md §7)
