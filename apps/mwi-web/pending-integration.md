@@ -1,0 +1,92 @@
+# Pending integration — `mwi-web`
+
+What the live API integration (`dev/mwi-web-live-integration`, backend v0.4.0 + Unreleased)
+left as it was, and why. The rule was **no frontend or design change**: where the API could
+not feed something, or where feeding it would need new UI, the storefront keeps its current
+behaviour and the gap is listed here. Decisions D1–D11 are in `plan-to-do.md` §2.
+
+Out of scope by decision, so not listed: sign-in/register, account, cart, checkout, orders,
+wishlist, reviews, and everything that depends on them.
+
+Backend-side work (seed data, missing categories) is in [`updates-backend.md`](./updates-backend.md).
+
+## A. UI with no API behind it (kept as it was)
+
+1. **Home "difference" cards** (free shipping, genuine products, …): no store-promises endpoint.
+2. **Legal fine print** (`TERMS_TEXT` in the site layout, also in the unused `HomeQuickLinks`):
+   no matching content. It could become a `content/public/pages/<slug>` body.
+3. **Footer**: the "Talk to experts…" copy, background image and copyright line are static.
+   The Instagram / Facebook / WhatsApp / Google Map labels stay unlinked text (D5); the profile
+   has `instagram_url`, `facebook_url`, `whatsapp_number` and `map_url` for when links are wanted.
+4. **Megamenu "More from {department}"** service links (Trade In, Servicing, …): no backend
+   source (D1). The column appears only for a department whose name or slug matches a built-in
+   menu entry. None of the seeded departments match, so it is absent.
+5. **Home category tabs and their emoji icons** (D2): the tab list stays static. The four tabs
+   that match a catalogue category filter the rail by that category plus `brands=apple`:
+   Mac (`laptops`), iPhone (`smartphones`), iPad (`tablets`) and AirPods (`wireless-earbuds`).
+   Apple Watch, Apple Vision Pro, AirTag, Apple TV 4K, HomePod, Accessories and Apple Gift Card
+   have no category, so their rail is empty.
+6. **Home sale subtitle** "Five deals, live until Sunday." is static copy.
+7. **Product page**: "FREE SHIPPING AVAILABLE" has no field and stays on (D7). Rating
+   audience, emojis and use-case breakdown have no source and are not rendered anywhere, so
+   they are left empty.
+8. **Hero**: shows the first live slide only. A carousel of up to 20 slides would be new UI.
+   The slide's `quote` has no slot. `display_price` is shown only as the strike-through when it
+   is higher than the price paid; a lower one has no slot. With no live slide, the built-in
+   feature shows (D6), and its link (`/product/asus-zenbook-a14-ux3407`) 404s against real data.
+9. **No error state on home rails, explore or collection grids**: a failed read shows the empty
+   state ("No products match your filters." or an empty rail). Explore logs the error to the
+   console. An error state would be new UI.
+10. **No `error.tsx`**: a product page that fails with anything other than a 404 is re-thrown
+    to Next's default error screen (D9).
+11. **SEO**: no page sets `<title>` or meta tags. The API carries `meta_title` /
+    `meta_description` (products, categories, brands) and `seo_title` / `seo_description`
+    (collections, pages, blog posts); `generateMetadata` in `app/` would be new code.
+12. **Built-in demo collections** (kept as the fallback, by decision): with no live collection,
+    home shows the four built-in featured cards. Their `/featured/<slug>` pages show the built-in
+    header over an **unscoped** catalogue grid, because there is no collection to scope by.
+13. **Built-in nav menus**: while navigation loads, or if it fails or is empty, the nav shows
+    the built-in `NAV_CATEGORIES`. Their links search by text (`?q=`) and brand name (`?brand=`).
+14. **Product page loading** is still the plain "Loading ..." text it was.
+15. **Blog, page past the end**: shows "No posts yet." with no pagination to step back.
+
+## B. API exists, but the current UI does not fit it
+
+16. **Explore "Categories"** is multi-select; the API takes one `category`. The most recently
+    ticked category is sent (D3).
+17. **Processor / RAM / Storage** filters list the `processor`, `ram` and `storage` attribute
+    facets (D4; codes confirmed against the backend seed). They are empty unless the listing has
+    a single product type (a category is ticked, or every result shares a type). `processor` exists
+    on laptops only. The numeric ranges (`attr.<code>_min` / `_max`) are not used.
+18. **Price slider** max is fixed at 600,000; the API gives a live `facets.price.max`.
+19. **No variant picker**: price, SKU, stock, deal and offer code always describe the default
+    variant. Colour swatches on the product page don't switch variant.
+20. **Cards show the default variant's price**, not "from `price_min`", even on a price-sorted grid.
+21. **Collection page sort**: while the toolbar shows its default ("Newest"), the grid keeps the
+    collection's curated order. Only another choice sends `ordering`.
+22. **`?department=`** from a nav link has no filter-panel control. It scopes the listing until a
+    category is ticked.
+23. **Release years**: the API accepts at most 10; ticking more gives a validation error, which
+    shows as an empty grid.
+24. **Products with no active variant** (`price: null`) are left out of grids and rails, because
+    the card needs a price.
+25. **Colour values with no `swatch_hex`** have nothing to draw. They are missing from the colour
+    filter and from card dots.
+26. **Deals strip**: the sale rail uses `on_sale=true&ordering=discount` (D8). The promotions
+    campaigns endpoints (`promotions/public/campaigns/…`) are not used, so the strip is not tied to
+    a named campaign or its end time.
+27. **Profile fields not shown**: opening hours / `is_open_now`, address, logos, PAN / VAT,
+    `traffic_note`. Only phones, email, map link and WhatsApp number are used.
+28. **Listing headers**: the brand detail endpoint and category `description` / `image_url` (a
+    filtered listing's header) are not used. Explore keeps its own header.
+29. **Popular picks with no sales**: the contract says to hide the bestseller strip when it is `[]`.
+    Hiding it would change the page, so the rail falls back to the most-viewed listing
+    (`ordering=popular`).
+
+## C. Documentation drift
+
+30. The tracked contract intake (`apps/mwi-admin/docs/backend/`, 2026-09-14) predates backend
+    0.2–0.4 and lacks `content`, `promotions` and `notifications`. This integration was built from
+    the backend's own docs (`.backend/backend/<app>/docs/`).
+31. `docs/CONTRACT.md` § Media still says there are no resize parameters. Product images now take
+    `?w=320|640|1024` (`lib/media.ts`).

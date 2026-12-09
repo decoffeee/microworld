@@ -11,13 +11,22 @@ the _documentation intake_ is not a code dependency — nothing in this app impo
 
 ## Which docs govern which module
 
-| This app's surface                                                                                  | Backend app                          | Read                                                                  |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
-| `layouts/site/navigation`, `modules/home`, `modules/explore`, `modules/featured`, `modules/product` | `inventory` (**public routes only**) | `backend/inventory/{INTEGRATION.md,inventory_flows.md,inventory.txt}` |
-| `modules/account/auth`, `modules/account`, product reviews, activity tracking                       | `customers`                          | `backend/customers/{INTEGRATION.md,customers_flows.md,customers.txt}` |
-| `modules/cart`, `modules/checkout`, `modules/orders`                                                | `orders`                             | `backend/orders/{INTEGRATION.md,orders_flows.md,orders.txt}`          |
-| `modules/company`, the site footer                                                                  | `company` (**public route only**)    | `backend/company/{INTEGRATION.md,company_flows.md,company.txt}`       |
-| `lib/api.ts`, `lib/envelope.ts`, `lib/errors.ts`, `lib/money.ts`                                    | `core`                               | `backend/_project/core-INTEGRATION.md`                                |
+| This app's surface                                                                                          | Backend app                           | Read                                                                  |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------- |
+| `layouts/site/navigation`, `modules/home`, `modules/explore`, `modules/featured`, `modules/product`         | `inventory` (**public routes only**)  | `backend/inventory/{INTEGRATION.md,inventory_flows.md,inventory.txt}` |
+| `modules/account/auth`, `modules/account`, product reviews, activity tracking                               | `customers`                           | `backend/customers/{INTEGRATION.md,customers_flows.md,customers.txt}` |
+| `modules/cart`, `modules/checkout`, `modules/orders`                                                        | `orders`                              | `backend/orders/{INTEGRATION.md,orders_flows.md,orders.txt}`          |
+| `modules/company`, the site footer                                                                          | `company` (**public route only**)     | `backend/company/{INTEGRATION.md,company_flows.md,company.txt}`       |
+| `lib/api.ts`, `lib/envelope.ts`, `lib/errors.ts`, `lib/money.ts`                                            | `core`                                | `backend/_project/core-INTEGRATION.md`                                |
+| `modules/content`, `modules/home` (hero, featured cards), `modules/featured`, `modules/faq`, `modules/blog` | `content` (**public routes only**)    | not in the intake yet — see the note below                            |
+| deals on cards and the product page (`Deal`), via the catalogue                                             | `promotions` (**public routes only**) | not in the intake yet — see the note below                            |
+
+> **The intake is stale (2026-09-14).** `apps/mwi-admin/docs/backend/` predates backend
+> 0.2–0.4: it lacks `content`, `promotions` and `notifications`, and the `inventory`,
+> `company` and `orders` digests miss their 0.4 changes (deals, swatches, facets, image
+> widths, bestsellers). The live integration (`dev/mwi-web-live-integration`) was built from
+> the backend's own docs at `5a2e002`. Re-run the intake (`/sync-api`) before relying on the
+> digests here.
 
 Admin-only domains — `authenticate`, `audit`, `policy_engine` — and every non-`public/`
 route of `inventory` are **out of scope for this app entirely**. So is every `/admin/…`

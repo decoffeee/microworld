@@ -267,18 +267,17 @@ colours.
 
 ### Phase 7: Pending file, docs, final verification
 
-- [ ] Write `apps/mwi-web/updates-backend.md` (backend todos: content/promotions/swatch seed data, Apple-line categories)
-
-- [ ] Write `apps/mwi-web/pending-integration.md` (§4 below, finalised with D1–D11 outcomes)
-- [ ] `apps/mwi-web/docs/CONTRACT.md`: add a row each for `content` (hero, collections, FAQ, blog) and
+- [x] Write `apps/mwi-web/updates-backend.md` (backend todos: content/promotions/swatch seed data, Apple-line categories)
+- [x] Write `apps/mwi-web/pending-integration.md` (§4 below, finalised with D1–D11 outcomes)
+- [x] `apps/mwi-web/docs/CONTRACT.md`: add a row each for `content` (hero, collections, FAQ, blog) and
       `promotions` (public routes) and note that the `mwi-admin/docs/backend` intake is stale
       (2026-09-14). No other doc changes.
-- [ ] Decide fate of `lib/mode.ts` fixtures: keep the seam (fixtures updated in Phase 1)
-- [ ] `pnpm format && pnpm --filter mwi-web check-types && pnpm --filter mwi-web lint && pnpm --filter mwi-web build`
-- [ ] Manual pass against the live backend: `/`, `/explore` (search, each filter,
+- [x] Decide fate of `lib/mode.ts` fixtures: keep the seam (fixtures updated in Phase 1)
+- [x] (format scoped to this branch's files) `pnpm format && pnpm --filter mwi-web check-types && pnpm --filter mwi-web lint && pnpm --filter mwi-web build`
+- [ ] **NOT DONE (no running backend).** Manual pass against the live backend: `/`, `/explore` (search, each filter,
       sort, paging), a `/featured/<slug>`, a product with variants and a deal, an unknown
       slug (404), and backend down (error/skeleton states)
-- [ ] Throttle check: browse quickly for a minute and confirm no `429 RATE_LIMIT_EXCEEDED`
+- [ ] **NOT DONE (no running backend).** Throttle check: browse quickly for a minute and confirm no `429 RATE_LIMIT_EXCEEDED`
       in the network tab (120/min/IP is shared by everyone behind one NAT)
-- [ ] Confirm the fixtures mode still runs (`NEXT_PUBLIC_USE_FIXTURES=true`)
-- [ ] Commit, push the branch, then ask whether you want a review
+- [ ] Confirm the fixtures mode still runs (`NEXT_PUBLIC_USE_FIXTURES=true`). Partial: it type-checks and builds, and all 8 routes return 200 from the running dev server (server render only)
+- [x] Commit, push the branch, then ask whether you want a review
