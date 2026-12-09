@@ -8,3 +8,7 @@ coverage
 pnpm-lock.yaml
 .claude/skills/ui-ux-pro-max/data/
 .claude/skills/ui-ux-pro-max/scripts/tests/fixtures/
+
+# Verbatim copies of the backend contract: kept byte-identical so drift can be
+# diffed against the source (apps/<app>/docs/backend/_project/INTAKE.md).
+apps/*/docs/backend/
