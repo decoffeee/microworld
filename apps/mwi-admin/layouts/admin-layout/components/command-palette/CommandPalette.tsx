@@ -6,9 +6,16 @@ import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 
 import { Loader, Spotlight, Text, useDebouncedValue } from "@peppermint/ui";
-import { MagnifyingGlassIcon, PackageIcon } from "@peppermint/ui/icons";
+import {
+  MagnifyingGlassIcon,
+  PackageIcon,
+  PercentIcon,
+  SquaresFourIcon,
+} from "@peppermint/ui/icons";
 
+import { listCampaigns } from "@/modules/campaigns";
 import { listProducts } from "@/modules/catalogue";
+import { listCollections } from "@/modules/storefront/collections";
 
 import type { CommandHit } from "./command-palette.types";
 
@@ -62,12 +69,28 @@ export function CommandPalette() {
 
   const enabled = debounced.length >= MIN_QUERY;
 
-  const [products] = useQueries({
+  const [products, collections, campaigns] = useQueries({
     queries: [
       {
         queryKey: ["command-palette", "products", debounced],
         queryFn: () =>
           listProducts({
+            page: 1,
+            pageSize: HITS_PER_KIND,
+            filters: { q: debounced },
+          }),
+        enabled,
+      },
+      {
+        queryKey: ["command-palette", "collections", debounced],
+        queryFn: () =>
+          listCollections({ page: 1, pageSize: HITS_PER_KIND, q: debounced }),
+        enabled,
+      },
+      {
+        queryKey: ["command-palette", "campaigns", debounced],
+        queryFn: () =>
+          listCampaigns({
             page: 1,
             pageSize: HITS_PER_KIND,
             filters: { q: debounced },
@@ -84,8 +107,26 @@ export function CommandPalette() {
     href: `/catalogue/products/${row.id}`,
   }));
 
+  const collectionHits: CommandHit[] = (collections?.data?.rows ?? []).map(
+    (row) => ({
+      id: row.id,
+      label: row.card_title || row.label,
+      detail: `/collections/${row.slug}`,
+      href: `/storefront/collections/${row.id}`,
+    }),
+  );
+
+  const campaignHits: CommandHit[] = (campaigns?.data?.rows ?? []).map(
+    (row) => ({
+      id: row.id,
+      label: row.name,
+      detail: row.code,
+      href: `/campaigns/${row.id}`,
+    }),
+  );
+
   const searching = enabled
-    ? [products].some((query) => query?.isFetching)
+    ? [products, collections, campaigns].some((query) => query?.isFetching)
     : false;
 
   const go = (href: string) => {
@@ -103,7 +144,7 @@ export function CommandPalette() {
     >
       <Spotlight.Search
         leftSection={<MagnifyingGlassIcon size={16} />}
-        placeholder="Find a product"
+        placeholder="Find a product, collection or campaign"
         // A spinner in the input, not only in the empty slot. Three searches
         // land at three different moments, so a result list can be on screen
         // and still be incomplete — without this the operator cannot tell a
@@ -119,6 +160,18 @@ export function CommandPalette() {
               hits={productHits}
               icon={<PackageIcon size={ICON_SIZE} />}
               label="Products"
+              onGo={go}
+            />
+            <HitGroup
+              hits={collectionHits}
+              icon={<SquaresFourIcon size={ICON_SIZE} />}
+              label="Collections"
+              onGo={go}
+            />
+            <HitGroup
+              hits={campaignHits}
+              icon={<PercentIcon size={ICON_SIZE} />}
+              label="Campaigns"
               onGo={go}
             />
           </>
@@ -196,6 +249,12 @@ const DESTINATIONS = [
   { label: "Products", href: "/catalogue/products" },
   { label: "Stock", href: "/catalogue/stock" },
   { label: "Structure", href: "/catalogue" },
+  { label: "Home hero", href: "/storefront/hero" },
+  { label: "Collections", href: "/storefront/collections" },
+  { label: "FAQ", href: "/storefront/faq" },
+  { label: "Blog", href: "/storefront/blog" },
+  { label: "Pages", href: "/storefront/pages" },
+  { label: "Campaigns", href: "/campaigns" },
   { label: "Company profile", href: "/company" },
   { label: "Audit log", href: "/audit" },
   { label: "Security", href: "/security" },
