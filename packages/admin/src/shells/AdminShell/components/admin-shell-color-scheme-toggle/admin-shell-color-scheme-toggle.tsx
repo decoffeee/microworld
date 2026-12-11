@@ -62,7 +62,9 @@ export function AdminShellColorSchemeToggle({
             position: "relative",
             width: TRACK_WIDTH,
             height: TRACK_HEIGHT,
-            borderRadius: TRACK_HEIGHT,
+            // Theme tokens, not a literal: a theme that collapses its radius
+            // scale squares the switch off along with everything else.
+            borderRadius: "var(--mantine-radius-xl)",
             backgroundColor: isDark
               ? "var(--mantine-primary-color-filled)"
               : "var(--mantine-color-default-border)",
@@ -78,7 +80,7 @@ export function AdminShellColorSchemeToggle({
                 : THUMB_INSET,
               width: THUMB_SIZE,
               height: THUMB_SIZE,
-              borderRadius: "50%",
+              borderRadius: "var(--mantine-radius-xl)",
               backgroundColor: "var(--mantine-color-white)",
               transition: "left 150ms ease",
             }}
