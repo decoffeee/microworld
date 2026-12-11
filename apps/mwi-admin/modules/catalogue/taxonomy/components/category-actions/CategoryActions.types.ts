@@ -2,7 +2,7 @@ import type { MoveDirection } from "@/lib/positions";
 
 import type { CategoryNode } from "../../taxonomy.types";
 
-/** Everything a category's controls can do, shared by every card and row. */
+/** Everything a category's controls can do, shared by every row. */
 export interface CategoryHandlers {
   onEdit: (node: CategoryNode) => void;
   /** Opens the create modal, parented to this node. */
@@ -25,11 +25,4 @@ export interface CategoryActionsProps {
   /** The node's siblings in on-screen order, for the move items. */
   siblings: CategoryNode[];
   handlers: CategoryHandlers;
-  /**
-   * `buttons`: Edit and Add inside as labelled buttons — the card footer.
-   * `compact`: the same two as icon buttons — a row inside a card.
-   */
-  variant: "buttons" | "compact";
-  /** Which way the siblings run on screen, so "earlier" points the right way. */
-  axis: "horizontal" | "vertical";
 }

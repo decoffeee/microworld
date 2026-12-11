@@ -1,0 +1,102 @@
+/*
+ * The tree's geometry: nested lists, one compact row per department or
+ * category, indented by depth.
+ *
+ * Colours are tokens. **No `light-dark()`**: `design-system.md` §6 says the
+ * pipeline lowers it into nothing, so anything scheme-specific is written
+ * against `[data-mantine-color-scheme="dark"]`.
+ */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Departments are the only rows with a rule between them. Inside one, the
+   indent does the grouping. */
+.department + .department {
+  border-top: 1px solid var(--bit-hair);
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  min-height: 36px;
+  padding-block: 2px;
+  padding-inline: var(--mantine-spacing-sm);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--mantine-color-default-hover);
+}
+
+/* The API caps the tree at three levels, so the indents are written out. */
+.row[data-depth="1"] {
+  padding-inline-start: calc(
+    var(--mantine-spacing-sm) + var(--mantine-spacing-lg)
+  );
+}
+
+.row[data-depth="2"] {
+  padding-inline-start: calc(
+    var(--mantine-spacing-sm) + 2 * var(--mantine-spacing-lg)
+  );
+}
+
+.row[data-depth="3"] {
+  padding-inline-start: calc(
+    var(--mantine-spacing-sm) + 3 * var(--mantine-spacing-lg)
+  );
+}
+
+.main {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+/* An inactive category is dimmed, never hidden. A category the operator
+   cannot see is one they cannot switch back on. */
+.main[data-inactive] {
+  opacity: 0.6;
+}
+
+.toggle {
+  align-items: center;
+  border-radius: var(--mantine-radius-sm);
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Holds the caret's place on a row with nothing inside, so names line up. */
+.caret {
+  color: var(--bit-ink-3);
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 12px;
+}
+
+.glyph {
+  color: var(--bit-ink-3);
+  display: flex;
+  flex: none;
+}
+
+.meta {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  padding-block: var(--mantine-spacing-xs);
+  padding-inline-start: calc(
+    var(--mantine-spacing-sm) + var(--mantine-spacing-lg) + 18px
+  );
+}

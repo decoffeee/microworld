@@ -43,7 +43,8 @@ import type {
 import { flattenTree, isLeaf } from "../../taxonomy.utils";
 import type { CategoryHandlers } from "../category-actions";
 import { CategoryForm } from "../category-form";
-import { CategoryShelf } from "../category-shelf";
+import { CategoryTree } from "../category-tree";
+import type { DepartmentGroup } from "../category-tree";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
 import type {
   CategoriesFailedProps,
@@ -53,8 +54,8 @@ import type {
 } from "./categories-tab.types";
 
 /**
- * The categories tab: a summary card, then one card per department holding
- * that department's categories.
+ * The categories tab: a summary card, then every department and category as
+ * one explorer-style tree.
  *
  * ## Shape
  *
@@ -62,20 +63,19 @@ import type {
  *   products, how many are folders, and the main "New category" action. The
  *   legend repeats the two kind glyphs, because the leaf/folder distinction
  *   is the one this screen exists for (AI.md, risk 1).
- * - **Department shelves**: each department is a bordered card with a
- *   carousel of its top-level categories. "Show inside" opens that
- *   category's branch under the carousel, with level-2 categories as cards
- *   and level-3 ones as rows. Only one branch is open across the whole tab.
+ * - **The tree** (`CategoryTree`): departments are the top rows, and each
+ *   category is one compact row under its parent. A row with something
+ *   inside opens from its caret or name; any number can be open at once.
  *
  * ## Three queries, one screen
  *
- * Categories, **departments** (the shelves) and **product types** (the
+ * Categories, **departments** (the top rows) and **product types** (the
  * "holds …" badges) are all unpaginated and fetched whole. The tab renders
  * once all three have arrived, because a half-labelled tree reads as broken.
  *
  * ## Moving
  *
- * A category moves one place at a time among its siblings, from its menu.
+ * A category moves one place up or down among its siblings, from its menu.
  * Moving it under a different parent is done by editing it and changing
  * *Inside*. That form already offers only the parents that are legal
  * (risk 9).
@@ -89,7 +89,7 @@ import type {
  *
  * ### Output contract
  *
- * Loading is skeletons shaped like a department card. A missing department
+ * Loading is skeletons shaped like the tree's rows. A missing department
  * list and an empty tree each get their own orienting alert. Request-failed
  * is inline with a retry. Pending-mutation is the modal's submit, and a move
  * disables every move control until it lands. Permission-denied is the
@@ -108,7 +108,6 @@ export function CategoriesTab() {
 
   const [editing, setEditing] = useState<CategoryNode | null>(null);
   const [creating, setCreating] = useState<CategoryCreateTarget | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
 
   const modalOpen = editing !== null || creating !== null;
   const closeModal = () => {
@@ -194,22 +193,16 @@ export function CategoriesTab() {
         </NoticeAlert>
       ) : null}
 
-      {shelvesFor(departmentList, tree).map(({ department, roots }) => (
-        <CategoryShelf
-          department={department}
+      {departmentList.length > 0 || tree.length > 0 ? (
+        <CategoryTree
+          groups={groupByDepartment(departmentList, tree)}
           handlers={handlers}
-          key={department?.id ?? "missing"}
           onAddRoot={(departmentId) =>
             setCreating({ parent: null, department: departmentId })
           }
-          onToggleOpen={(node) =>
-            setOpenId((current) => (current === node.id ? null : node.id))
-          }
-          openId={openId}
           productTypes={productTypes.data ?? []}
-          roots={roots}
         />
-      ))}
+      ) : null}
 
       {remove.isError &&
       taxonomyErrorCode(remove.error) !== "INVENTORY_CATEGORY_IN_USE" ? (
@@ -251,26 +244,28 @@ export function CategoriesTab() {
 }
 
 /**
- * One shelf per department, in the department's own order, including the
- * empty ones, because an empty shelf is where its first category is created.
- * Categories whose department is missing get a shelf of their own at the
- * end. A category nobody can see is one nobody can fix.
+ * One group per department, in the department's own order, including the
+ * empty ones, because an empty department is where its first category is
+ * created. Categories whose department is missing get a group of their own at
+ * the end. A category nobody can see is one nobody can fix.
  */
-function shelvesFor(departments: Department[], tree: CategoryNode[]) {
+function groupByDepartment(
+  departments: Department[],
+  tree: CategoryNode[],
+): DepartmentGroup[] {
   const ordered = [...departments].sort(
     (a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name),
   );
-  const shelves: { department: Department | null; roots: CategoryNode[] }[] =
-    ordered.map((department) => ({
-      department,
-      roots: tree.filter((node) => node.department === department.id),
-    }));
+  const groups: DepartmentGroup[] = ordered.map((department) => ({
+    department,
+    roots: tree.filter((node) => node.department === department.id),
+  }));
 
   const known = new Set(departments.map((department) => department.id));
   const orphans = tree.filter((node) => !known.has(node.department));
-  if (orphans.length > 0) shelves.push({ department: null, roots: orphans });
+  if (orphans.length > 0) groups.push({ department: null, roots: orphans });
 
-  return shelves;
+  return groups;
 }
 
 function SummaryCard({ nodes, movePending, onCreate }: SummaryCardProps) {
@@ -364,14 +359,17 @@ function CategoriesSkeleton() {
   return (
     <Stack aria-busy gap="md" role="status">
       <Skeleton height={96} radius="sm" />
-      <Card p="md" radius="sm" withBorder>
-        <Stack gap="md">
-          <Skeleton height={20} radius="sm" width={200} />
-          <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="md">
-            {[0, 1, 2].map((slot) => (
-              <Skeleton height={240} key={slot} radius="sm" />
-            ))}
-          </SimpleGrid>
+      <Card p="sm" radius="sm" withBorder>
+        <Stack gap="sm">
+          {[200, 260, 220, 280, 200, 240].map((width, slot) => (
+            <Skeleton
+              height={20}
+              key={slot}
+              ml={slot % 3 === 0 ? 0 : "lg"}
+              radius="sm"
+              width={width}
+            />
+          ))}
         </Stack>
       </Card>
     </Stack>

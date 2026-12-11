@@ -32,12 +32,12 @@ addresses would argue the opposite.
 
 ## Four tabs, six resources
 
-| Tab                        | Resources                                              | Shape                       |
-| -------------------------- | ------------------------------------------------------ | --------------------------- |
-| **Categories** _(default)_ | `categories/`                                          | department shelves of cards |
-| Departments                | `departments/`                                         | `ModalTableShell`           |
-| **Product types**          | `product-types/` + `attributes/` + `attribute-values/` | master-detail               |
-| Brands                     | `brands/`                                              | `ModalTableShell`           |
+| Tab                        | Resources                                              | Shape               |
+| -------------------------- | ------------------------------------------------------ | ------------------- |
+| **Categories** _(default)_ | `categories/`                                          | explorer-style tree |
+| Departments                | `departments/`                                         | `ModalTableShell`   |
+| **Product types**          | `product-types/` + `attributes/` + `attribute-values/` | master-detail       |
+| Brands                     | `brands/`                                              | `ModalTableShell`   |
 
 Categories leads because it is the tab the operator returns to; the others are
 set up once and left alone.
@@ -54,28 +54,26 @@ guess.
 
 ## Files
 
-| File                                                            | Holds                                                                                                                                                                                          |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `taxonomy.tsx`                                                  | The `Tabs` host. `keepMounted={false}` on every panel; imports the carousel CSS                                                                                                                |
-| `taxonomy.types.ts`                                             | The six resources (inventory 1.16: category image + SEO + product counts, brand `logo_url` + SEO, attribute `display_as`, value `swatch_hex` + `usage_count`), the form shapes, `CategoryNode` |
-| `taxonomy.constants.ts`                                         | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `IN_USE_BLOCKERS`, `attributeEditRefusalFor`, `DISPLAY_AS_LABELS`, the swatch pattern and hint                  |
-| `taxonomy.keys.ts`                                              | `createQueryKeys` × 6 — **array form only**                                                                                                                                                    |
-| `taxonomy.api.ts`                                               | The six resources' calls, live, plus `setCategoryImage` (one file, or JSON `null`) and the brand `remove_logo` → `logo: null` mapping                                                          |
-| `taxonomy.hooks.ts`                                             | Queries for all six; mutations for **only** the three the shells do not own                                                                                                                    |
-| `taxonomy.utils.ts`                                             | `buildCategoryTree`, `flattenTree`, `isLeaf`, `depthUnder`, `categorySummary`, `MAX_CATEGORY_DEPTH`. Slugs come from `@/lib/slug`                                                              |
-| `components/category-shelf/`                                    | One department: a bordered card, a carousel of its top-level categories (`@peppermint/ui/carousel`, its own ‹ › controls in the header), and the open branch                                   |
-| `components/category-card/`                                     | A top-level category as a carousel card: image or kind glyph, name, kind, counts, a preview of what is inside, actions                                                                         |
-| `components/category-branch/`                                   | The open category's insides: level 2 as cards, level 3 as rows inside them                                                                                                                     |
-| `components/category-actions/`                                  | Every category's controls (Edit, Add inside, a menu with Move and Delete) and the `CategoryHandlers` shape                                                                                     |
-| `components/category-kind/`                                     | The leaf/folder badge — risk 1                                                                                                                                                                 |
-| `components/category-form/`                                     | The structural-vs-leaf decision, and the depth-filtered parent picker                                                                                                                          |
-| `components/attribute-panel/`                                   | A type's attributes, values inline behind a twisty                                                                                                                                             |
-| `components/attribute-form/`                                    | The two switches the storefront depends on                                                                                                                                                     |
-| `components/attribute-value-list/`                              | Inline add; two buttons for a boolean; a swatch editor (hex) and the usage count                                                                                                               |
-| `components/seo-fields/`                                        | Meta title / description for categories and brands                                                                                                                                             |
-| `components/categories-tab/`, `departments-tab/`, `brands-tab/` | The tab bodies. The brands tab owns the logo column, the remove-logo switch and the 2 MB check                                                                                                 |
-| `components/delete-blocked-dialog/`                             | What a `*_IN_USE` 409 looks like                                                                                                                                                               |
-| `components/types-tab/`                                         | The master list (cards) + its hand-rolled modal                                                                                                                                                |
+| File                                                            | Holds                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taxonomy.tsx`                                                  | The `Tabs` host. `keepMounted={false}` on every panel                                                                                                                                                                                                                                   |
+| `taxonomy.types.ts`                                             | The six resources (inventory 1.16: category image + SEO + product counts, brand `logo_url` + SEO, attribute `display_as`, value `swatch_hex` + `usage_count`), the form shapes, `CategoryNode`                                                                                          |
+| `taxonomy.constants.ts`                                         | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `IN_USE_BLOCKERS`, `attributeEditRefusalFor`, `DISPLAY_AS_LABELS`, the swatch pattern and hint                                                                                                           |
+| `taxonomy.keys.ts`                                              | `createQueryKeys` × 6 — **array form only**                                                                                                                                                                                                                                             |
+| `taxonomy.api.ts`                                               | The six resources' calls, live, plus `setCategoryImage` (one file, or JSON `null`) and the brand `remove_logo` → `logo: null` mapping                                                                                                                                                   |
+| `taxonomy.hooks.ts`                                             | Queries for all six; mutations for **only** the three the shells do not own                                                                                                                                                                                                             |
+| `taxonomy.utils.ts`                                             | `buildCategoryTree`, `flattenTree`, `isLeaf`, `depthUnder`, `categorySummary`, `MAX_CATEGORY_DEPTH`. Slugs come from `@/lib/slug`                                                                                                                                                       |
+| `components/category-tree/`                                     | The categories tab's body: departments as top rows, categories as compact indented rows under them (caret to open, any number open at once), each with its image at icon size beside the name, `CategoryKind`, counts and actions. Nested lists + disclosure buttons, not `role="tree"` |
+| `components/category-actions/`                                  | Every category row's controls (Edit, Add inside, a menu with Move up/down and Delete) and the `CategoryHandlers` shape                                                                                                                                                                  |
+| `components/category-kind/`                                     | The leaf/folder badge — risk 1                                                                                                                                                                                                                                                          |
+| `components/category-form/`                                     | The structural-vs-leaf decision, and the depth-filtered parent picker                                                                                                                                                                                                                   |
+| `components/attribute-panel/`                                   | A type's attributes, values inline behind a twisty                                                                                                                                                                                                                                      |
+| `components/attribute-form/`                                    | The two switches the storefront depends on                                                                                                                                                                                                                                              |
+| `components/attribute-value-list/`                              | Inline add; two buttons for a boolean; a swatch editor (hex) and the usage count                                                                                                                                                                                                        |
+| `components/seo-fields/`                                        | Meta title / description for categories and brands                                                                                                                                                                                                                                      |
+| `components/categories-tab/`, `departments-tab/`, `brands-tab/` | The tab bodies. The brands tab owns the logo column, the remove-logo switch and the 2 MB check                                                                                                                                                                                          |
+| `components/delete-blocked-dialog/`                             | What a `*_IN_USE` 409 looks like                                                                                                                                                                                                                                                        |
+| `components/types-tab/`                                         | The master list (cards) + its hand-rolled modal                                                                                                                                                                                                                                         |
 
 ## Known risks — read before editing
 
@@ -83,7 +81,7 @@ guess.
 `product_type: null` means the category is a folder. There is no warning later —
 the product form simply will not offer it, and
 `INVENTORY_PRODUCT_CATEGORY_INVALID` is the only thing that would ever mention
-it. So every card and row carries `CategoryKind`, which shows leaves and folders
+it. So every row carries `CategoryKind`, which shows leaves and folders
 with **two different glyphs and two different words**. The summary card repeats
 that as a legend, and the form carries a live explainer. **Do not reduce that to
 a colour**: the palette has two jobs and neither is "category kind".
@@ -123,11 +121,10 @@ their delete and rethrow.
 and silently change a category's type.
 
 **8. A move is silent on success and loud on failure.**
-Moves are Move left/right (cards) or up/down (rows) in each category's menu,
-not drag. That follows the owner's ↑/↓ decision of 2026-12-10, and a drag would
-fight the carousel's swipe. `useMoveCategory` plans with `planMove`
+Moves are Move up / Move down in each category row's menu, not drag. That
+follows the owner's ↑/↓ decision of 2026-12-10. `useMoveCategory` plans with `planMove`
 (`lib/positions.ts`), which renumbers tied siblings once. There is no
-notification for a successful move, because the card already moved. A refused
+notification for a successful move, because the row already moved. A refused
 or half-applied move _must_ notify and reload, or the screen shows an order the
 server does not hold. A move to a different parent goes through the edit form's
 _Inside_ field.
@@ -178,7 +175,7 @@ none is here.
 
 ## What not to touch
 
-- The leaf/folder badge (`CategoryKind`) on every card and row — risk 1.
+- The leaf/folder badge (`CategoryKind`) on every row — risk 1.
 - The two switch explainers — risk 2.
 - The absence of mutation hooks for departments, brands and product types —
   risk 3. Adding them rebuilds the shell.
@@ -190,6 +187,6 @@ none is here.
 - `keepMounted={false}` on the tab panels. Keeping four mounted fetches six
   lists on first paint and leaves three tables' state alive behind a tab nobody
   is looking at.
-- `light-dark()` in the category card and branch `.module.css` files. `design-system.md` §6: the
-  pipeline lowers it into nothing. Both schemes are written against
+- `light-dark()` in the category tree's `.module.css`. `design-system.md` §6: the
+  pipeline lowers it into nothing. Anything scheme-specific is written against
   `[data-mantine-color-scheme="dark"]`.
