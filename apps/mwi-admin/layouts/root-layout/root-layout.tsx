@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Doto, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
+import {
+  Doto,
+  Geist_Mono,
+  Noto_Sans_Devanagari,
+  Stack_Sans_Text,
+} from "next/font/google";
 
 import { DEFAULT_COLOR_SCHEME } from "@/config/theme/colorScheme";
 
@@ -17,6 +22,17 @@ export const metadata: Metadata = {
   title: "Microworld",
   description: "Microworld staff console",
 };
+
+/**
+ * The app's main face — body and headings (`theme.mantine.ts` reads it as
+ * `--font-stack-sans-text`). A variable font, so the whole 200–700 range comes
+ * in one file and no `weight` list is needed.
+ */
+const stackSansText = Stack_Sans_Text({
+  subsets: ["latin"],
+  variable: "--font-stack-sans-text",
+  display: "swap",
+});
 
 /**
  * The voices the app speaks in besides the body face.
@@ -89,7 +105,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 export function LayoutRoot({ children }: LayoutRootProps) {
   return (
     <html
-      className={`${doto.variable} ${geistMono.variable} ${notoDevanagari.variable}`}
+      className={`${stackSansText.variable} ${doto.variable} ${geistMono.variable} ${notoDevanagari.variable}`}
       lang="en"
       suppressHydrationWarning
       data-mantine-color-scheme={DEFAULT_COLOR_SCHEME}
