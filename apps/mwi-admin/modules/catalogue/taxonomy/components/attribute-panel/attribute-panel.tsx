@@ -38,6 +38,7 @@ import {
 import {
   useAttributes,
   useCreateAttribute,
+  useAttributeValues,
   useDeleteAttribute,
   useUpdateAttribute,
 } from "../../taxonomy.hooks";
@@ -97,6 +98,11 @@ export function AttributePanel({ productType }: AttributePanelProps) {
   const [editing, setEditing] = useState<Attribute | null>(null);
   const [creating, setCreating] = useState(false);
   const modalOpen = editing !== null || creating;
+
+  // The two locks come from the attribute's values: `value_type` fixes once
+  // any value exists, `product_type` / `is_variant_axis` once any is in use.
+  const editingValues = useAttributeValues(editing?.id ?? null);
+  const values = editingValues.data ?? [];
 
   const closeModal = () => {
     setEditing(null);
@@ -221,10 +227,8 @@ export function AttributePanel({ productType }: AttributePanelProps) {
             isLoading={createAttribute.isPending || updateAttribute.isPending}
             onSubmit={handleSubmit}
             productTypeId={productType.id}
-            typeLocked={Boolean(
-              editing &&
-              ["ram", "storage", "colour", "panel"].includes(editing.code),
-            )}
+            inUse={values.some((value) => value.usage_count > 0)}
+            typeLocked={values.length > 0}
           />
         ) : null}
       </Modal>

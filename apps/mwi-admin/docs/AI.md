@@ -4,14 +4,21 @@
 
 The staff console for **Microworld**, a single-vendor tech store in Nepal. One
 login per person who works there, and every surface the store is run from:
-catalogue and taxonomy, stock, the order queue, customers, review moderation,
-the company profile, account management, the audit log, and the policy registry.
+catalogue and taxonomy, stock, the storefront's editorial surfaces, campaign
+deals, the company profile, account management, the audit log and backups.
 
-It sits over a Django/DRF backend that is **fully documented and fully built**
-— 130 registered endpoints, 94 of which belong to this app. The storefront the
-same backend serves is a separate app (`apps/mwi-web`) that shares no code with
-this one, deliberately: the two use different token issuers, and a staff token
-on a customer endpoint is refused.
+**The rebuild (2026-12-10).** The store sells over WhatsApp, so the console was
+cut to what that needs: orders, customers, reviews and the policy registry were
+**removed**; the storefront's content (hero, collections, FAQ, blog, policy
+pages), campaigns and backups were **added** against backend 0.4. The plan of
+record is `docs/requirements/mwi-admin-rebuild.md`.
+
+It sits over the Django/DRF backend documented under `docs/backend/`, digested
+per domain in `docs/api-contracts/<domain>.md` — the digest is the authority on
+shapes, codes and quirks. The storefront the same backend serves is a separate
+app (`apps/mwi-web`) that shares no code with this one, deliberately: the two
+use different token issuers, and a staff token on a customer endpoint is
+refused.
 
 The product's look is a near-monochrome **bit language** — dot-matrix figures,
 mono labels, one red that means bad news, charts made of squares — set app-wide
@@ -22,118 +29,70 @@ deliberately skipped.
 
 ## The one thing to know first
 
-**The build is in progress, and it is fixtures-first.** The plan of record is
-`.todo/implementation-admin.md` at the repo root — ten phases, with the live
-backend cutover as Phase 10. Read it before adding a surface: it already names
-every screen, every endpoint, and every backend quirk each screen has to absorb.
+**Everything is live.** There are no fixtures: every `<name>.api.ts` calls the
+backend through `@/lib/api`. Before changing a module, read its digest in
+`docs/api-contracts/` — the backend's change history there is what each screen
+was built against (inventory 1.16, company 1.4, content, promotions,
+authenticate 1.7.2, audit, backups).
 
-Until that cutover, **every module ships a `<name>.api.ts` with the real
-function signatures and stubbed bodies, plus a `<name>.fixtures.ts` that stands
-in for the server.** Nothing above the `.api.ts` file knows the data is
-fabricated. Going live is: swap each body for its `api.*` call (the snippet is
-in that file's docblock) and delete the fixture file **in the same commit**.
+**The rail is authority-aware.** `navigationFor(isSuperadmin)` drops
+`/accounts` and `/backups` for an `admin` (`SUPERADMIN_ONLY` in
+`admin-layout.navigation.ts`) — hidden, not disabled. A section left empty is
+dropped whole. That is **not** the guard: each of those routes refuses on its
+own, because a URL can be typed and only the route can say no.
 
-`lib/api.ts` is fully configured regardless and calls nothing yet.
-
-### What exists today
-
-**Phases 0–9.** The scaffold, the contract intake, identity, the catalogue's
-structure, products and stock, the order queue, customer oversight and review
-moderation, the four governance surfaces — the company profile, staff accounts,
-the audit log and the policy registry — the landing dashboard, and the chrome:
-an authority-aware rail and a command palette over products, orders and
-customers.
-
-**Every one of the 94 endpoints this app owns now has a screen behind it.**
-`docs/backend/_project/COVERAGE.md` has no unmapped rows left. The dashboard and the chrome are built. **What remains is only the live
-cutover (Phase 10)**, and it is blocked on its stated precondition: a reachable
-backend and a bootstrapped superadmin. Until then every module is
-fixtures-first — `<name>.api.ts` carries the real signatures and the real
-`api.*` call in each docblock, `<name>.fixtures.ts` stands in for the server,
-and nothing above the seam knows the difference.
-
-Identity is built against the real `authenticate` contract: `device_id`, the
-in-place MFA step, both forced gates, boot-time session restore, and
-`/security`. Four fixture accounts exercise every path — `admin`, `newbie`
-(forced password change), `owner` (superadmin with MFA), `crowded` (device
-limit); the code is `000000`.
-
-`/` is still a placeholder — the dashboard is Phase 8, because every figure on
-it is a count taken from a list that does not exist yet.
-
-`/catalogue` is the taxonomy — six `inventory` resources in four tabs, with a
-depth-3 category tree and a product-type master-detail. It is the phase
-everything else in the catalogue depends on.
-
-Customer oversight is **read-only by contract** — there is no admin edit of a
-profile, and no admin view of a customer's wishlist or reviews (`customers` §9).
-The only writes are block and restore.
-
-**The rail is authority-aware from Phase 7 on.** `navigationFor(isSuperadmin)`
-drops `/accounts` for an `admin` — hidden, not disabled, because a greyed row
-nobody can open advertises a room they are locked out of. A section left empty
-is dropped whole. That is **not** the guard: both accounts routes refuse on
-their own, because a URL can be typed and only the route can say no.
-
-The navigation rail carries thirteen rows in five groups, and **a row is added in
-the same phase as the route it points at.** A rail listing eleven sections where five of them 404
-teaches the operator that the navigation lies.
+The rail carries sixteen rows in six groups — Overview, Catalogue, Storefront,
+Promotions, Store, Platform — and **a row is added in the same change as the
+route it points at.** The command palette (`layouts/admin-layout/components`)
+searches products, collections and campaigns and lists every destination.
 
 ## Read by task type
 
-| Task                     | Read first                           | Then inspect                                               |
-| ------------------------ | ------------------------------------ | ---------------------------------------------------------- |
-| Build the next phase     | `.todo/implementation-admin.md`      | the phase's own section, top to bottom                     |
-| Understand an endpoint   | `docs/backend/<domain>/`             | that domain's `INTEGRATION.md` §4 — never the OpenAPI body |
-| Edit the sign-in         | `modules/core/auth/docs/AI.md`       | that module's files only                                   |
-| Edit the theme           | this file → Config, The admin ground | `config/theme/theme.mantine.ts`, `config/theme/surface.ts` |
-| Add a nav row            | this file → Routes                   | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts`      |
-| Add a module             | `.claude/CLAUDE.md` → Module Types   | `modules/`, `app/`                                         |
-| Wire the real API        | the section above                    | the module's `*.api.ts`, `lib/api.ts`                      |
-| Edit session state       | this file → State                    | `stores/authStore.ts`                                      |
-| Edit the logo            | this file → Shared components        | `components/microworld-mark/` — it serves two surfaces     |
-| Edit visual design       | `.claude/DESIGN.md`                  | target component only                                      |
-| Edit a chart or a figure | this file → Shared components        | `components/bit-*`, `config/theme/bit.css`, `lib/bit.ts`   |
+| Task                                                       | Read first                                  | Then inspect                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Change a module                                            | `docs/requirements/mwi-admin-rebuild.md`    | that module's `docs/AI.md`                                                          |
+| Understand an endpoint                                     | `docs/api-contracts/<domain>.md`            | `docs/backend/<domain>/` — never the OpenAPI body                                   |
+| Edit the sign-in                                           | `modules/core/auth/docs/AI.md`              | that module's files only                                                            |
+| Edit an image, slug, markdown, schedule or reorder control | this file → Shared components → The editors | the component under `components/`, and `lib/{media,slug,nepal-time,positions}.ts`   |
+| Edit the theme                                             | this file → Config, The admin ground        | `config/theme/theme.mantine.ts`, `config/theme/surface.ts`                          |
+| Add a nav row                                              | this file → Routes                          | `layouts/admin-layout/*.navigation.ts` + `*.hooks.ts`                               |
+| Add a module                                               | `.claude/CLAUDE.md` → Module Types          | `modules/`, `app/`                                                                  |
+| Handle an API error                                        | the domain digest's error table             | the module's `*.hooks.ts`; global fallbacks in `lib/api.ts` and `app-providers.tsx` |
+| Edit session state                                         | this file → State                           | `stores/authStore.ts`                                                               |
+| Edit the logo                                              | this file → Shared components               | `components/microworld-mark/` — it serves two surfaces                              |
+| Edit visual design                                         | `.claude/DESIGN.md`                         | target component only                                                               |
+| Edit a chart or a figure                                   | this file → Shared components               | `components/bit-*`, `config/theme/bit.css`, `lib/bit.ts`                            |
 
 ## Routes
 
-`app/` files are re-exports only. No logic lives there. **The table grows as
-phases land** — see `.todo/implementation-admin.md` for the routes each phase
-adds and the screen inventory the backend published.
+`app/` files are re-exports only. No logic lives there.
 
 Every route below is `app/(admin)/…` unless the Layout column says otherwise.
 
-| Route                          | Renders                     | Layout                              |
-| ------------------------------ | --------------------------- | ----------------------------------- |
-| `/sign-in`                     | `ModuleSignIn`              | `app/sign-in/` — no chrome, no gate |
-| `/force-password-change`       | `ModuleForcePasswordChange` | `app/(forced)/layout.tsx`           |
-| `/mfa-enroll`                  | `ModuleMfaEnroll`           | `app/(forced)/layout.tsx`           |
-| `/`                            | `ModuleOverview`            | `app/(admin)/layout.tsx`            |
-| `/catalogue`                   | `ModuleTaxonomy`            | `app/(admin)/layout.tsx`            |
-| `/catalogue/products`          | `ModuleProducts`            | `app/(admin)/layout.tsx`            |
-| `/catalogue/products/new`      | `ModuleProductNew`          | `app/(admin)/layout.tsx`            |
-| `/catalogue/products/[id]`     | `ModuleProductEdit`         | `app/(admin)/layout.tsx`            |
-| `/catalogue/stock`             | `ModuleStock`               | `app/(admin)/layout.tsx`            |
-| `/catalogue/stock/[variantId]` | `ModuleStockLedger`         | `app/(admin)/layout.tsx`            |
-| `/orders`                      | `ModuleOrders`              | `app/(admin)/layout.tsx`            |
-| `/orders/new`                  | `ModuleOrderNew`            | `app/(admin)/layout.tsx`            |
-| `/orders/[id]`                 | `ModuleOrderView`           | `app/(admin)/layout.tsx`            |
-| `/customers`                   | `ModuleCustomers`           | `app/(admin)/layout.tsx`            |
-| `/customers/[id]`              | `ModuleCustomerView`        | `app/(admin)/layout.tsx`            |
-| `/reviews`                     | `ModuleReviews`             | `app/(admin)/layout.tsx`            |
-| `/company`                     | `ModuleCompany`             | `app/(admin)/layout.tsx`            |
-| `/accounts`                    | `ModuleAccounts`            | `app/(admin)/layout.tsx`            |
-| `/accounts/[id]`               | `ModuleAccountView`         | `app/(admin)/layout.tsx`            |
-| `/audit`                       | `ModuleAudit`               | `app/(admin)/layout.tsx`            |
-| `/audit/[id]`                  | `ModuleAuditView`           | `app/(admin)/layout.tsx`            |
-| `/policy`                      | `ModulePolicy`              | `app/(admin)/layout.tsx`            |
-| `/policy/[permissionKey]`      | `ModulePolicyDetail`        | `app/(admin)/layout.tsx`            |
-| `/security`                    | `ModuleSecurity`            | `app/(admin)/layout.tsx`            |
+| Route                                      | Renders                                                     | Layout                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/sign-in`                                 | `ModuleSignIn`                                              | `app/sign-in/` — no chrome, no gate                                                |
+| `/reset-password`                          | `ModuleResetPassword`                                       | `app/reset-password/` — no gate; `Referrer-Policy: no-referrer` (`next.config.ts`) |
+| `/force-password-change`                   | `ModuleForcePasswordChange`                                 | `app/(forced)/layout.tsx`                                                          |
+| `/mfa-enroll`                              | `ModuleMfaEnroll`                                           | `app/(forced)/layout.tsx`                                                          |
+| `/`                                        | `ModuleOverview`                                            | `app/(admin)/layout.tsx`                                                           |
+| `/catalogue`                               | `ModuleTaxonomy`                                            | `app/(admin)/layout.tsx`                                                           |
+| `/catalogue/products` ·`/new` ·`/[id]`     | `ModuleProducts` · `ModuleProductNew` · `ModuleProductEdit` | `app/(admin)/layout.tsx`                                                           |
+| `/catalogue/stock` ·`/[variantId]`         | `ModuleStock` · `ModuleStockLedger`                         | `app/(admin)/layout.tsx`                                                           |
+| `/storefront/hero`                         | `ModuleHero`                                                | `app/(admin)/layout.tsx`                                                           |
+| `/storefront/collections` ·`/new` ·`/[id]` | `modules/storefront/collections`                            | `app/(admin)/layout.tsx`                                                           |
+| `/storefront/faq`                          | `ModuleFaq`                                                 | `app/(admin)/layout.tsx`                                                           |
+| `/storefront/blog` ·`/new` ·`/[id]`        | `modules/storefront/blog`                                   | `app/(admin)/layout.tsx`                                                           |
+| `/storefront/pages` ·`/new` ·`/[id]`       | `modules/storefront/policy-pages`                           | `app/(admin)/layout.tsx`                                                           |
+| `/campaigns` ·`/[id]`                      | `modules/campaigns`                                         | `app/(admin)/layout.tsx`                                                           |
+| `/company`                                 | `ModuleCompany`                                             | `app/(admin)/layout.tsx`                                                           |
+| `/accounts` ·`/[id]`                       | `ModuleAccounts` · `ModuleAccountView` — superadmin only    | `app/(admin)/layout.tsx`                                                           |
+| `/audit` ·`/[id]`                          | `ModuleAudit` · `ModuleAuditView`                           | `app/(admin)/layout.tsx`                                                           |
+| `/backups`                                 | `ModuleBackups` — superadmin only                           | `app/(admin)/layout.tsx`                                                           |
+| `/security`                                | `ModuleSecurity`                                            | `app/(admin)/layout.tsx`                                                           |
 
-**`/orders` reads `?q=` off the address** and seeds the search box with it, because
-there is no per-customer order endpoint — the customer profile's "orders by this
-customer" link is this queue filtered by their email. It is the only route in the
-app that reads a query parameter.
+The storefront, campaign and backup page exports are named in each module's own
+`docs/AI.md`; open the `app/` file for the exact import.
 
 `app/(admin)/loading.tsx` re-exports `BrandSplash` as the segment's Suspense
 fallback. It is a re-export like every other file in `app/`.
@@ -150,18 +109,21 @@ account to change a password on. So they get their own guard, and they render on
 the pre-auth door rather than inside the admin chrome, because a rail full of
 links the operator may not follow is a lie about where they are.
 
-> **`/forgot-password` was deleted, not rewritten.** `authenticate` §1 publishes
-> no self-service reset, so the route promised an email nothing sends. A whole
-> route for one sentence is furniture; the sentence sits under the sign-in button
-> and names who can help. There is no `/mfa-challenge` either — a one-call login
-> is valid, so the challenge is a step revealed in place.
+> **There is no `/forgot-password` route.** "Forgot password?" on the sign-in
+> form opens `ForgotPasswordModal` (`POST password/reset/`, always the same
+> answer); the emailed link lands on `/reset-password#token=…`. A link is only
+> sent to a **verified** email, and verifying one needs `/verify-email`, which
+> this app does not have — see `modules/core/auth/docs/AI.md`. There is no
+> `/mfa-challenge` either — a one-call login is valid, so the challenge (code or
+> backup code) is a step revealed in place.
 
 ## Layouts
 
-| Layout        | Path                   | Job                                                |
-| ------------- | ---------------------- | -------------------------------------------------- |
-| `LayoutRoot`  | `layouts/root-layout`  | The `<html>` document. Server Component.           |
-| `LayoutAdmin` | `layouts/admin-layout` | `AdminShell` chrome **and the auth gate**. Client. |
+| Layout         | Path                    | Job                                                 |
+| -------------- | ----------------------- | --------------------------------------------------- |
+| `LayoutRoot`   | `layouts/root-layout`   | The `<html>` document. Server Component.            |
+| `LayoutAdmin`  | `layouts/admin-layout`  | `AdminShell` chrome **and the auth gate**. Client.  |
+| `LayoutForced` | `layouts/forced-layout` | The two forced gates, on the pre-auth door. Client. |
 
 The `"use client"` boundary is `layouts/root-layout/components/app-providers` —
 it also imports `@/lib/api` for its boot-time side effect (the API client and the
@@ -193,54 +155,56 @@ reload bounces a signed-in operator to the door.
 
 ## Modules
 
-**The table grows as phases land.** Every module's type is fixed in
-`.todo/implementation-admin.md` before it is built.
+Every module's type is fixed in `docs/requirements/mwi-admin-rebuild.md`.
 
-| Module    | Path                         | Type              | Route                                               | Module AI map                           |
-| --------- | ---------------------------- | ----------------- | --------------------------------------------------- | --------------------------------------- |
-| Auth      | `modules/core/auth`          | `[CUSTOM]`        | `/sign-in`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`          |
-| Security  | `modules/core/security`      | `[CUSTOM]`        | `/security`                                         | `modules/core/security/docs/AI.md`      |
-| Taxonomy  | `modules/catalogue/taxonomy` | `[CUSTOM]`        | `/catalogue`                                        | `modules/catalogue/taxonomy/docs/AI.md` |
-| Products  | `modules/catalogue/products` | `[MULTI_PAGE]`    | `/catalogue/products` ·`/new` ·`/[id]`              | `modules/catalogue/products/docs/AI.md` |
-| Stock     | `modules/catalogue/stock`    | `[MULTI_PAGE]`    | `/catalogue/stock` ·`/[variantId]`                  | `modules/catalogue/stock/docs/AI.md`    |
-| Orders    | `modules/orders`             | `[MULTI_PAGE]`    | `/orders` ·`/new` ·`/[id]`                          | `modules/orders/docs/AI.md`             |
-| Customers | `modules/customers`          | `[MULTI_PAGE]`    | `/customers` ·`/[id]`                               | `modules/customers/docs/AI.md`          |
-| Reviews   | `modules/reviews`            | `[CONTAINED]`     | `/reviews`                                          | `modules/reviews/docs/AI.md`            |
-| Company   | `modules/company`            | `[CUSTOM]`        | `/company`                                          | `modules/company/docs/AI.md`            |
-| Accounts  | `modules/accounts`           | `[MULTI_PAGE]`    | `/accounts` ·`/[id]` — **superadmin only**          | `modules/accounts/docs/AI.md`           |
-| Audit     | `modules/audit`              | `[MULTI_PAGE]`    | `/audit` ·`/[id]`                                   | `modules/audit/docs/AI.md`              |
-| Policy    | `modules/policy`             | `[CUSTOM]`        | `/policy` ·`/[permissionKey]`                       | `modules/policy/docs/AI.md`             |
-| Overview  | `modules/overview`           | `[NOT_CONTAINED]` | `/`                                                 | `modules/overview/docs/AI.md`           |
+| Module       | Path                              | Type           | Route                                                                  | Module AI map                                |
+| ------------ | --------------------------------- | -------------- | ---------------------------------------------------------------------- | -------------------------------------------- |
+| Auth         | `modules/core/auth`               | `[CUSTOM]`     | `/sign-in`, `/reset-password`, `/force-password-change`, `/mfa-enroll` | `modules/core/auth/docs/AI.md`               |
+| Security     | `modules/core/security`           | `[CUSTOM]`     | `/security`                                                            | `modules/core/security/docs/AI.md`           |
+| Overview     | `modules/overview`                | `[CUSTOM]`     | `/`                                                                    | `modules/overview/docs/AI.md`                |
+| Taxonomy     | `modules/catalogue/taxonomy`      | `[CUSTOM]`     | `/catalogue`                                                           | `modules/catalogue/taxonomy/docs/AI.md`      |
+| Products     | `modules/catalogue/products`      | `[MULTI_PAGE]` | `/catalogue/products` ·`/new` ·`/[id]`                                 | `modules/catalogue/products/docs/AI.md`      |
+| Stock        | `modules/catalogue/stock`         | `[MULTI_PAGE]` | `/catalogue/stock` ·`/[variantId]`                                     | `modules/catalogue/stock/docs/AI.md`         |
+| Hero         | `modules/storefront/hero`         | `[CUSTOM]`     | `/storefront/hero`                                                     | `modules/storefront/hero/docs/AI.md`         |
+| Collections  | `modules/storefront/collections`  | `[MULTI_PAGE]` | `/storefront/collections` ·`/new` ·`/[id]`                             | `modules/storefront/collections/docs/AI.md`  |
+| FAQ          | `modules/storefront/faq`          | `[CUSTOM]`     | `/storefront/faq`                                                      | `modules/storefront/faq/docs/AI.md`          |
+| Blog         | `modules/storefront/blog`         | `[MULTI_PAGE]` | `/storefront/blog` ·`/new` ·`/[id]`                                    | `modules/storefront/blog/docs/AI.md`         |
+| Policy pages | `modules/storefront/policy-pages` | `[MULTI_PAGE]` | `/storefront/pages` ·`/new` ·`/[id]`                                   | `modules/storefront/policy-pages/docs/AI.md` |
+| Campaigns    | `modules/campaigns`               | `[MULTI_PAGE]` | `/campaigns` ·`/[id]`                                                  | `modules/campaigns/docs/AI.md`               |
+| Company      | `modules/company`                 | `[CUSTOM]`     | `/company`                                                             | `modules/company/docs/AI.md`                 |
+| Accounts     | `modules/accounts`                | `[MULTI_PAGE]` | `/accounts` ·`/[id]` — **superadmin only**                             | `modules/accounts/docs/AI.md`                |
+| Audit        | `modules/audit`                   | `[MULTI_PAGE]` | `/audit` ·`/[id]`                                                      | `modules/audit/docs/AI.md`                   |
+| Backups      | `modules/backups`                 | `[CONTAINED]`  | `/backups` — **superadmin only**                                       | `modules/backups/docs/AI.md`                 |
 
-`modules/catalogue/` carries a group barrel (`modules/catalogue/index.ts`) because
-three modules nest under it. `orders`, `customers` and `reviews` are top-level and
-each route imports its module directly — there is no `modules/index.ts`, and adding
+`modules/catalogue/` and `modules/storefront/` carry group barrels because
+several modules nest under each. Top-level modules (`company`, `accounts`, `audit`, …)
+are imported by their routes directly — there is no `modules/index.ts`, and adding
 one would be a second place for the same fact to go stale.
 
 **The folder is `taxonomy`; the navigation says "Structure".** Nobody behind a
 counter says taxonomy. The code keeps the domain's word and the operator gets theirs.
 
-`ModuleOverview` is **the real dashboard** as of Phase 8. Every figure on it is
-`meta.count` on a filtered list query with `?page_size=1`, because the backend
-has no analytics endpoint — which is why it was built last, after the lists it
-counts. It composes the sibling modules' `list*` functions through their
-barrels and owns no endpoint of its own, so the Phase 10 cutover needs no change
-to it at all.
+`ModuleOverview` is **catalogue health**: four tiles (products, stock, live
+deals, storefront) and a "Needs attention" strip — campaigns ending within 48
+hours, collections showing nothing, hidden hero slides. Every figure is
+`meta.count` on a filtered list with `?page_size=1`, because the backend has no
+analytics endpoint; it composes sibling modules' `list*` functions through their
+barrels and owns no endpoint of its own.
 
 ## Authority model
 
 **Two tiers, and `superadmin` is not a superset of `admin`.**
 
-- **`superadmin`** — the store owner. Account management and the eight
+- **`superadmin`** — the store owner. Account management, backups and the
   structural catalogue deletes. Does not run day-to-day operations.
 - **`admin`** — everyone who works in the store. Full authority over catalogue,
-  stock, orders, customers, moderation and the company profile. Manages no
+  stock, the storefront's content, campaigns and the company profile. Manages no
   accounts and deletes no structural catalogue records.
 
 The eight superadmin-only deletes are read from `requires_superadmin` in
 `docs/backend/_project/registry_export.json` — **never hardcoded**. A control an
 `admin` cannot use is **hidden, not merely 403'd**; `lib/superadmin.ts` owns that
-call (Phase 1c).
+call.
 
 A third tier, `staff`, was removed from the backend on 2026-08-18. Historical
 audit rows may still carry `actor_type: "staff"`. **Render it, never offer it.**
@@ -284,7 +248,6 @@ exported from `@/components`.
 | `Delta`                  | `components/delta/`           | a movement: direction glyph plus mono number. Red only when the movement is bad news — the signed `quantity` on a stock ledger row is its Phase 4 job |
 | `BitSpark`               | `components/bit-spark/`       | a sparkline as a trail of 2px cells                                                                                                                   |
 | `BitSplit`               | `components/bit-split/`       | three ordered parts of a whole, as a row of cells. **No call site yet** — see the component's own note                                                |
-| `BitColumns`             | `components/bit-columns/`     | days of volume as stacked cells, one cell = N items, with the scale printed. **Its `DayVolume` shape is inherited and Phase 8 reshapes it**           |
 | `StepChart`              | `components/step-chart/`      | a time series in horizontal and vertical steps, never curves                                                                                          |
 | `DottedBaseline`         | `components/dotted-baseline/` | every chart's baseline: a run of 2px cells inside a parent `<svg>`                                                                                    |
 
@@ -294,6 +257,34 @@ Neither touches the DOM, and neither belongs to a module.
 The type voices are **components, not classes** — a class cannot be put on a
 Mantine component here. `<Eyebrow component="dt">` is what that rule looks like
 in practice.
+
+### The editors
+
+Built for the rebuild and shared by catalogue, storefront, campaigns and
+company. Reach for these before writing a module-local copy.
+
+| Component                         | Path                                                       | What it is                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `AuthedImage`                     | `components/authed-image/`                                 | an `<img>` for a root-relative, versioned media URL (`?v=`), resolved through `toApiPath`                         |
+| `MediaSlot`                       | `components/media-slot/`                                   | one image slot: preview, upload (one file per request), remove (sends JSON `null`)                                |
+| `SlugField`                       | `components/slug-field/`                                   | a slug input with a "Use …" suggestion from the name; warns, never blocks, when a published record's slug changes |
+| `MarkdownField`                   | `components/markdown-field/`                               | Write / Preview tabs; the server's refusals show on Preview                                                       |
+| `WindowFields`                    | `components/window-fields/`                                | the shows-from / shows-until pair, in Nepal wall time (`+05:45`)                                                  |
+| `LiveState`                       | `components/live-state/`                                   | the badge for a scheduled record: draft, scheduled, live, not shown, ended                                        |
+| `MoveButtons`                     | `components/move-buttons/`                                 | ↑ / ↓ reorder buttons, driven by `useMovePosition`                                                                |
+| `ProductPicker` / `VariantPicker` | `components/product-picker/`, `components/variant-picker/` | searchable selects over the inventory lists (2+ characters)                                                       |
+| `QrCode`                          | `components/qr-code/`                                      | the MFA enrolment QR                                                                                              |
+
+Their helpers live in `lib/`:
+
+| File                | Holds                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `lib/media.ts`      | `toApiPath` — strips the `/api/v1` prefix from a media URL so it goes through the Axios instance       |
+| `lib/slug.ts`       | `SLUG_PATTERN`, `SLUG_HINT`, `slugify`                                                                 |
+| `lib/nepal-time.ts` | `toNepalWallTime` / `fromNepalWallTime` (+ `OrNull`) — content and promotions datetimes carry `+05:45` |
+| `lib/positions.ts`  | `useMovePosition`, `planMove` — reorder by position, invalidating on failure                           |
+| `lib/bs.ts`         | Bikram Sambat and Gregorian date formatting                                                            |
+| `lib/money.ts`      | NPR formatting                                                                                         |
 
 ## State
 
@@ -317,14 +308,15 @@ the body. **Both have to work.**
 
 ## Config
 
-| File                            | Holds                                                                                                                                                 |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/theme/bit.css`          | The bit language's tokens on `:root`, with the dark block under `[data-mantine-color-scheme="dark"]`. Imported **once**, in `layouts/root-layout`.    |
-| `config/theme/colorScheme.ts`   | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it.                                                     |
-| `config/theme/surface.ts`       | `ADMIN_SURFACE` / `DOT_GRID_SURFACE` — the grounds. Plain strings, no imports at all.                                                                 |
-| `config/theme/theme.mantine.ts` | `MICROWORLD_THEME` — the `ink` ramp, the re-cut `red`, pill controls. `"use client"`; imported by `AppProviders` **by path**, never from the barrel.  |
-| `lib/api.ts`                    | The app's single Axios instance + mutation defaults.                                                                                                  |
-| `.env.example` / `.env.local`   | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it. The `/api/v1` root is part of it, so module paths are written relative (`/auth/...`). |
+| File                            | Holds                                                                                                                                                                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/theme/bit.css`          | The bit language's tokens on `:root`, with the dark block under `[data-mantine-color-scheme="dark"]`. Imported **once**, in `layouts/root-layout`.                                                                                                                     |
+| `config/theme/colorScheme.ts`   | `DEFAULT_COLOR_SCHEME`. **Type-only** `@peppermint/ui` import, so a Server Component can read it.                                                                                                                                                                      |
+| `config/theme/surface.ts`       | `ADMIN_SURFACE` / `DOT_GRID_SURFACE` — the grounds. Plain strings, no imports at all.                                                                                                                                                                                  |
+| `config/theme/theme.mantine.ts` | `MICROWORLD_THEME` — the `ink` ramp, the re-cut `red`, pill controls. `"use client"`; imported by `AppProviders` **by path**, never from the barrel.                                                                                                                   |
+| `lib/api.ts`                    | The app's single Axios instance, and the one response interceptor: a gate 403 (`AUTH_PASSWORD_CHANGE_REQUIRED` / `AUTH_MFA_ENROLLMENT_REQUIRED`) hard-navigates to that gate. Mutation defaults (incl. the `RATE_LIMIT_EXCEEDED` sentence) are in `app-providers.tsx`. |
+| `next.config.ts`                | One header: `Referrer-Policy: no-referrer` on `/reset-password`.                                                                                                                                                                                                       |
+| `.env.example` / `.env.local`   | `NEXT_PUBLIC_API_URL` — `lib/api.ts` throws at boot without it. The `/api/v1` root is part of it, so module paths are written relative (`/auth/...`).                                                                                                                  |
 
 Do not put anything that _evaluates_ a Mantine value (`createTheme()`,
 `Modal.extend()`) in `config/theme/` and read it from a Server Component:
@@ -375,11 +367,11 @@ be a third surface competing with the split.
   a separate product and is never touched as a side effect of work here.
 - Do not put logic in `app/`. Those files are re-exports — one named import and
   one `export default`, nothing else.
-- Do not add a surface that is not in `.todo/implementation-admin.md`, and do not
-  build one out of phase order. The catalogue is the heart of the system and
-  everything downstream depends on it.
+- Do not add a surface that is not in `docs/requirements/mwi-admin-rebuild.md`.
+  Orders, customers, reviews, coupons, cart, checkout and wishlist were cut on
+  purpose — do not bring one back as a side effect.
 - Do not type a payload from `openapi.json`. Its bodies are generic; the
-  authority is each domain's `INTEGRATION.md` §4.
+  authority is each domain's digest in `docs/api-contracts/`.
 - Do not hardcode the superadmin-only set, the audit filter facets, or any other
   list the backend publishes as data. They grow.
 - Do not render a control the signed-in tier cannot use. Hide it.
@@ -401,15 +393,18 @@ be a third surface competing with the split.
 - Do not convert `useSignIn` to `useAppMutation`. It notifies on every
   rejection, and `AUTH_MFA_REQUIRED` is a protocol step, not a failure — a red
   toast there tells the operator they got something wrong when they did not.
-- Do not render disabled inputs for a value the API cannot change. `/security`'s
-  profile is text plus a sentence naming who _can_ change it, because there is
-  no self-profile-edit endpoint at all.
+- Do not render disabled inputs for a value the API cannot change. On
+  `/security`, username and email are text plus a sentence; only display name,
+  full name and phone (`PATCH me`) are inputs.
+- Do not say "Saved" after an email edit without saying it is pending. An email
+  is held in `pending_email` until its link is opened (authenticate 1.6.0).
+- Do not keep backup codes or a reset token anywhere but component state — no
+  storage, no query cache, no URL.
 - Do not build a status or `revoked_reason` column on a session list. Both
   endpoints return active sessions only, so each would hold one constant value
   and imply a history that is not there.
-- Do not delete a `*.fixtures.ts` without swapping its `*.api.ts` bodies in the
-  same commit — and for auth, without also deleting the credential line from the
-  sign-in footer. Leave the legal note above it.
+- Do not hand-roll an image slot, slug input, markdown editor, schedule pair
+  or reorder control in a module. The editors under `components/` own them.
 - Do not point `TERMS_HREF` / `PRIVACY_HREF` at a route that does not exist. They
   are `undefined` on purpose and `LegalNote` renders names instead of links.
 - Do not fork the Microworld mark. One component, `@/components/microworld-mark`,

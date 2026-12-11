@@ -8,7 +8,7 @@ import {
   type PageRequest,
 } from "@/lib/pagination";
 
-import { productsErrorCode } from "./products.constants";
+import { productsErrorCode, productsHttpStatus } from "./products.constants";
 import {
   axisValuesToIds,
   facetValuesToIds,
@@ -18,33 +18,33 @@ import type {
   AttributeValueIdsPayload,
   Image,
   ProductAdminDetail,
+  ProductAdminOrdering,
   ProductAdminRow,
-  ProductAttributeLink,
   ProductBasicsFormValues,
-  ProductNewFormValues,
   RelatedFormValues,
-  RelatedProductRef,
+  RelatedLink,
   SpecGroupFormValue,
-  SpecificationRow,
   VariantAdmin,
   VariantFormValues,
 } from "./products.types";
 
 /**
  * Products' API layer — the same shape as `taxonomy.api.ts`: real signatures,
- * real calls against `@/lib/api`.
+ * real calls against `@/lib/api`, contract `inventory` 1.16.1.
  *
- * **Every function's docblock still names its method, its path and its error
- * codes** — the codes especially, since nothing in a body reveals them. The
- * `api.*` examples those docblocks carried while the bodies were stubs are
- * gone: the four that were worth reading — the paginated list and its params,
- * the multipart image `POST`, the two collection-replacing `PUT`s — are now
- * the code directly below the prose that explains them.
+ * **Every function's docblock names its method, its path and its error
+ * codes** — the codes especially, since nothing in a body reveals them.
+ *
+ * ## Return shapes that are not what the path suggests
+ *
+ * Both wholesale `PUT`s (specifications, attributes) return the whole
+ * `ProductAdminDetail`; the related `POST` returns a `RelatedLink`, not a
+ * display row.
  *
  * ## Three mappings this layer owns, so no component sees them
  *
  * 1. **`attribute_value_ids` on write, `coordinates` on read.** A variant's
- *    `axisValues` and the Attributes tab's `facetValues` are both flattened
+ *    `axisValues` and the Filters card's `facetValues` are both flattened
  *    here, in `products.utils.ts`'s helpers — never assembled inline in a
  *    component.
  * 2. **`display_order` from array position** on the specifications `PUT`.
@@ -56,27 +56,29 @@ import type {
  */
 
 /**
- * The shape of `?status=` / `?category=` / `?brand=` / `?q=` / `?featured=`.
- * Documentation only — `DataTableShell`'s own `FilterState` is a generic
- * `Record<string, unknown>`, so `listProducts` accepts that and sends
+ * The shape of `?status=` / `?category=` / `?brand=` / `?q=` / `?featured=` /
+ * `?ordering=`. Documentation only — `DataTableShell`'s own `FilterState` is a
+ * generic `Record<string, unknown>`, so `listProducts` accepts that and sends
  * whatever the toolbar collected straight through as query params.
  *
- * `featured` is a **string** (`"true"` or absent) — `inventory` §3: any
- * value other than `true`/`1` deactivates the filter rather than inverting
- * it, so the module never constructs a `boolean` here.
+ * `featured` is the string `"true"` or `"false"` (`false` = not featured since
+ * 1.13.0); anything else is a 400, so absence — not an empty string — is
+ * "any".
  */
 export interface ProductListFilters {
   status?: string;
   category?: string;
   brand?: string;
   q?: string;
-  featured?: string;
+  featured?: "true" | "false";
+  ordering?: ProductAdminOrdering;
 }
 
 /**
  * `GET /inventory/products/` — **paginated**, `?page_size=` via
  * `listParams()` (this backend wants `page_size`, not `pageSize`), flattened
- * onto the query by `toQuery()`.
+ * onto the query by `toQuery()`. `ordering` rides in `filters`, which reaches
+ * the wire unrenamed.
  */
 export async function listProducts(
   request: PageRequest,
@@ -89,7 +91,7 @@ export async function listProducts(
     return { rows, total: response.meta?.count ?? rows.length };
   } catch (error) {
     // The 404-on-out-of-range-page absorbed here — see the module docblock.
-    if (isPageOutOfRange(fixtureStatus(error), request.page)) {
+    if (isPageOutOfRange(listStatus(error), request.page)) {
       return { rows: [], total: 0 };
     }
     throw error;
@@ -104,9 +106,12 @@ export async function getProduct(id: string): Promise<ProductAdminDetail> {
   return data;
 }
 
-/** `POST /inventory/products/` → **201**, a draft. */
+/**
+ * `POST /inventory/products/` → **201**, a draft. Takes every field the
+ * `PATCH` does, so the editor's first save sends the whole record at once.
+ */
 export async function createProduct(
-  values: ProductNewFormValues,
+  values: ProductBasicsFormValues,
 ): Promise<ProductAdminDetail> {
   const { data } = await api.post<ProductAdminDetail>(
     "/inventory/products/",
@@ -161,13 +166,14 @@ export async function archiveProduct(id: string): Promise<ProductAdminDetail> {
 
 /**
  * `PUT /inventory/products/<id>/specifications/` — replaces wholesale.
- * Sends a **bare array**; `display_order` comes from position.
+ * Sends a **bare array**; `display_order` comes from position. Returns the
+ * whole `ProductAdminDetail`. `INVENTORY_PRODUCT_SPEC_DUPLICATE` (400).
  */
 export async function replaceSpecifications(
   id: string,
   groups: SpecGroupFormValue[],
-): Promise<SpecificationRow[]> {
-  const { data } = await api.put<SpecificationRow[]>(
+): Promise<ProductAdminDetail> {
+  const { data } = await api.put<ProductAdminDetail>(
     `/inventory/products/${id}/specifications/`,
     specGroupsToRows(groups),
   );
@@ -181,16 +187,17 @@ export async function replaceSpecifications(
  * `attribute_value_ids: string[]`, never objects. Every id must belong to
  * the product's type and must **not** be a variant-axis attribute —
  * `INVENTORY_VARIANT_COORDINATES_INVALID` otherwise, prevented by construction
- * on the Attributes tab (axis attributes are never rendered there).
+ * in the Filters card (axis attributes are never rendered there). Returns
+ * the whole `ProductAdminDetail`.
  */
 export async function replaceAttributes(
   id: string,
   facetValues: Record<string, string[]>,
-): Promise<ProductAttributeLink[]> {
+): Promise<ProductAdminDetail> {
   const payload: AttributeValueIdsPayload = {
     attribute_value_ids: facetValuesToIds(facetValues),
   };
-  const { data } = await api.put<ProductAttributeLink[]>(
+  const { data } = await api.put<ProductAdminDetail>(
     `/inventory/products/${id}/attributes/`,
     payload,
   );
@@ -227,9 +234,8 @@ export async function updateVariant(
 }
 
 /**
- * What a variant write actually puts on the wire. Lived in
- * `products.fixtures.ts` until the cutover deleted it; it is the api layer's
- * type, and `toVariantWriteInput` below is its only producer.
+ * What a variant write actually puts on the wire — the api layer's own type;
+ * `toVariantWriteInput` below is its only producer.
  */
 interface VariantWriteInput {
   sku: string;
@@ -248,7 +254,7 @@ interface VariantWriteInput {
 /** Money as strings on the wire (`inventory` §9) — never a native float. */
 function toVariantWriteInput(values: VariantFormValues): VariantWriteInput {
   return {
-    sku: values.sku,
+    sku: values.sku.trim().toUpperCase(),
     name_suffix: values.name_suffix,
     attribute_value_ids: axisValuesToIds(values.axisValues),
     price: toMoneyString(values.price === "" ? 0 : values.price),
@@ -266,25 +272,37 @@ function toVariantWriteInput(values: VariantFormValues): VariantWriteInput {
   };
 }
 
-/** `DELETE /inventory/variants/<id>/` — **superadmin**. `INVENTORY_VARIANT_DELETE_BLOCKED` is **409**. */
+/**
+ * `DELETE /inventory/variants/<id>/` — **superadmin**. Its bound images are
+ * deleted with it (the detail, which carries `images`, must be refetched).
+ * `INVENTORY_VARIANT_DELETE_BLOCKED` is **409**;
+ * `INVENTORY_PRODUCT_PUBLISH_BLOCKED` (400) on a published product's last
+ * active variant, or when the variant's images are the product's last.
+ */
 export async function removeVariant(id: string): Promise<void> {
   await api.delete(`/inventory/variants/${id}/`);
 }
 
 /**
- * `PATCH /inventory/variants/<id>/` with `{ is_active }` only — the Active
- * switch, and the "Deactivate instead" offer on a blocked delete
- * (`inventory` §7). A partial patch rather than a full `updateVariant` call:
- * neither site has the rest of the variant's fields in hand.
+ * `POST /inventory/variants/<id>/stock-movements/` with `reason: "initial"` —
+ * the opening stock of a variant the editor has just created.
+ *
+ * Stock is ledger-only (`stock_cached` is derived), so "this variant starts
+ * with 12" is a movement, not a field. It lives here rather than in the stock
+ * module because it is the tail of a variant create: one positive quantity,
+ * one fixed reason, no direction to choose. Every other movement goes through
+ * the ledger screen. `INVENTORY_STOCK_QUANTITY_INVALID` (400) for a zero.
  */
-export async function setVariantActive(
-  id: string,
-  isActive: boolean,
-): Promise<VariantAdmin> {
-  const { data } = await api.patch<VariantAdmin>(`/inventory/variants/${id}/`, {
-    is_active: isActive,
+export async function recordOpeningStock(
+  variantId: string,
+  quantity: number,
+): Promise<void> {
+  await api.post(`/inventory/variants/${variantId}/stock-movements/`, {
+    quantity,
+    reason: "initial",
+    reference: "",
+    note: "Opening stock, entered with the variant.",
   });
-  return data;
 }
 
 // ─── Images ──────────────────────────────────────────────────────────────
@@ -348,12 +366,18 @@ export async function removeImage(id: string): Promise<void> {
 
 // ─── Related ─────────────────────────────────────────────────────────────
 
-/** `POST /inventory/products/<id>/related/`. `relation` defaults to `similar`. */
+/**
+ * `POST /inventory/products/<id>/related/` → 201 `RelatedLink` (not a display
+ * row — re-read the detail). `relation` defaults to `similar`.
+ * `INVENTORY_RELATED_SELF_LINK` / `_DUPLICATE` (400); `VALIDATION_ERROR` (400)
+ * for a missing / non-UUID `to_product` or an unknown `relation`; `NOT_FOUND`
+ * (404) only for a well-formed `to_product` that does not exist.
+ */
 export async function createRelated(
   productId: string,
   values: RelatedFormValues,
-): Promise<RelatedProductRef> {
-  const { data } = await api.post<RelatedProductRef>(
+): Promise<RelatedLink> {
+  const { data } = await api.post<RelatedLink>(
     `/inventory/products/${productId}/related/`,
     values,
   );
@@ -370,6 +394,10 @@ export async function removeRelated(linkId: string): Promise<void> {
 
 // ─── Shared ──────────────────────────────────────────────────────────────
 
-function fixtureStatus(error: unknown): number | undefined {
-  return productsErrorCode(error) === "NOT_FOUND" ? 404 : undefined;
+/** A `NOT_FOUND` envelope is a 404 even if the transport hid the status. */
+function listStatus(error: unknown): number | undefined {
+  return (
+    productsHttpStatus(error) ??
+    (productsErrorCode(error) === "NOT_FOUND" ? 404 : undefined)
+  );
 }

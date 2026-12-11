@@ -37,8 +37,8 @@ export interface TabIconProps {
 
 export interface DataTableShellTab<T extends object = Record<string, unknown>> {
   label: string;
-  /** Optional icon component (Phosphor icon) */
-  icon?: ReactNode | ComponentType<TabIconProps>;
+  /** Optional icon: a Phosphor icon component, any component, or an element. */
+  icon?: ReactNode | Icon | ComponentType<TabIconProps>;
   /** Merged into store.setFilters on tab switch — sent to server in server mode. */
   filter?: FilterState;
   /** Applied client-side after the wrapper resolves rows. */

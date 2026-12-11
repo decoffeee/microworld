@@ -11,7 +11,6 @@
  */
 
 export * from "./authed-image";
-export * from "./bit-columns";
 export * from "./bit-spark";
 export * from "./bit-split";
 export * from "./bit-type";
@@ -26,3 +25,11 @@ export * from "./qr-code";
 export * from "./section-heading";
 export * from "./stat-tile";
 export * from "./step-chart";
+export * from "./live-state";
+export * from "./markdown-field";
+export * from "./media-slot";
+export * from "./move-buttons";
+export * from "./product-picker";
+export * from "./slug-field";
+export * from "./variant-picker";
+export * from "./window-fields";

@@ -36,6 +36,10 @@ export interface User {
   /** Distinct from `display_name`. Both free text; neither derives from the other. */
   full_name: string;
   email: string;
+  /** True once proven by a link. Only a verified address gets security mail or can reset. */
+  email_verified: boolean;
+  /** A proposed new address awaiting its link, or `""`. */
+  pending_email: string;
   /** Empty string, not null, when unset. */
   phone: string;
   is_active: boolean;
@@ -156,7 +160,25 @@ export type AuthEventType =
   | "mfa_enabled"
   | "mfa_disabled"
   | "mfa_verification_failure"
-  | "mfa_reset";
+  | "mfa_reset"
+  | "password_reset_requested"
+  | "password_reset"
+  | "email_change_requested"
+  | "email_verified"
+  | "email_change_reverted"
+  | "backup_codes_issued"
+  | "backup_code_used"
+  | "mfa_locked";
+
+/** `POST mfa/verify/` and `POST mfa/backup-codes/` — ten codes, shown once. */
+export interface BackupCodes {
+  backup_codes: string[];
+}
+
+/** `GET mfa/backup-codes/` — `{ remaining: 0 }` without MFA. */
+export interface BackupCodesStatus {
+  remaining: number;
+}
 
 /** `POST /auth/sessions/revoke/` and the admin variant. */
 export interface RevokeResult {
@@ -203,6 +225,35 @@ export interface SignInValues extends Record<string, unknown> {
    * `mfa/verify` and `mfa/disable`. The API layer owns that difference.
    */
   otpCode: string;
+  /** `xxxxx-xxxxx`; sent as `backup_code` instead of `otpCode` when chosen. */
+  backupCode: string;
+}
+
+/** `mfa/enroll/` needs the password first (1.7.0). */
+export interface MfaPasswordValues extends Record<string, unknown> {
+  current_password: string;
+}
+
+/** Regenerate takes the password and a live authenticator code — not a backup code. */
+export interface BackupCodesRegenerateValues extends Record<string, unknown> {
+  current_password: string;
+  code: string;
+}
+
+/** `PATCH me` — the three fields `/security` edits. Email is not editable here. */
+export interface ProfileValues extends Record<string, unknown> {
+  display_name: string;
+  full_name: string;
+  phone: string;
+}
+
+export interface ForgotPasswordValues extends Record<string, unknown> {
+  identifier: string;
+}
+
+export interface ResetPasswordValues extends Record<string, unknown> {
+  new_password: string;
+  confirm_password: string;
 }
 
 export interface PasswordChangeValues extends Record<string, unknown> {

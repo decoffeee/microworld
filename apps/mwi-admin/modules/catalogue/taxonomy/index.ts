@@ -33,7 +33,6 @@ export {
   flattenTree,
   isLeaf,
   MAX_CATEGORY_DEPTH,
-  slugify,
 } from "./taxonomy.utils";
 
 export {

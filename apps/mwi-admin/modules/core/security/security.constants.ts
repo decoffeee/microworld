@@ -55,3 +55,19 @@ export const MFA_MANDATORY_NOTE =
  */
 export const MFA_DISABLE_NOTE =
   "Turning it off signs you out on every device, including this one.";
+
+/** At or below this many backup codes, the count becomes a warning. */
+export const BACKUP_CODES_LOW_AT = 3;
+
+export const BACKUP_CODES_LOW_NOTE =
+  "You are running out of backup codes. Get new ones while you still have your authenticator.";
+
+export const BACKUP_CODES_NONE_NOTE =
+  "You have no backup codes left. If you lose your authenticator, you will not be able to sign in. Get new ones now.";
+
+export const BACKUP_CODES_REGENERATE_NOTE =
+  "Ten new codes replace all of your current ones. Confirm with your password and a code from your authenticator.";
+
+/** The owner's own email: nobody above them to change it. */
+export const PROFILE_EMAIL_NOTE_SUPERADMIN =
+  "Your email cannot be changed from the admin.";

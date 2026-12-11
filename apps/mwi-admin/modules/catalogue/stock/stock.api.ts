@@ -3,39 +3,18 @@ import type { ApiResponse } from "@/lib/api";
 import { isPageOutOfRange, listParams, toQuery } from "@/lib/pagination";
 
 import { stockErrorStatus } from "./stock.constants";
-import * as fixtures from "./stock.fixtures";
 import { signedQuantity } from "./stock.utils";
 import type {
   LowStockVariant,
   StockMovement,
   StockMovementFormValues,
+  StockMovementQueryFilters,
+  StockVariant,
 } from "./stock.types";
 
 /**
- * The stock module's API layer — and its integration seam.
- *
- * Real signatures, real calls against `@/lib/api`, same shape as
- * `taxonomy.api.ts` and `products.api.ts`. `stock.fixtures.ts` survived the
- * cutover for one reason only — the next section.
- *
- * ## `getVariantSummary` has no real endpoint behind it
- *
- * `inventory` §8 lists exactly three stock endpoints, and none of them is a
- * single-variant GET. The ledger route (`/catalogue/stock/<variantId>`) is a
- * confirmed deep-link surface (`decisions.md` §2 — *"the thing one operator
- * sends another"*) that has to render its header — product, suffix, sku, on
- * hand, threshold, availability — from nothing but the id in the URL. The
- * low-stock queue is not a safe source for that: a variant leaves it the
- * moment a movement brings stock back above threshold, which is exactly the
- * case a shared link is most likely to be opened for. This function is that
- * gap made explicit rather than hidden behind a plausible-looking call — see
- * `docs/AI.md`, risk 1. It needs either a real endpoint or a different data
- * path; it cannot be "whatever `listLowStockVariants` already fetched",
- * because that set does not contain the variant most of the time this route
- * is opened. **The cutover left it fixture-backed** — open question 43 is
- * still open, and inventing a plausible path here would have hidden that.
- * It is the one call in this file that does not reach the network, and
- * `stock.fixtures.ts` is kept on disk for it alone.
+ * The stock module's API layer — every function reaches the network, at
+ * contract 1.16.1, through `@/lib/api`.
  *
  * ## The out-of-range page, translated here and only here
  *
@@ -50,6 +29,7 @@ import type {
 /**
  * `GET /inventory/variants/low-stock/` — paginated, **lowest stock first**,
  * server-ordered with no param. Active variants of published products only.
+ * Rows are full `VariantAdmin`s.
  */
 export async function listLowStockVariants(input: {
   page?: number;
@@ -71,23 +51,40 @@ export async function listLowStockVariants(input: {
 }
 
 /**
- * No documented endpoint — see the module docblock above. Resolves `null`
- * for an unknown id rather than rejecting, so a bad or stale link renders a
- * not-found state instead of a thrown error.
+ * `GET /inventory/variants/<id>/` — the ledger header's deep-link source
+ * (`inventory` §8: a variant-scoped screen renders from the id alone).
+ *
+ * Resolves `null` on a 404 so a bad or stale link renders a not-found state
+ * instead of a thrown error; every other failure still rejects.
  */
 export async function getVariantSummary(
   variantId: string,
-): Promise<LowStockVariant | null> {
-  return fixtures.getVariantSummary(variantId);
+): Promise<StockVariant | null> {
+  try {
+    const { data } = await api.get<StockVariant>(
+      `/inventory/variants/${variantId}/`,
+    );
+    return data;
+  } catch (error) {
+    if (stockErrorStatus(error) === 404) return null;
+    throw error;
+  }
 }
 
 /**
  * `GET /inventory/variants/<id>/stock-movements/` — paginated, **newest
- * first**. No filters, no ordering param (`inventory` §8).
+ * first**, no ordering param. Filters (`inventory` §8): `reason` (any of the
+ * six), `date_from` / `date_to` — `YYYY-MM-DD`, inclusive, **Nepal-time
+ * days**, sent exactly as picked. An unknown reason, a bad date or an
+ * inverted range is `VALIDATION_ERROR`; the filter bar prevents all three.
  */
 export async function listStockMovements(
   variantId: string,
-  input: { page?: number; pageSize?: number },
+  input: {
+    page?: number;
+    pageSize?: number;
+    filters?: StockMovementQueryFilters;
+  },
 ): Promise<{ rows: StockMovement[]; total: number }> {
   try {
     const response = (await api.get<StockMovement[]>(

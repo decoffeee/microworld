@@ -60,7 +60,18 @@ export interface AuditFilterValidation {
 }
 
 /** `YYYY/YY` — `audit` §Filters' `?fiscal_year=` shape. */
-const FISCAL_YEAR_PATTERN = /^\d{4}\/\d{2}$/;
+const FISCAL_YEAR_PATTERN = /^(\d{4})\/(\d{2})$/;
+
+/**
+ * `YYYY/YY` **and** `YY` is the year after `YYYY`, zero-padded (`audit` 1.2.1:
+ * `2082/99` is a `VALIDATION_ERROR`; `2099/00` is fine).
+ */
+export function isFiscalYear(value: string): boolean {
+  const match = FISCAL_YEAR_PATTERN.exec(value);
+  if (!match) return false;
+  const start = Number(match[1]);
+  return match[2] === String((start + 1) % 100).padStart(2, "0");
+}
 
 /**
  * The two things a typed filter can get wrong that a dropdown or a date
@@ -75,7 +86,7 @@ export function auditFilterValidation(
 ): AuditFilterValidation {
   const validation: AuditFilterValidation = {};
 
-  if (state.fiscalYear && !FISCAL_YEAR_PATTERN.test(state.fiscalYear)) {
+  if (state.fiscalYear && !isFiscalYear(state.fiscalYear)) {
     validation.fiscalYearError = FISCAL_YEAR_FORMAT_ERROR;
   }
   if (state.dateFrom && state.dateTo && state.dateFrom > state.dateTo) {
@@ -96,7 +107,7 @@ export function hasActiveAuditFilters(state: AuditFilterState): boolean {
 /**
  * Seeds the filter bar from `?entity_type=&entity_id=&order=` — the record
  * timeline deep link (`audit` §"A record's timeline"). Read once, at mount,
- * the same way `orders.tsx` seeds `initialSearch` from `?q=`: after this the
+ * as a list seeds its initial search from the address: after this the
  * operator owns the controls.
  */
 export function initialAuditFilterState(

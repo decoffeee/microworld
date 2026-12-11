@@ -86,7 +86,7 @@ function findNavMatch(
   return best;
 }
 
-/** `/orders` owns `/orders/new`; `/` owns only itself. */
+/** `/catalogue/products` owns `/catalogue/products/new`; `/` owns only itself. */
 function owns(href: string, pathname: string): boolean {
   if (href === pathname) return true;
   if (href === "/") return false;

@@ -20,14 +20,11 @@ import { ShieldCheckIcon } from "@peppermint/ui/icons";
 
 import {
   CodeField,
-  mfaCodeSchema,
   mfaDisableSchema,
-  MfaEnrolPanel,
+  MfaSetupFlow,
   useMfaDisable,
-  useMfaEnroll,
-  useMfaVerify,
 } from "@/modules/core/auth";
-import type { MfaCodeValues, MfaDisableValues } from "@/modules/core/auth";
+import type { MfaDisableValues } from "@/modules/core/auth";
 
 import {
   MFA_DISABLE_NOTE,
@@ -35,9 +32,9 @@ import {
   MFA_OFF_LEAD,
   MFA_ON_LEAD,
 } from "../../security.constants";
+import { BackupCodesCard } from "../backup-codes-card";
 import type { MfaSectionProps } from "./mfa-section.types";
 
-const EMPTY_CODE: MfaCodeValues = { code: "" };
 const EMPTY_DISABLE: MfaDisableValues = { current_password: "", code: "" };
 
 /**
@@ -48,16 +45,15 @@ const EMPTY_DISABLE: MfaDisableValues = { current_password: "", code: "" };
  * | State | What is shown |
  * | --- | --- |
  * | Off | what it is, and a button to start |
- * | Enrolling | the secret, **once**, and the code field |
- * | On | that it is on, and — for an admin only — how to turn it off |
+ * | Setting up | `MfaSetupFlow`: password → secret + code → backup codes |
+ * | On | that it is on, the backup codes left, and — for an admin only — how to turn it off |
  *
- * The middle state is not a modal, and that is the point. `POST
- * /auth/mfa/enroll/` returns the secret **once and never again** (§7), and
- * re-enrolling generates a new one that invalidates the first. A modal invites
- * dismissal — a click outside, an Escape, a stray Back — and every one of those
- * throws away a secret the operator may have half-transcribed. So enrolment
- * takes over the section and stays there until it is finished or the page is
- * left deliberately.
+ * The middle state is not a modal, and that is the point. The secret and the
+ * backup codes are each returned **once and never again** (`authenticate`
+ * 1.7.0). A modal invites dismissal — a click outside, an Escape, a stray Back —
+ * and every one of those throws away something the operator may have
+ * half-transcribed. So setup takes over the section and stays there until it is
+ * finished or cancelled at the password step.
  *
  * ## The turn-off control is hidden for the owner, not disabled
  *
@@ -76,42 +72,28 @@ const EMPTY_DISABLE: MfaDisableValues = { current_password: "", code: "" };
  *
  * Loading is each pressed control's own. Request-failed is the mutation's
  * notification, which carries the per-code sentence — including the
- * replay-protection note for a bad code, which is the part nobody guesses.
+ * replay-protection note for a bad code and the 15-minute lock after five bad
+ * codes (`AUTH_MFA_LOCKED`).
  * Read-only is the owner's missing turn-off control. Empty and no-results are
  * N/A: this section reads one record it was handed.
  */
 export function MfaSection({ user }: MfaSectionProps) {
-  const enroll = useMfaEnroll();
-  const verify = useMfaVerify();
   const disable = useMfaDisable();
+  const [settingUp, setSettingUp] = useState(false);
   const [disableOpen, setDisableOpen] = useState(false);
 
   const isSuperadmin = user.authority_type === "superadmin";
-  const enrolling = Boolean(enroll.data) && !user.mfa_enabled;
 
-  if (enrolling && enroll.data) {
+  if (settingUp && !user.mfa_enabled) {
     return (
-      <Stack gap="md">
-        <MfaEnrolPanel enrollment={enroll.data} isSuperadmin={isSuperadmin} />
-
-        <FormWrapper<MfaCodeValues>
-          formClearOnSuccess={false}
-          initial={EMPTY_CODE}
-          validation={[mfaCodeSchema]}
-          finalSubmitFn={async (values) => {
-            try {
-              await verify.mutateAsync(values.code);
-              // No redirect: `verify` leaves the session alive, so the operator
-              // stays exactly where they were and the section re-renders as On.
-              return { ok: true };
-            } catch {
-              return { ok: false };
-            }
-          }}
-        >
-          <VerifyFields />
-        </FormWrapper>
-      </Stack>
+      <MfaSetupFlow
+        isSuperadmin={isSuperadmin}
+        // No redirect: `verify` keeps this session, and once the codes are
+        // saved the session user is re-read, so the section re-renders as On.
+        onCancel={() => setSettingUp(false)}
+        onFinished={() => setSettingUp(false)}
+        username={user.username}
+      />
     );
   }
 
@@ -130,12 +112,10 @@ export function MfaSection({ user }: MfaSectionProps) {
 
       <Text size="sm">{user.mfa_enabled ? MFA_ON_LEAD : MFA_OFF_LEAD}</Text>
 
+      {user.mfa_enabled ? <BackupCodesCard username={user.username} /> : null}
+
       {!user.mfa_enabled ? (
-        <Button
-          loading={enroll.isPending}
-          onClick={() => enroll.mutate()}
-          variant="default"
-        >
+        <Button onClick={() => setSettingUp(true)} variant="default">
           Set up two-factor sign-in
         </Button>
       ) : isSuperadmin ? (
@@ -188,21 +168,6 @@ export function MfaSection({ user }: MfaSectionProps) {
           </FormWrapper>
         </Stack>
       </Modal>
-    </Stack>
-  );
-}
-
-/** The enrolment code and its submit. Below `FormWrapper`, so the context exists. */
-function VerifyFields() {
-  const { handleSubmit, isLoading } = useFormControls();
-
-  return (
-    <Stack align="flex-start" gap="md">
-      <CodeField autoFocus disabled={isLoading} name="code" />
-
-      <Button loading={isLoading} onClick={() => handleSubmit()} type="button">
-        Turn on two-factor sign-in
-      </Button>
     </Stack>
   );
 }

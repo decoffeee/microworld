@@ -18,18 +18,25 @@ import {
 } from "@peppermint/ui";
 import { z } from "zod";
 
+import { slugify } from "@/lib/slug";
+
 import {
+  ATTRIBUTE_IN_USE_NOTE,
   AXIS_EXPLAINER,
+  DISPLAY_AS_LABELS,
   FILTERABLE_EXPLAINER,
+  SWATCH_HINT,
   VALUE_TYPE_LABELS,
   VALUE_TYPE_LOCKED_NOTE,
 } from "../../taxonomy.constants";
-import { slugify } from "../../taxonomy.utils";
 import type {
   AttributeFormValues,
   AttributeValueType,
 } from "../../taxonomy.types";
-import type { AttributeFormProps } from "./attribute-form.types";
+import type {
+  AttributeFieldsProps,
+  AttributeFormProps,
+} from "./attribute-form.types";
 
 const VALUE_TYPES: AttributeValueType[] = [
   "text",
@@ -53,6 +60,7 @@ const schema = z.object({
   unit: z.string(),
   is_filterable: z.boolean(),
   is_variant_axis: z.boolean(),
+  display_as: z.enum(["text", "swatch"]),
   display_order: z.number().int().min(0),
 });
 
@@ -96,6 +104,7 @@ const schema = z.object({
  */
 export function AttributeForm({
   attribute,
+  inUse,
   isLoading,
   onSubmit,
   productTypeId,
@@ -111,6 +120,7 @@ export function AttributeForm({
         unit: attribute?.unit ?? "",
         is_filterable: attribute?.is_filterable ?? false,
         is_variant_axis: attribute?.is_variant_axis ?? false,
+        display_as: attribute?.display_as ?? "text",
         display_order: attribute?.display_order ?? 0,
       }}
       validation={[schema]}
@@ -119,18 +129,20 @@ export function AttributeForm({
         return { ok: true };
       }}
     >
-      <AttributeFields isLoading={isLoading} typeLocked={typeLocked} />
+      <AttributeFields
+        inUse={inUse}
+        isLoading={isLoading}
+        typeLocked={typeLocked}
+      />
     </FormWrapper>
   );
 }
 
 function AttributeFields({
+  inUse,
   isLoading,
   typeLocked,
-}: {
-  isLoading: boolean;
-  typeLocked: boolean;
-}) {
+}: AttributeFieldsProps) {
   const { form } = useFormInstance<AttributeFormValues>();
   const { handleSubmit } = useFormControls();
 
@@ -222,8 +234,8 @@ function AttributeFields({
         <Stack gap="xs">
           <Switch
             checked={Boolean(form.values.is_variant_axis)}
-            description={AXIS_EXPLAINER}
-            disabled={isLoading}
+            description={inUse ? ATTRIBUTE_IN_USE_NOTE : AXIS_EXPLAINER}
+            disabled={isLoading || inUse}
             label="Picks a variant"
             onChange={(event) =>
               form.setFieldValue("is_variant_axis", event.currentTarget.checked)
@@ -240,6 +252,19 @@ function AttributeFields({
             }
           />
         </Stack>
+
+        <Select
+          allowDeselect={false}
+          data={(["text", "swatch"] as const).map((value) => ({
+            value,
+            label: DISPLAY_AS_LABELS[value],
+          }))}
+          description={SWATCH_HINT}
+          disabled={isLoading}
+          label="Show values as"
+          w={220}
+          {...form.getInputProps("display_as")}
+        />
 
         <NumberInput
           description="Lower numbers come first wherever this attribute is listed."

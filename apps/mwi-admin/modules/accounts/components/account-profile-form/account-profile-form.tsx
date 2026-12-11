@@ -5,9 +5,9 @@ import {
   useFormControls,
   useFormInstance,
 } from "@peppermint/admin";
-import { Button, Group, Stack, Text, TextInput } from "@peppermint/ui";
+import { Badge, Button, Group, Stack, Text, TextInput } from "@peppermint/ui";
 
-import { AUTHORITY_TONES } from "../../accounts.constants";
+import { AUTHORITY_TONES, EMAIL_PENDING_HELP } from "../../accounts.constants";
 import { useUpdateAccount } from "../../accounts.hooks";
 import { updateAccountSchema } from "../../accounts.schema";
 import type { UpdateAccountValues } from "../../accounts.types";
@@ -73,6 +73,41 @@ export function AccountProfileForm({ account }: AccountProfileFormProps) {
       >
         <Fields />
       </FormWrapper>
+
+      <EmailState account={account} />
+    </Stack>
+  );
+}
+
+/**
+ * Whether the current address is proven, and any change waiting on its link.
+ * A superadmin cannot verify an address for someone (1.6.0) — only show it.
+ */
+function EmailState({ account }: AccountProfileFormProps) {
+  if (!account.email && !account.pending_email) return null;
+
+  return (
+    <Stack gap={4}>
+      {account.email ? (
+        <Group gap={6}>
+          <Text c="dimmed" fz="xs">
+            {account.email}
+          </Text>
+          <Badge
+            color={account.email_verified ? "ink" : "orange"}
+            size="xs"
+            variant="light"
+          >
+            {account.email_verified ? "Verified" : "Not verified"}
+          </Badge>
+        </Group>
+      ) : null}
+      {account.pending_email ? (
+        <Text c="dimmed" fz="xs">
+          Changing to {account.pending_email} once the link sent there is
+          opened.
+        </Text>
+      ) : null}
     </Stack>
   );
 }
@@ -105,6 +140,7 @@ function Fields() {
         {...form.getInputProps("full_name")}
       />
       <TextInput
+        description={EMAIL_PENDING_HELP}
         label="Email"
         size="xs"
         type="email"

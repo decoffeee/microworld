@@ -9,13 +9,13 @@ import { Loader, Spotlight, Text, useDebouncedValue } from "@peppermint/ui";
 import {
   MagnifyingGlassIcon,
   PackageIcon,
-  ReceiptIcon,
-  UsersIcon,
+  PercentIcon,
+  SquaresFourIcon,
 } from "@peppermint/ui/icons";
 
-import { listCustomers } from "@/modules/customers";
+import { listCampaigns } from "@/modules/campaigns";
 import { listProducts } from "@/modules/catalogue";
-import { listOrders } from "@/modules/orders";
+import { listCollections } from "@/modules/storefront/collections";
 
 import type { CommandHit } from "./command-palette.types";
 
@@ -31,33 +31,20 @@ const MIN_QUERY = 2;
 const ICON_SIZE = 14;
 
 /**
- * Cmd/Ctrl-K — find a record by name, number or person.
- *
- * ## Why a palette at all
- *
- * The three things an operator looks up all day are a product, an order and a
- * customer, and each lives behind a different list screen with a different
- * search box. Getting to a known order today means: rail → Orders → type in the
- * toolbar → click the row. The palette makes that one keystroke and one type,
- * from wherever they already are — which is usually in the middle of something
- * else, with a customer on the phone.
+ * Cmd/Ctrl-K — find a record by name, or jump to a screen.
  *
  * ## It searches the same `?q=` the lists do, and nothing more
  *
- * Three endpoints, three requests, run together. **No new endpoint and no
- * client-side index**: products `?q=` covers name and SKU, orders `?q=` covers
- * order number, customer email and customer name, and customers `?q=` covers
- * name, email and phone. Anything the palette appears to know, a list screen
- * knows too — so a hit here is always reproducible there, which matters the
- * first time somebody doubts it.
+ * **No new endpoint and no client-side index**: products `?q=` covers name and
+ * SKU. Anything the palette appears to know, a list screen knows too — so a hit
+ * here is always reproducible there. Collections and campaigns join in the
+ * rebuild's wave 3 (`docs/requirements/mwi-admin-rebuild.md` → Chrome).
  *
  * ## Each search fails alone, and a failure is silent
  *
- * `useQueries` keeps the three independent. A palette is a shortcut, not a
- * screen: if the customer search is down, the products and orders still list,
- * and the absence of a customers group is the right amount of noise. An error
- * banner inside a palette would be a dead end in a control the operator opened
- * to go somewhere.
+ * `useQueries` keeps the searches independent. A palette is a shortcut, not a
+ * screen: an error banner inside it would be a dead end in a control the
+ * operator opened to go somewhere.
  *
  * ## Below two characters it offers destinations, not results
  *
@@ -71,7 +58,7 @@ const ICON_SIZE = 14;
  * result list is otherwise indistinguishable from a finished one. Empty is
  * `nothingFound`, and it distinguishes "type more" from "nothing matched".
  * Request-failed is deliberately invisible per the paragraph above.
- * Permission-denied is N/A — all three searches are `is_staff`, and the one
+ * Permission-denied is N/A — every search is `is_staff`, and the one
  * superadmin-only screen (`/accounts`) is deliberately **not** searchable here,
  * so the palette cannot become a way to discover it.
  */
@@ -82,7 +69,7 @@ export function CommandPalette() {
 
   const enabled = debounced.length >= MIN_QUERY;
 
-  const [products, orders, customers] = useQueries({
+  const [products, collections, campaigns] = useQueries({
     queries: [
       {
         queryKey: ["command-palette", "products", debounced],
@@ -95,13 +82,19 @@ export function CommandPalette() {
         enabled,
       },
       {
-        queryKey: ["command-palette", "orders", debounced],
-        queryFn: () => listOrders(1, HITS_PER_KIND, { q: debounced }),
+        queryKey: ["command-palette", "collections", debounced],
+        queryFn: () =>
+          listCollections({ page: 1, pageSize: HITS_PER_KIND, q: debounced }),
         enabled,
       },
       {
-        queryKey: ["command-palette", "customers", debounced],
-        queryFn: () => listCustomers(1, HITS_PER_KIND, { q: debounced }),
+        queryKey: ["command-palette", "campaigns", debounced],
+        queryFn: () =>
+          listCampaigns({
+            page: 1,
+            pageSize: HITS_PER_KIND,
+            filters: { q: debounced },
+          }),
         enabled,
       },
     ],
@@ -114,24 +107,26 @@ export function CommandPalette() {
     href: `/catalogue/products/${row.id}`,
   }));
 
-  const orderHits: CommandHit[] = (orders?.data?.rows ?? []).map((row) => ({
-    id: row.id,
-    label: row.order_number,
-    detail: `${row.customer_name} · ${row.status.replace(/_/g, " ")}`,
-    href: `/orders/${row.id}`,
-  }));
+  const collectionHits: CommandHit[] = (collections?.data?.rows ?? []).map(
+    (row) => ({
+      id: row.id,
+      label: row.card_title || row.label,
+      detail: `/collections/${row.slug}`,
+      href: `/storefront/collections/${row.id}`,
+    }),
+  );
 
-  const customerHits: CommandHit[] = (customers?.data?.rows ?? []).map(
+  const campaignHits: CommandHit[] = (campaigns?.data?.rows ?? []).map(
     (row) => ({
       id: row.id,
       label: row.name,
-      detail: row.email,
-      href: `/customers/${row.id}`,
+      detail: row.code,
+      href: `/campaigns/${row.id}`,
     }),
   );
 
   const searching = enabled
-    ? [products, orders, customers].some((query) => query?.isFetching)
+    ? [products, collections, campaigns].some((query) => query?.isFetching)
     : false;
 
   const go = (href: string) => {
@@ -149,7 +144,7 @@ export function CommandPalette() {
     >
       <Spotlight.Search
         leftSection={<MagnifyingGlassIcon size={16} />}
-        placeholder="Find a product, an order or a customer"
+        placeholder="Find a product, collection or campaign"
         // A spinner in the input, not only in the empty slot. Three searches
         // land at three different moments, so a result list can be on screen
         // and still be incomplete — without this the operator cannot tell a
@@ -168,15 +163,15 @@ export function CommandPalette() {
               onGo={go}
             />
             <HitGroup
-              hits={orderHits}
-              icon={<ReceiptIcon size={ICON_SIZE} />}
-              label="Orders"
+              hits={collectionHits}
+              icon={<SquaresFourIcon size={ICON_SIZE} />}
+              label="Collections"
               onGo={go}
             />
             <HitGroup
-              hits={customerHits}
-              icon={<UsersIcon size={ICON_SIZE} />}
-              label="Customers"
+              hits={campaignHits}
+              icon={<PercentIcon size={ICON_SIZE} />}
+              label="Campaigns"
               onGo={go}
             />
           </>
@@ -254,12 +249,13 @@ const DESTINATIONS = [
   { label: "Products", href: "/catalogue/products" },
   { label: "Stock", href: "/catalogue/stock" },
   { label: "Structure", href: "/catalogue" },
-  { label: "Orders", href: "/orders" },
-  { label: "Take an order", href: "/orders/new" },
-  { label: "Customers", href: "/customers" },
-  { label: "Reviews", href: "/reviews" },
+  { label: "Home hero", href: "/storefront/hero" },
+  { label: "Collections", href: "/storefront/collections" },
+  { label: "FAQ", href: "/storefront/faq" },
+  { label: "Blog", href: "/storefront/blog" },
+  { label: "Pages", href: "/storefront/pages" },
+  { label: "Campaigns", href: "/campaigns" },
   { label: "Company profile", href: "/company" },
   { label: "Audit log", href: "/audit" },
-  { label: "Policy registry", href: "/policy" },
   { label: "Security", href: "/security" },
 ];

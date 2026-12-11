@@ -1,18 +1,21 @@
 import { createElement } from "react";
 import type { AdminShellNavSection } from "@peppermint/admin";
 import {
+  ArticleIcon,
   BuildingsIcon,
   ClockCounterClockwiseIcon,
+  FileTextIcon,
   GaugeIcon,
+  HardDrivesIcon,
   IdentificationCardIcon,
-  KeyIcon,
+  ImageIcon,
   LockKeyIcon,
   PackageIcon,
-  ReceiptIcon,
+  PercentIcon,
+  QuestionIcon,
+  SquaresFourIcon,
   StackIcon,
-  StarIcon,
   TreeStructureIcon,
-  UsersIcon,
 } from "@peppermint/ui/icons";
 
 /** One size for every nav icon, so no row's glyph reads heavier than another's. */
@@ -21,29 +24,27 @@ const ICON_SIZE = 16;
 /**
  * The admin navigation.
  *
- * **It grows with the build.** A row is added in the same phase as the route it
- * points at — never before it. A rail listing eleven sections where ten of them
- * 404 is worse than a short rail: it teaches the operator that the navigation
- * lies, and that is not a lesson they unlearn once the routes land.
+ * **A row exists only for a route that exists.** A rail with rows that 404
+ * teaches the operator that the navigation lies.
  *
- * The shape it is growing towards (`.todo/implementation-admin.md`, Phase 9):
+ * The shape (`docs/requirements/mwi-admin-rebuild.md`):
  *
  * ```
- * —           Overview
- * Catalogue   Products · Stock · Taxonomy
- * Sales       Orders · Customers · Reviews
- * Store       Company profile
- * Platform    Accounts (superadmin) · Audit log · Policy registry · Security
+ * —            Overview
+ * Catalogue    Products · Stock · Structure
+ * Storefront   Home hero · Collections · FAQ · Blog · Pages
+ * Promotions   Campaigns
+ * Store        Company profile
+ * Platform     Accounts (superadmin) · Audit log · Backups (superadmin) · Security
  * ```
  *
  * That grouping is the *stages of the work*, not a list of database tables:
- * what we sell, who bought it, how the shop presents itself, and who is allowed
+ * what we sell, how the storefront presents it, what is on offer, and who is allowed
  * to touch any of it. `Platform` is last and deliberately quiet — it is where
  * somebody goes to answer a question about the console, not to run the store.
  *
- * The `Accounts` row is the one that is not the same for everybody: account
- * management is `superadmin`-only, and Phase 9 makes the rail authority-aware
- * so an `admin` does not see the row at all. Hiding it rather than letting it
+ * `Accounts` and `Backups` are not the same for everybody: both are
+ * `superadmin`-only, and `navigationFor` drops them for an `admin`. Hiding it rather than letting it
  * 403 is the rule everywhere in this app (`lib/superadmin.ts`) — a control you
  * cannot use is a question you should not have been asked.
  *
@@ -93,28 +94,50 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
     ],
   },
   {
-    key: "sales",
-    label: "Sales",
+    key: "storefront",
+    label: "Storefront",
     items: [
       {
-        key: "orders",
-        label: "Orders",
-        href: "/orders",
-        icon: createElement(ReceiptIcon, { size: ICON_SIZE }),
+        key: "hero",
+        label: "Home hero",
+        href: "/storefront/hero",
+        icon: createElement(ImageIcon, { size: ICON_SIZE }),
       },
       {
-        key: "customers",
-        label: "Customers",
-        href: "/customers",
-        icon: createElement(UsersIcon, { size: ICON_SIZE }),
+        key: "collections",
+        label: "Collections",
+        href: "/storefront/collections",
+        icon: createElement(SquaresFourIcon, { size: ICON_SIZE }),
       },
       {
-        key: "reviews",
-        // "Reviews", not "Moderation". The row names the thing; the screen
-        // says what you do to it.
-        label: "Reviews",
-        href: "/reviews",
-        icon: createElement(StarIcon, { size: ICON_SIZE }),
+        key: "faq",
+        label: "FAQ",
+        href: "/storefront/faq",
+        icon: createElement(QuestionIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "blog",
+        label: "Blog",
+        href: "/storefront/blog",
+        icon: createElement(ArticleIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "pages",
+        label: "Pages",
+        href: "/storefront/pages",
+        icon: createElement(FileTextIcon, { size: ICON_SIZE }),
+      },
+    ],
+  },
+  {
+    key: "promotions",
+    label: "Promotions",
+    items: [
+      {
+        key: "campaigns",
+        label: "Campaigns",
+        href: "/campaigns",
+        icon: createElement(PercentIcon, { size: ICON_SIZE }),
       },
     ],
   },
@@ -147,10 +170,10 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         icon: createElement(ClockCounterClockwiseIcon, { size: ICON_SIZE }),
       },
       {
-        key: "policy",
-        label: "Policy registry",
-        href: "/policy",
-        icon: createElement(KeyIcon, { size: ICON_SIZE }),
+        key: "backups",
+        label: "Backups",
+        href: "/backups",
+        icon: createElement(HardDrivesIcon, { size: ICON_SIZE }),
       },
       {
         key: "security",
@@ -165,13 +188,13 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
 /**
  * The rows only a superadmin may see, by `key`.
  *
- * **Hidden, not disabled.** `/accounts` is superadmin-only, and a greyed row
+ * **Hidden, not disabled.** `/accounts` and `/backups` are superadmin-only, and a greyed row
  * an `admin` can see but never open tells them the console has a room they are
  * locked out of — which is both a worse experience and a small disclosure. The
  * module still refuses the route on its own, because a hidden row is not a
  * guard: the URL can be typed, and it is the route that has to say no.
  */
-const SUPERADMIN_ONLY = new Set(["accounts"]);
+const SUPERADMIN_ONLY = new Set(["accounts", "backups"]);
 
 /**
  * The rail this account actually gets.

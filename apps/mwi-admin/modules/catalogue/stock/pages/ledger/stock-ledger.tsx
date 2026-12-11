@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   DataTableShell,
   ModuleErrorBoundary,
   StatusBadge,
+  type FilterState,
 } from "@peppermint/admin";
 import { Button, Group, Skeleton, Stack, Text, Title } from "@peppermint/ui";
 import "@peppermint/ui/styles/datatable.css";
@@ -18,17 +19,23 @@ import * as api from "../../stock.api";
 import { LEDGER_COLUMNS } from "../../stock.columns";
 import {
   AVAILABILITY_TONES,
+  DEFAULT_LEDGER_FILTER_STATE,
   LEDGER_APPEND_ONLY_NOTE,
   LEDGER_MOVEMENTS_LABEL,
-  LEDGER_NO_FILTERS_NOTE,
+  LEDGER_ORDER_NOTE,
   VARIANT_NOT_FOUND_NOTE,
   VARIANT_NOT_FOUND_TITLE,
 } from "../../stock.constants";
 import { stockMovementKeys } from "../../stock.keys";
 import { useVariantSummary } from "../../stock.hooks";
+import { buildLedgerQueryFilters } from "../../stock.utils";
+import { LedgerFiltersBar } from "../../components/ledger-filters-bar";
 import { PageRangeGuard } from "../../components/page-range-guard";
 import { RecordMovementModal } from "../../components/record-movement-modal";
-import type { StockMovement } from "../../stock.types";
+import type {
+  StockMovement,
+  StockMovementQueryFilters,
+} from "../../stock.types";
 
 /**
  * `/catalogue/stock/[variantId]` — one variant's ledger.
@@ -46,15 +53,17 @@ import type { StockMovement } from "../../stock.types";
  * assumption that the operator arrived from the queue. `useVariantSummary`
  * resolves `null` for an unknown id rather than throwing, so a stale or
  * mistyped link renders {@link VARIANT_NOT_FOUND_TITLE} instead of crashing
- * the page. See `stock.api.ts`'s docblock on `getVariantSummary` for why
- * this lookup has no real endpoint behind it yet — the honest gap this
- * module ships with.
+ * the page. The lookup is `GET /inventory/variants/<id>/`.
  *
- * ## Two things this screen has to say, because they are not guessable
+ * ## Filters
  *
- * `LEDGER_NO_FILTERS_NOTE` — `inventory` §8: no `?reason=`, no date range,
- * no ordering param. Building filter chrome that cannot be wired is worse
- * than the plain sentence.
+ * `inventory` §8: `?reason=` (all six), `?date_from=` / `?date_to=`
+ * (inclusive Nepal-time days); there is still no ordering param. The values
+ * live here because `forceFilters` is a prop on the shell; `LedgerFiltersBar`
+ * renders through `headerRight` so it can reset the page. `balance_after` is
+ * a server column — never a client-side running total.
+ *
+ * ## One thing this screen has to say, because it is not guessable
  *
  * `LEDGER_APPEND_ONLY_NOTE` — there is no edit and no delete on a stock
  * movement. A correction is a new row, and the table has no controls that
@@ -64,8 +73,13 @@ export function ModuleStockLedger() {
   const params = useParams<{ variantId: string }>();
   const variantId = params.variantId;
   const [recording, setRecording] = useState(false);
+  const [filters, setFilters] = useState(DEFAULT_LEDGER_FILTER_STATE);
 
   const summary = useVariantSummary(variantId);
+  const forceFilters = useMemo<FilterState>(
+    () => buildLedgerQueryFilters(filters) as FilterState,
+    [filters],
+  );
 
   if (summary.isLoading) {
     return (
@@ -150,7 +164,7 @@ export function ModuleStockLedger() {
             {LEDGER_APPEND_ONLY_NOTE}
           </Text>
           <Text c="dimmed" size="xs">
-            {LEDGER_NO_FILTERS_NOTE}
+            {LEDGER_ORDER_NOTE}
           </Text>
         </Stack>
 
@@ -160,7 +174,13 @@ export function ModuleStockLedger() {
           dataKey="rows"
           defaultPageSize={20}
           disableActions
-          headerRight={<PageRangeGuard />}
+          forceFilters={forceFilters}
+          headerRight={
+            <>
+              <PageRangeGuard />
+              <LedgerFiltersBar onChange={setFilters} value={filters} />
+            </>
+          }
           hideToolbar
           moduleInfo={{
             name: "stock-movements",
@@ -171,15 +191,22 @@ export function ModuleStockLedger() {
             const { rows, total } = await api.listStockMovements(variantId, {
               page: params?.page,
               pageSize: params?.pageSize,
+              filters: (params?.filters ?? {}) as StockMovementQueryFilters,
             });
             return { rows, meta: { total } };
           }}
           // `DataTableShell`'s `queryKey` is `string | readonly string[]`, so the
-          // variant is appended as a **string segment** rather than passed as a
-          // params object. It still has to be in the key: the ledger is
-          // per-variant, and `lists()` alone would share one cache entry
-          // across every SKU in the shop.
-          queryKey={[...stockMovementKeys.lists(), variantId]}
+          // variant and the active filters are appended as **string segments**
+          // rather than passed as a params object. They still have to be in
+          // the key: the ledger is per-variant, and `lists()` alone would
+          // share one cache entry across every SKU and every filter.
+          queryKey={[
+            ...stockMovementKeys.lists(),
+            variantId,
+            filters.reason,
+            filters.dateFrom,
+            filters.dateTo,
+          ]}
         />
 
         <RecordMovementModal

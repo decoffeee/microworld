@@ -14,7 +14,12 @@ import {
 import type { SignInValues } from "../../auth.types";
 import { AuthFrame, LegalNote, SignInFields } from "../../components";
 
-const EMPTY: SignInValues = { username: "", password: "", otpCode: "" };
+const EMPTY: SignInValues = {
+  username: "",
+  password: "",
+  otpCode: "",
+  backupCode: "",
+};
 
 /**
  * Sign in.

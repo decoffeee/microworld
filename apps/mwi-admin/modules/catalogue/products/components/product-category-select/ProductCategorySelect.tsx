@@ -28,7 +28,7 @@ import type { ProductCategorySelectProps } from "./ProductCategorySelect.types";
  *
  * The read-only "Product type: X — copied from the category" line beneath is
  * a fact, not a field: `product_type` is auto-copied and never settable
- * (`forms.md` §1).
+ * (`inventory` §7).
  */
 export function ProductCategorySelect({
   value,

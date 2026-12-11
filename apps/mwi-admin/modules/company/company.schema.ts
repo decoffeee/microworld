@@ -22,9 +22,35 @@ import { WEEKDAYS } from "./company.constants";
 const optionalUrl = z
   .string()
   .trim()
+  .max(200, "Keep it under 200 characters.")
   .refine((value) => value === "" || /^https?:\/\/\S+$/.test(value), {
     error: "Enter a full address starting with http:// or https://.",
   });
+
+/** `map_url` — the server refuses plain `http://`. */
+const optionalHttpsUrl = z
+  .string()
+  .trim()
+  .max(500, "Keep it under 500 characters.")
+  .refine((value) => value === "" || /^https:\/\/\S+$/.test(value), {
+    error: "Paste the full address, starting with https://.",
+  });
+
+/**
+ * `whatsapp_number` — blank, or `+` and 8–15 digits with no leading zero.
+ * Spaces and dashes are dropped first, exactly as the server does.
+ */
+const whatsapp = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      value === "" || /^\+[1-9]\d{7,14}$/.test(value.replace(/[\s-]/g, "")),
+    {
+      error:
+        "Use the international form — + and the country code, e.g. +9779801234567.",
+    },
+  );
 
 const optionalEmail = z
   .string()
@@ -44,22 +70,36 @@ const coordinate = z
     error: "Use decimal degrees, up to six places — for example 27.704300.",
   });
 
+const PHONE = z.string().trim().max(20, "Keep it under 20 characters.");
+
 export const profileSchema = z.object({
-  name: z.string().trim().min(1, "The store needs a name."),
-  tagline: z.string(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "The store needs a name.")
+    .max(150, "Keep it under 150 characters."),
+  tagline: z.string().max(200, "Keep it under 200 characters."),
   description: z.string(),
   contact_email: optionalEmail,
   support_email: optionalEmail,
-  phone_primary: z.string(),
-  phone_secondary: z.string(),
-  address: z.string(),
+  phone_primary: PHONE,
+  phone_secondary: PHONE,
+  whatsapp_number: whatsapp,
+  address: z.string().max(255, "Keep it under 255 characters."),
   latitude: coordinate,
   longitude: coordinate,
+  map_url: optionalHttpsUrl,
   facebook_url: optionalUrl,
   instagram_url: optionalUrl,
   tiktok_url: optionalUrl,
-  traffic_note: z.string(),
-  pan_number: z.string(),
+  traffic_note: z.string().max(255, "Keep it under 255 characters."),
+  pan_number: z
+    .string()
+    .trim()
+    .max(20, "Keep it under 20 characters.")
+    // eslint-disable-next-line no-control-regex -- the server's rule is ASCII.
+    .regex(/^[\x00-\x7F]*$/, "Use plain letters and digits."),
+  vat_registered: z.boolean(),
 });
 
 /** `HH:MM` as a `TimeInput` produces it. Seconds are added at the API layer. */

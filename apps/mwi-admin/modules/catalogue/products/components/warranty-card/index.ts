@@ -1,0 +1,1 @@
+export { WarrantyCard } from "./WarrantyCard";

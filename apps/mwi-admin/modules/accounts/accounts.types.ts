@@ -38,6 +38,17 @@ export type {
 };
 
 /**
+ * The read shape of **every** `users/*` endpoint (1.5.0) — `User` plus why and
+ * when it was blocked. Never returned by `me` or `login`.
+ */
+export interface AccountAdmin extends User {
+  /** Set while blocked, `null` otherwise. */
+  blocked_at: string | null;
+  /** The full text given to `block`; the event's `reason` copy is cut at 100. */
+  blocked_reason: string | null;
+}
+
+/**
  * `POST /auth/users/` → **201** `{ user, temporary_password? }`.
  *
  * `temporary_password` is present **only when the server generated it** — the
@@ -46,7 +57,7 @@ export type {
  * this module owns, not to `core/auth`.
  */
 export interface AccountCreateResult {
-  user: User;
+  user: AccountAdmin;
   temporary_password?: string;
 }
 

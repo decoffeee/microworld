@@ -1,7 +1,7 @@
 # FLOWS — Audit
 
 **Owner app:** `audit`
-**Updated:** 2026-07-24
+**Updated:** 2026-09-26
 **Purpose:** The user-flow binding layer for the audit app — connects the product intent in
 `concepts/audit.txt` to the callable endpoints in `backend/audit/docs/INTEGRATION.md`.
 Authored and updated by the backend author in the same commit as any endpoint change (CLAUDE.md §36).
@@ -29,16 +29,16 @@ Authored and updated by the backend author in the same commit as any endpoint ch
    - Filters: `app`, `action`, `actor_type`, `actor_id`, `entity_type`, `entity_id`, `success`,
      `search` (over `summary`, min 2 chars), `date_from`/`date_to` (NPT days), `fiscal_year`,
      `order`. All optional and AND-combined; see `INTEGRATION.md` §3.
-   - _Failure — `VALIDATION_ERROR`:_ a malformed filter value — show the per-field messages from
+   - *Failure — `VALIDATION_ERROR`:* a malformed filter value — show the per-field messages from
      `error.details` against the filter controls; the endpoint never 500s on a bad filter.
-   - _Failure — `PERMISSION_DENIED`:_ the caller is not an administrator — hide the audit UI.
+   - *Failure — `PERMISSION_DENIED`:* the caller is not an administrator — hide the audit UI.
 3. **Event detail** — open one row →
    `GET /api/v1/audit/events/<id>/` (`audit.event.read`)
    - **Requires state:** a valid administrator token.
    - **Side effects:** none.
    - Render the time from `created_at_bs` (BS) alongside `created_at` (UTC), and the before/after
      from `changes`, whose entries are `{ "from": …, "to": … }`.
-   - _Failure — `AUDIT_EVENT_NOT_FOUND`:_ the event id is unknown — show not-found.
+   - *Failure — `AUDIT_EVENT_NOT_FOUND`:* the event id is unknown — show not-found.
 
 ## Flow: Reconstruct a record's history
 
@@ -53,7 +53,7 @@ Authored and updated by the backend author in the same commit as any endpoint ch
    - **Requires state:** a valid administrator token.
    - **Side effects:** none.
    - Ask the server for `order=asc`; do not reverse a page client-side. Page 1 of the default
-     descending list is the _newest_ page, so reversing it yields the wrong end of the timeline
+     descending list is the *newest* page, so reversing it yields the wrong end of the timeline
      whenever the record has more events than one page holds.
 2. **Event detail** — open any item → `GET /api/v1/audit/events/<id>/` (`audit.event.read`).
    - Inside a record's own screen, prefer that app's `/history/` endpoint — same rows, narrower
@@ -69,13 +69,14 @@ Authored and updated by the backend author in the same commit as any endpoint ch
 
 1. **Authentication activity** — filter to one account's auth events →
    `GET /api/v1/audit/events/?app=authenticate&actor_id=<uuid>` (`audit.event.list`), or by
-   `entity_type=authenticate.user&entity_id=<uuid>` for events _about_ the account. Add
+   `entity_type=authenticate.user&entity_id=<uuid>` for events *about* the account. Add
    `date_from`/`date_to` to bound an investigation window.
    - **Requires state:** a valid administrator token.
    - **Side effects:** none.
    - Note: this central view complements `authenticate`'s own per-account review at
      `GET /api/v1/auth/users/<id>/events/` (`authenticate.user.list_events`)
-     **(cross-app: authenticate)** — the authenticate endpoint reads that app's authoritative
+     **(cross-app: authenticate)**, which is **superadmin only**. An admin gets `403` there, so
+     this central view is an admin's only route to auth activity. The authenticate endpoint reads that app's authoritative
      `AuthEvent` log; audit shows the federated central copy alongside every other app's events.
      `authenticate`'s central emit is best-effort, so treat a gap here as a gap in the copy, not
      as evidence that nothing happened.
@@ -84,11 +85,11 @@ Authored and updated by the backend author in the same commit as any endpoint ch
 
 ## Endpoint coverage
 
-| `permission_key`     | `METHOD /path`                     | Used by flow(s)                                                                                     | Notes                                 |
-| -------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `audit.event.list`   | `GET /api/v1/audit/events/`        | Review system activity; Reconstruct a record's history; Review an account's authentication activity | Paginated; filters in INTEGRATION §3  |
-| `audit.event.read`   | `GET /api/v1/audit/events/<id>/`   | Review system activity; Reconstruct a record's history                                              |                                       |
-| `audit.event.facets` | `GET /api/v1/audit/events/facets/` | Review system activity                                                                              | Filter dropdown values; not paginated |
+| `permission_key` | `METHOD /path` | Used by flow(s) | Notes |
+|------------------|----------------|-----------------|-------|
+| `audit.event.list` | `GET /api/v1/audit/events/` | Review system activity; Reconstruct a record's history; Review an account's authentication activity | Paginated; filters in INTEGRATION §3 |
+| `audit.event.read` | `GET /api/v1/audit/events/<id>/` | Review system activity; Reconstruct a record's history | |
+| `audit.event.facets` | `GET /api/v1/audit/events/facets/` | Review system activity | Filter dropdown values; not paginated |
 
 ## Cross-app dependencies
 

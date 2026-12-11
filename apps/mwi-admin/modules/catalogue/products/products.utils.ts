@@ -5,17 +5,14 @@ import type {
   ProductType,
 } from "@/modules/catalogue/taxonomy";
 
-import {
-  PUBLISH_REQUIREMENT_IMAGE,
-  PUBLISH_REQUIREMENT_VARIANT,
-} from "./products.constants";
 import type {
-  ProductAdminDetail,
+  ProductAdminOrdering,
   ProductAttributeLink,
   SpecGroupFormValue,
   SpecificationRow,
   VariantAdmin,
   VariantCoordinate,
+  VariantDraft,
 } from "./products.types";
 
 /**
@@ -24,6 +21,25 @@ import type {
  * re-deriving the shape.
  */
 
+// ─── List ordering ───────────────────────────────────────────────────────
+
+const ORDERING_FIELDS = ["name", "created_at", "updated_at"] as const;
+
+/**
+ * The shell's sort stack → the one `?ordering=` the endpoint takes. The API
+ * orders by a single key, so only the **primary** sort is sent; a field the
+ * endpoint does not know is dropped rather than sent to 400. `undefined` (no
+ * sort) leaves the server default, `-created_at`.
+ */
+export function toOrdering(
+  sort: { field: string; direction: "asc" | "desc" }[] | undefined,
+): ProductAdminOrdering | undefined {
+  const primary = sort?.[0];
+  const field = ORDERING_FIELDS.find((name) => name === primary?.field);
+  if (!primary || !field) return undefined;
+  return primary.direction === "desc" ? `-${field}` : field;
+}
+
 // ─── Coordinates / facets ↔ attribute_value_ids ──────────────────────────────
 
 /** `Record<attributeId, valueId>` → the flat wire array. Drops unset axes. */
@@ -31,7 +47,7 @@ export function axisValuesToIds(axisValues: Record<string, string>): string[] {
   return Object.values(axisValues).filter((id) => id.length > 0);
 }
 
-/** The read shape → the UI's per-axis map, for populating the variant modal. */
+/** The read shape → the UI's per-axis map, for populating a variant row. */
 export function coordinatesToAxisValues(
   coordinates: VariantCoordinate[],
 ): Record<string, string> {
@@ -42,14 +58,14 @@ export function coordinatesToAxisValues(
   return map;
 }
 
-/** `Record<attributeId, valueId[]>` → the flat wire array, for the Attributes tab. */
+/** `Record<attributeId, valueId[]>` → the flat wire array, for the Filters card. */
 export function facetValuesToIds(
   facetValues: Record<string, string[]>,
 ): string[] {
   return Object.values(facetValues).flat();
 }
 
-/** The read shape → the UI's per-attribute map, for populating the Attributes tab. */
+/** The read shape → the UI's per-attribute map, for populating the Filters card. */
 export function attributeLinksToFacetValues(
   links: ProductAttributeLink[],
 ): Record<string, string[]> {
@@ -130,28 +146,11 @@ export function findDuplicateSpec(
   return null;
 }
 
-// ─── Publish readiness ────────────────────────────────────────────────────
-
-/**
- * The publish blockers, computed **client-side** from `variants` and
- * `images` already on the detail (`inventory` §7 — publish needs ≥ 1 active
- * variant and ≥ 1 image). Feeds both the persistent readiness strip and the
- * blocking dialog on `INVENTORY_PRODUCT_PUBLISH_BLOCKED`.
- */
-export function publishBlockers(detail: ProductAdminDetail): string[] {
-  const blockers: string[] = [];
-  if (!detail.variants.some((variant) => variant.is_active)) {
-    blockers.push(PUBLISH_REQUIREMENT_VARIANT);
-  }
-  if (detail.images.length === 0) {
-    blockers.push(PUBLISH_REQUIREMENT_IMAGE);
-  }
-  return blockers;
-}
+// ─── Category moves ───────────────────────────────────────────────────────
 
 /**
  * `inventory` §7: a category change "is refused while variants carry
- * coordinates of the old type." Drives the inline `Alert` on the Basics tab.
+ * coordinates of the old type." Drives the editor's category guard.
  */
 export function hasCoordinatedVariants(variants: VariantAdmin[]): boolean {
   return variants.some((variant) => variant.coordinates.length > 0);
@@ -206,5 +205,22 @@ export function productTypeNameForCategory(
   if (!node || !node.product_type) return null;
   return (
     productTypes.find((type) => type.id === node.product_type)?.name ?? null
+  );
+}
+
+// ─── Editor drafts ────────────────────────────────────────────────────────
+
+/**
+ * An unsaved variant row nobody has typed in. The single-variant "Pricing"
+ * card binds to a row that may never be touched, and a product saved as a bare
+ * draft must not be refused for a SKU it never claimed to have — so validation
+ * and the save both skip a row this returns true for.
+ */
+export function isBlankVariant(variant: VariantDraft): boolean {
+  return (
+    variant.id === null &&
+    variant.sku.trim() === "" &&
+    variant.price === "" &&
+    Object.values(variant.axisValues).every((value) => !value)
   );
 }

@@ -1,23 +1,34 @@
 "use client";
 
 import { FormSection, useFormInstance } from "@peppermint/admin";
-import { SimpleGrid, Stack, Text, Textarea, TextInput } from "@peppermint/ui";
+import { SimpleGrid, Stack, Switch, Textarea, TextInput } from "@peppermint/ui";
 
-import { MEDIA_SECTION_NOTE, MEDIA_SLOTS } from "../../company.constants";
+import { MediaSlot } from "@/components";
+
+import {
+  FOOTER_SECTION_NOTE,
+  MAP_URL_HINT,
+  MEDIA_SECTION_NOTE,
+  MEDIA_SLOTS,
+  WHATSAPP_HINT,
+} from "../../company.constants";
 import type { ProfileFormValues } from "../../company.types";
-import { MediaSlot } from "../media-slot";
 import type { ProfileFieldsProps } from "./profile-fields.types";
 
 /**
  * The profile form's six sections, in risk order.
  *
- * Identity first — the fields the operator came here to change. Registration
- * **last and alone**, because `pan_number` is the one genuinely sensitive value
- * on the screen and highest-risk-last is the rule (`DESIGN.md` Layer 2).
+ * Identity first — the fields the operator came here to change. The footer
+ * registration block (PAN + VAT) last, because it is printed on every page of
+ * the storefront and is the one a wrong value is most visible in.
  *
  * `pan_number` carries **no pattern**. `company` documents no format validation
- * for it (open question 20), and a guess — nine digits, a prefix, a checksum —
+ * for it (≤ 20 ASCII only), and a guess — nine digits, a prefix, a checksum —
  * would reject a valid PAN with no way around it on this screen.
+ *
+ * **The images are not form values.** Each is its own `PATCH` (core refuses
+ * two files in one request), so a slot saves when a file is chosen and the
+ * section note says so.
  *
  * The descriptions on `latitude`/`longitude` and `traffic_note` say how the
  * value is actually obtained rather than restating the label: nobody types a
@@ -26,9 +37,9 @@ import type { ProfileFieldsProps } from "./profile-fields.types";
  */
 export function ProfileFields({
   media,
-  updatedAt,
-  pendingFiles,
-  onPick,
+  onUpload,
+  onRemove,
+  pendingField,
   mediaErrors,
   disabled,
 }: ProfileFieldsProps) {
@@ -61,17 +72,22 @@ export function ProfileFields({
           {MEDIA_SLOTS.map((slot) => (
             <MediaSlot
               description={slot.description}
-              disabled={disabled}
+              disabled={
+                disabled ||
+                (pendingField !== null && pendingField !== slot.field)
+              }
               error={mediaErrors[slot.field]}
-              field={slot.field}
+              fit="contain"
+              ground={slot.preview}
               key={slot.field}
               label={slot.label}
               maxBytes={slot.maxBytes}
-              onPick={onPick}
-              path={media[slot.field]}
-              pending={pendingFiles[slot.field]}
-              preview={slot.preview}
-              updatedAt={updatedAt}
+              onRemove={() => onRemove(slot.field)}
+              onUpload={(file) => onUpload(slot.field, file)}
+              pending={pendingField === slot.field}
+              previewHeight={100}
+              previewWidth="100%"
+              url={media[slot.field]}
             />
           ))}
         </SimpleGrid>
@@ -108,6 +124,15 @@ export function ProfileFields({
             {...form.getInputProps("phone_secondary")}
           />
         </SimpleGrid>
+
+        <TextInput
+          description={WHATSAPP_HINT}
+          inputMode="tel"
+          label="WhatsApp number"
+          placeholder="+9779801234567"
+          w={{ base: "100%", sm: 280 }}
+          {...form.getInputProps("whatsapp_number")}
+        />
       </FormSection>
 
       <FormSection title="Finding the shop">
@@ -134,6 +159,14 @@ export function ProfileFields({
             {...form.getInputProps("longitude")}
           />
         </SimpleGrid>
+
+        <TextInput
+          description={MAP_URL_HINT}
+          label="Map link"
+          placeholder="https://maps.app.goo.gl/…"
+          type="url"
+          {...form.getInputProps("map_url")}
+        />
 
         <TextInput
           description="Parking, which lane to use, which side of the building."
@@ -163,17 +196,18 @@ export function ProfileFields({
         />
       </FormSection>
 
-      <FormSection description="Never shown publicly." title="Registration">
+      <FormSection description={FOOTER_SECTION_NOTE} title="Registration">
         <TextInput
           label="PAN number"
           placeholder="301234567"
           w={180}
           {...form.getInputProps("pan_number")}
         />
-        <Text c="dimmed" size="xs">
-          Stored for invoicing. It is not on the storefront and not in any
-          public response.
-        </Text>
+        <Switch
+          description="Prints “VAT registered” beside the PAN."
+          label="VAT registered"
+          {...form.getInputProps("vat_registered", { type: "checkbox" })}
+        />
       </FormSection>
     </Stack>
   );

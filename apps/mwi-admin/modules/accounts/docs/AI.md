@@ -32,35 +32,34 @@ orchestrator's, on the rail, elsewhere.
 
 ## Files
 
-| File                                 | Holds                                                                                                                                                                                                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts.types.ts`                  | Re-exports `User`/`AuthorityType`/`Session`/`AuthEvent`/`AuthEventType`/`RevokeResult`/`AuthErrorCode` from `core/auth`; owns `AccountCreateResult`, `PasswordResetResult`, `CreateAccountValues`, `UpdateAccountValues`, `BlockAccountInput`, `AdminRevokeSessionsInput` |
-| `accounts.constants.ts`              | `AUTHORITY_TONES`, `ACCOUNT_ACCESS_TONES`, `AUTH_EVENT_TONES` (17 values), the refusal-screen and secure-sequence copy, `ACCOUNTS_ERROR`, `accountsErrorCode`/`accountsErrorDetails`, `accountsRefusalFor`                                                                |
-| `accounts.schema.ts`                 | `createAccountSchema`, `updateAccountSchema` — presence-only, no password strength rule                                                                                                                                                                                   |
-| `accounts.keys.ts`                   | `accountKeys`, `accountEventKeys` — array form                                                                                                                                                                                                                            |
-| `accounts.api.ts`                    | The API seam. Real signatures, stubbed bodies, the `api.*` call in each docblock                                                                                                                                                                                          |
-| `accounts.fixtures.ts`               | The stand-in server. Seeds two superadmin rows so "nobody manages a superadmin" is visibly enforced. Delete on go-live                                                                                                                                                    |
-| `accounts.hooks.ts`                  | `useAccount`, `useCreateAccount`, `useUpdateAccount`, `useBlockAccount`, `useRestoreAccount`, `useResetAccountPassword`, `useResetAccountMfa`, `useAccountSessions`, `useRevokeAccountSessions`                                                                           |
-| `accounts.columns.tsx`               | `ACCOUNT_COLUMNS` (the queue), `ACCOUNT_EVENT_COLUMNS` (the activity timeline)                                                                                                                                                                                            |
-| `accounts.tsx`                       | `/accounts` — `ModuleAccounts`                                                                                                                                                                                                                                            |
-| `pages/view/account-view.tsx`        | `/accounts/[id]` — `ModuleAccountView`                                                                                                                                                                                                                                    |
-| `components/one-time-reveal/`        | The shared one-shot password panel — used by create **and** reset-password                                                                                                                                                                                                |
-| `components/create-account-modal/`   | `POST /auth/users/` + the reveal, two stages in one `Modal`                                                                                                                                                                                                               |
-| `components/secure-account-panel/`   | The guided sequence: reset password → reset MFA, neither gated on the other                                                                                                                                                                                               |
-| `components/account-access-control/` | Block (`openReasonConfirmModal`) / restore (plain confirm) — asymmetric, see risk 2                                                                                                                                                                                       |
-| `components/account-profile-form/`   | The four editable fields + `username`/`authority_type` as facts                                                                                                                                                                                                           |
-| `components/account-sessions-panel/` | This account's active sessions — two revoke modes, no `others_only`                                                                                                                                                                                                       |
-| `components/accounts-refusal/`       | The permission-denied screen, shared by both pages                                                                                                                                                                                                                        |
+| File                                 | Holds                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts.types.ts`                  | `AccountAdmin` (the read shape of every `users/*` endpoint: `User` + `blocked_at`, `blocked_reason`). Re-exports `User`/`AuthorityType`/`Session`/`AuthEvent`/`AuthEventType`/`RevokeResult`/`AuthErrorCode` from `core/auth`; owns `AccountCreateResult`, `PasswordResetResult`, `CreateAccountValues`, `UpdateAccountValues`, `BlockAccountInput`, `AdminRevokeSessionsInput` |
+| `accounts.constants.ts`              | `AUTHORITY_TONES`, `ACCOUNT_ACCESS_TONES`, `AUTH_EVENT_TONES` (25 values, incl. the 1.6.0 reset / email / backup-code / lock events), the email-pending copy, the refusal-screen and secure-sequence copy, `ACCOUNTS_ERROR`, `accountsErrorCode`/`accountsErrorDetails`, `accountsRefusalFor`                                                                                   |
+| `accounts.schema.ts`                 | `createAccountSchema`, `updateAccountSchema` — presence-only, no password strength rule                                                                                                                                                                                                                                                                                         |
+| `accounts.keys.ts`                   | `accountKeys`, `accountEventKeys` — array form                                                                                                                                                                                                                                                                                                                                  |
+| `accounts.api.ts`                    | The eleven `authenticate` `users/*` calls, live                                                                                                                                                                                                                                                                                                                                 |
+| `accounts.hooks.ts`                  | `useAccount`, `useCreateAccount`, `useUpdateAccount`, `useBlockAccount`, `useRestoreAccount`, `useResetAccountPassword`, `useResetAccountMfa`, `useAccountSessions`, `useRevokeAccountSessions`                                                                                                                                                                                 |
+| `accounts.columns.tsx`               | `ACCOUNT_COLUMNS` (the queue), `ACCOUNT_EVENT_COLUMNS` (the activity timeline)                                                                                                                                                                                                                                                                                                  |
+| `accounts.tsx`                       | `/accounts` — `ModuleAccounts`                                                                                                                                                                                                                                                                                                                                                  |
+| `pages/view/account-view.tsx`        | `/accounts/[id]` — `ModuleAccountView`                                                                                                                                                                                                                                                                                                                                          |
+| `components/one-time-reveal/`        | The shared one-shot password panel — used by create **and** reset-password                                                                                                                                                                                                                                                                                                      |
+| `components/create-account-modal/`   | `POST /auth/users/` + the reveal, two stages in one `Modal`                                                                                                                                                                                                                                                                                                                     |
+| `components/secure-account-panel/`   | The guided sequence: reset password → reset MFA, neither gated on the other                                                                                                                                                                                                                                                                                                     |
+| `components/account-access-control/` | Block (`openReasonConfirmModal`) / restore (plain confirm) — asymmetric, see risk 2                                                                                                                                                                                                                                                                                             |
+| `components/account-profile-form/`   | The four editable fields + `username`/`authority_type` as facts, and the email's verified / pending line                                                                                                                                                                                                                                                                        |
+| `components/account-sessions-panel/` | This account's active sessions — two revoke modes, no `others_only`                                                                                                                                                                                                                                                                                                             |
+| `components/accounts-refusal/`       | The permission-denied screen, shared by both pages                                                                                                                                                                                                                                                                                                                              |
 
 ## Known risks — read before editing
 
-**1. `block`/`restore`/`reset-mfa` return empty here — `customers`' equivalent
-does not.** `authenticate` §4's endpoint table says so explicitly, unlike
-`customers` §7's block/restore which return the refreshed record. The three
+**1. `block`/`restore`/`reset-mfa` return empty.** `authenticate` §4's
+endpoint table says so explicitly. The three
 hooks (`useBlockAccount`, `useRestoreAccount`, `useResetAccountMfa`) each
 `invalidateQueries` on the detail (and, for block/restore, the list) rather
-than writing a response into the cache. Do not copy `useBlockCustomer`'s
-`setQueryData` pattern here — there is nothing in the response to set.
+than writing a response into the cache — there is nothing in the response to
+set. A blocked account's header shows `blocked_at` and the **full**
+`blocked_reason` (the activity row's copy is cut at 100 characters).
 
 **2. Block uses `openReasonConfirmModal`; restore does not — and the API body
 for restore is genuinely empty, not merely "reason optional".**
@@ -90,24 +89,16 @@ a password out of band; reset is remediating a possibly-compromised account,
 where handing the operator a fresh unknown value is the point. See
 `accounts.api.ts`'s `resetAccountPassword` docblock.
 
-**5. The two-cause-widened error code, `"NOT_FOUND"`, exists only in this
-module's fixtures.** `AuthErrorCode` (from `core/auth`) has no generic
-`NOT_FOUND` — every code in it is domain-specific. `accounts.fixtures.ts`'s
-`paginate()` throws `ACCOUNTS_ERROR("NOT_FOUND")` for an out-of-range page,
-distinct from `ACCOUNTS_ERROR("AUTH_USER_NOT_FOUND")` for a bad _id_.
-`accountsErrorCode` (in `accounts.constants.ts`) widens `authErrorCode`'s
-return type by exactly this one literal so the comparison in
-`accounts.api.ts`'s `statusOf` type-checks. Do not throw
-`AUTH_USER_NOT_FOUND` for a pagination overflow — it conflates two different
-failures the real backend keeps apart.
+**5. An email is never applied on save.** `authenticate` 1.6.0: an email on
+create or update is held in `pending_email` and a link goes to it; only its
+owner can verify it. So the save notification says the change is pending
+(`EMAIL_SAVED_PENDING`), and `AUTH_EMAIL_TAKEN` (409) is inline on the field in
+the create modal. Verifying needs `/verify-email`, which this app does not have
+— until it exists, a changed email stays pending.
 
-**6. The seeded superadmin rows are load-bearing, not decoration.**
-`accounts.fixtures.ts` seeds `owner` (the fixture session's own caller id)
-and `founder` (a second, distinct superadmin) specifically so a click into
-either from the queue demonstrates the 404 `AUTH_USER_NOT_FOUND` refusal —
-"nobody manages a superadmin" and "self is not manageable here" are both
-reachable this way. Do not remove either row or fold them into a single id;
-they exercise two of the three causes behind one code.
+**6. `accountsErrorCode` widens `authErrorCode` by one literal, `"NOT_FOUND"`**
+— the generic out-of-range-page code, distinct from `AUTH_USER_NOT_FOUND` for a
+bad _id_. Do not conflate the two.
 
 **7. `AccountProfileForm`'s `key` lives one level up, on `AccountDetail` in
 `account-view.tsx`**, not on the `FormWrapper` inside the profile form
@@ -124,5 +115,5 @@ with the first account's form values still filled in.
 - The block/restore asymmetry — risk 2.
 - The unforced secure-sequence ordering — risk 3.
 - The create-vs-reset password asymmetry — risk 4.
-- The `"NOT_FOUND"` vs `AUTH_USER_NOT_FOUND` split in the fixtures — risk 5.
-- The two seeded superadmin rows — risk 6.
+- The pending-email wording on save — risk 5.
+- The `"NOT_FOUND"` vs `AUTH_USER_NOT_FOUND` split — risk 6.

@@ -54,23 +54,24 @@ guess.
 
 ## Files
 
-| File                                | Holds                                                                                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `taxonomy.tsx`                      | The `Tabs` host. `keepMounted={false}` on every panel                                                                                                    |
-| `taxonomy.types.ts`                 | The six resources, the four form shapes, `CategoryNode`                                                                                                  |
-| `taxonomy.constants.ts`             | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `TAXONOMY_ERROR`, `IN_USE_BLOCKERS`                                       |
-| `taxonomy.keys.ts`                  | `createQueryKeys` × 6 — **array form only**                                                                                                              |
-| `taxonomy.api.ts`                   | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
-| `taxonomy.hooks.ts`                 | Queries for all six; mutations for **only** the three the shells do not own                                                                              |
-| `taxonomy.utils.ts`                 | `buildCategoryTree`, `flattenTree`, `slugify`, `isLeaf`, `depthUnder`, `MAX_CATEGORY_DEPTH`                                                              |
-| `components/category-tree/`         | The tree, its drag-and-drop, and its only CSS module                                                                                                     |
-| `components/category-form/`         | The structural-vs-leaf decision, and the depth-filtered parent picker                                                                                    |
-| `components/attribute-panel/`       | A type's attributes, values inline behind a twisty                                                                                                       |
-| `components/attribute-form/`        | The two switches the storefront depends on                                                                                                               |
-| `components/attribute-value-list/`  | Inline add; two buttons for a boolean                                                                                                                    |
-| `components/slug-field/`            | A slug with a one-press derivation                                                                                                                       |
-| `components/delete-blocked-dialog/` | What a `*_IN_USE` 409 looks like                                                                                                                         |
-| `components/types-tab/`             | The master list (cards) + its hand-rolled modal                                                                                                          |
+| File                                                            | Holds                                                                                                                                                                                          |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taxonomy.tsx`                                                  | The `Tabs` host. `keepMounted={false}` on every panel                                                                                                                                          |
+| `taxonomy.types.ts`                                             | The six resources (inventory 1.16: category image + SEO + product counts, brand `logo_url` + SEO, attribute `display_as`, value `swatch_hex` + `usage_count`), the form shapes, `CategoryNode` |
+| `taxonomy.constants.ts`                                         | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `IN_USE_BLOCKERS`, `attributeEditRefusalFor`, `DISPLAY_AS_LABELS`, the swatch pattern and hint                  |
+| `taxonomy.keys.ts`                                              | `createQueryKeys` × 6 — **array form only**                                                                                                                                                    |
+| `taxonomy.api.ts`                                               | The six resources' calls, live, plus `setCategoryImage` (one file, or JSON `null`) and the brand `remove_logo` → `logo: null` mapping                                                          |
+| `taxonomy.hooks.ts`                                             | Queries for all six; mutations for **only** the three the shells do not own                                                                                                                    |
+| `taxonomy.utils.ts`                                             | `buildCategoryTree`, `flattenTree`, `isLeaf`, `depthUnder`, `MAX_CATEGORY_DEPTH`. Slugs come from `@/lib/slug`                                                                                 |
+| `components/category-tree/`                                     | The tree, its drag-and-drop, and its only CSS module                                                                                                                                           |
+| `components/category-form/`                                     | The structural-vs-leaf decision, and the depth-filtered parent picker                                                                                                                          |
+| `components/attribute-panel/`                                   | A type's attributes, values inline behind a twisty                                                                                                                                             |
+| `components/attribute-form/`                                    | The two switches the storefront depends on                                                                                                                                                     |
+| `components/attribute-value-list/`                              | Inline add; two buttons for a boolean; a swatch editor (hex) and the usage count                                                                                                               |
+| `components/seo-fields/`                                        | Meta title / description for categories and brands                                                                                                                                             |
+| `components/categories-tab/`, `departments-tab/`, `brands-tab/` | The tab bodies. The brands tab owns the logo column, the remove-logo switch and the 2 MB check                                                                                                 |
+| `components/delete-blocked-dialog/`                             | What a `*_IN_USE` 409 looks like                                                                                                                                                               |
+| `components/types-tab/`                                         | The master list (cards) + its hand-rolled modal                                                                                                                                                |
 
 ## Known risks — read before editing
 
@@ -136,15 +137,15 @@ comma) is visible — and never sent.
 `INVENTORY_ATTRIBUTE_VALUE_INVALID` fires otherwise. Two buttons instead of a
 text input, so the invalid state is unreachable rather than validated.
 
-**12. A brand logo is a storage path, not a URL, and 404s when inactive.**
-`Brand.logo` is `"brands/asus.png"`. The bytes come from
-`/inventory/brands/<id>/logo/`, and §7 says deactivating a brand 404s that
-route — so the cell renders a preview only when the brand is **active and has a
-logo**, or every hidden brand shows a broken image.
+**12. A brand logo 404s when the brand is inactive.**
+`logo_url` is root-relative and versioned (`?v=`), rendered with `AuthedImage`.
+Deactivating a brand 404s that route, so the cell renders a preview only when
+the brand is **active and has a logo**.
 
-**13. `logo: null` means unchanged, never "clear it".**
-There is no way to clear a logo through this API. The form says so, and the API
-layer only sends multipart when a `File` is present.
+**13. Removing a logo or a category image sends JSON `null`.**
+The brand form's "Remove the logo" switch (`remove_logo`, form-only) becomes
+`logo: null`; a category's image is its own `MediaSlot` on edit
+(`setCategoryImage`). Multipart is sent only when a `File` is present.
 
 **14. Logos are ≤ 2 MB. Product images are 5 MB.**
 Two different ceilings in one app, and this is the smaller one.
@@ -152,9 +153,9 @@ Two different ceilings in one app, and this is the smaller one.
 **15. The two locks disable their control rather than waiting for a 400.**
 `INVENTORY_CATEGORY_TYPE_LOCKED` and `INVENTORY_ATTRIBUTE_TYPE_LOCKED` fire once
 dependents exist. By the time a 400 arrives the operator has already decided what
-they wanted, so the control is disabled with the reason. **The fixture marks the
-locked rows** so both branches are exercised; Phase 4 has no better source —
-the API does not report the count either.
+they wanted, so the control is disabled with the reason. The lock is derived
+from what the API reports: a category's `product_count > 0`, an attribute with
+any values (type) or any value with `usage_count > 0` (the axis switch).
 
 **16. Product types have no slug and no `is_active`.**
 §7: admin-facing only, never on the storefront. Adding either would be inventing

@@ -1,107 +1,191 @@
 "use client";
 
-import { Group, SimpleGrid, Stack, Text } from "@peppermint/ui";
+import {
+  FormWrapper,
+  useFormControls,
+  useFormInstance,
+} from "@peppermint/admin";
+import {
+  Badge,
+  Button,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from "@peppermint/ui";
 import {
   EnvelopeSimpleIcon,
   IdentificationCardIcon,
-  PhoneIcon,
-  UserIcon,
 } from "@peppermint/ui/icons";
 
-import { PROFILE_READ_ONLY_NOTE } from "@/modules/core/auth";
+import {
+  PROFILE_EMAIL_NOTE,
+  profileSchema,
+  useUpdateMe,
+} from "@/modules/core/auth";
+import type { ProfileValues } from "@/modules/core/auth";
 
-import type { ProfileCardProps } from "./profile-card.types";
+import { PROFILE_EMAIL_NOTE_SUPERADMIN } from "../../security.constants";
+import type {
+  EmailHintProps,
+  ProfileCardProps,
+  ReadOnlyFieldProps,
+} from "./profile-card.types";
 
 const ICON_SIZE = 13;
 
 /**
- * Who you are, according to the server — and nothing you can do about it.
+ * Who you are — and the three things about it you can change yourself.
  *
- * ## This is text, not a disabled form
+ * `authenticate` 1.6.0 added `PATCH me` for `display_name`, `full_name` and
+ * `phone`. `username` and the tier stay immutable for everyone, and the email
+ * is not changed here (owner decision): a staff member's email is changed by
+ * the owner from Accounts, and only takes effect once its link is opened.
  *
- * `authenticate` §9: *"**No self-profile-edit endpoint.** `me` is read-only and
- * `users/<id>/*` is tier-below only, so a user cannot currently change their own
- * `email`/`phone`/`display_name` via the API — only a superadmin can. **This
- * bites harder since the tier removal: an admin can change nothing about their
- * own profile.**"*
+ * Read-only values are text, never disabled inputs — a disabled input implies
+ * a state in which it would be enabled, and there is none.
  *
- * The tempting rendering is a form with greyed-out inputs and a disabled Save.
- * It is the wrong one. A disabled input says *"not right now"* — it implies a
- * state in which it would be enabled, and there is none; the endpoint does not
- * exist. It also costs the operator a hover, a click and a moment of doubt to
- * learn what one sentence tells them.
- *
- * So the values are read as text, and `PROFILE_READ_ONLY_NOTE` names **who can
- * change them**, which is the only actionable thing there is to say.
- *
- * ## Why `username` and the tier are here at all
- *
- * Neither is editable by anyone — §7: *"`username`, `authority_type`, and
- * account status are immutable"* even for a superadmin. They are on the card
- * because they answer a question the operator genuinely has: *which account am I
- * signed in as, and what can it do?* On a screen about securing an account, the
- * identity of that account is the first fact, not a detail.
+ * The form is keyed by the saved values, so a save (or a change from another
+ * tab) reseeds it and clears the dirty state.
  *
  * ### Output contract
  *
- * **Read-only is the whole of it** — that is this component's job. It renders a
- * record it was handed; loading, empty and request-failed belong to the page
- * that fetched it. Permission-denied is N/A: it is always your own account.
+ * Pending is the Save button's. Request-failed is `useUpdateMe`'s notification,
+ * with the typed values kept. Success is its notification plus a clean form.
+ * Loading and empty belong to the page that fetched the user.
  */
 export function ProfileCard({ user }: ProfileCardProps) {
+  const update = useUpdateMe();
+  const initial: ProfileValues = {
+    display_name: user.display_name,
+    full_name: user.full_name,
+    phone: user.phone,
+  };
+
   return (
-    <Stack gap="sm">
+    <Stack gap="md">
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm" verticalSpacing="xs">
-        <Field
-          icon={<UserIcon aria-hidden size={ICON_SIZE} />}
-          label="Name"
-          value={user.display_name || user.full_name}
-        />
-        <Field
+        <ReadOnlyField
           icon={<IdentificationCardIcon aria-hidden size={ICON_SIZE} />}
           label="Username"
           value={user.username}
-          // Mono, because it is a credential that gets typed and read aloud —
-          // the one value on this card where character shapes matter.
+          // Mono: a credential that gets typed and read aloud.
           variant="mono"
         />
-        <Field
+        <ReadOnlyField
+          hint={<EmailHint user={user} />}
           icon={<EnvelopeSimpleIcon aria-hidden size={ICON_SIZE} />}
           label="Email"
           value={user.email}
         />
-        <Field
-          icon={<PhoneIcon aria-hidden size={ICON_SIZE} />}
-          label="Phone"
-          value={user.phone}
-        />
       </SimpleGrid>
 
+      <FormWrapper<ProfileValues>
+        formClearOnSuccess={false}
+        hasDirtCheck
+        initial={initial}
+        key={JSON.stringify(initial)}
+        validation={[profileSchema]}
+        finalSubmitFn={async (values) => {
+          try {
+            await update.mutateAsync(values);
+            return { ok: true };
+          } catch {
+            // `useUpdateMe` notified.
+            return { ok: false };
+          }
+        }}
+      >
+        <ProfileFields />
+      </FormWrapper>
+    </Stack>
+  );
+}
+
+function ProfileFields() {
+  const { form } = useFormInstance<ProfileValues>();
+  const { handleSubmit, isLoading, isDirty } = useFormControls();
+
+  return (
+    <Stack gap="sm">
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+        <TextInput
+          autoComplete="nickname"
+          description="Shown across the admin and in the audit log."
+          label="Display name"
+          maxLength={255}
+          {...form.getInputProps("display_name")}
+        />
+        <TextInput
+          autoComplete="name"
+          label="Full name"
+          maxLength={255}
+          {...form.getInputProps("full_name")}
+        />
+        <TextInput
+          autoComplete="tel"
+          label="Phone"
+          maxLength={32}
+          type="tel"
+          {...form.getInputProps("phone")}
+        />
+      </SimpleGrid>
+      <Group>
+        <Button
+          disabled={!isDirty}
+          loading={isLoading}
+          onClick={() => handleSubmit()}
+          size="sm"
+          type="button"
+        >
+          Save my details
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
+/** Verified or not, any pending change, and who can change it. */
+function EmailHint({ user }: EmailHintProps) {
+  const isSuperadmin = user.authority_type === "superadmin";
+
+  return (
+    <Stack gap={4}>
+      {user.email ? (
+        <Group gap={6}>
+          <Badge
+            color={user.email_verified ? "ink" : "orange"}
+            size="xs"
+            variant="light"
+          >
+            {user.email_verified ? "Verified" : "Not verified"}
+          </Badge>
+        </Group>
+      ) : null}
+      {user.pending_email ? (
+        <Text c="dimmed" size="xs">
+          Changing to {user.pending_email} once the link sent there is opened.
+        </Text>
+      ) : null}
       <Text c="dimmed" size="xs">
-        {PROFILE_READ_ONLY_NOTE}
+        {isSuperadmin ? PROFILE_EMAIL_NOTE_SUPERADMIN : PROFILE_EMAIL_NOTE}
       </Text>
     </Stack>
   );
 }
 
 /**
- * One label and its value.
- *
- * An em dash for an empty value rather than a blank: `phone` is an **empty
- * string, not null**, when unset (§4), and an empty cell reads as a rendering
- * fault where a dash reads as "nothing here".
+ * One label and its value. An em dash for an empty value: an empty cell reads
+ * as a rendering fault where a dash reads as "nothing here".
  */
-function Field({
+function ReadOnlyField({
   icon,
   label,
   value,
   variant,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  variant?: "mono";
-}) {
+  hint,
+}: ReadOnlyFieldProps) {
   return (
     <Stack gap={2}>
       <Group gap={4} wrap="nowrap">
@@ -112,9 +196,14 @@ function Field({
           {label}
         </Text>
       </Group>
-      <Text ff={variant === "mono" ? "var(--font-mono)" : undefined} size="sm">
+      <Text
+        ff={variant === "mono" ? "var(--font-mono)" : undefined}
+        size="sm"
+        style={{ overflowWrap: "anywhere" }}
+      >
         {value || "—"}
       </Text>
+      {hint}
     </Stack>
   );
 }

@@ -55,7 +55,7 @@ import type { AuditEvent, AuditEventQueryFilters } from "./audit.types";
  * `DataTableShell` fetches its own data via `queryGetFn` + `queryKey` and
  * accepts no children, so a control that needs the shell's own page state
  * (to reset it on change) has to render **inside** the shell, through
- * `headerRight` — the same trick `customers.tsx`'s `StatusFilter` uses for
+ * `headerRight` — the same trick `catalogue/stock`'s ledger filters use for
  * one filter. `AuditFiltersBar` is that control, carrying ten. The filter
  * *values* are owned here, one level up, because `forceFilters` is a prop on
  * `<DataTableShell>` itself and has to be computed before the shell renders
@@ -71,7 +71,7 @@ import type { AuditEvent, AuditEventQueryFilters } from "./audit.types";
  * composition `audit` §"A record's timeline" describes: there is no
  * per-record history endpoint, but this filter combination is one.
  * `initialAuditFilterState` reads it once, at mount — after that the
- * operator owns the controls, same as `orders.tsx`'s `?q=`.
+ * operator owns the controls.
  *
  * ## `PERMISSION_DENIED` hides the whole surface
  *

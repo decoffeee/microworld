@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 
 import { useAppMutation } from "@peppermint/admin";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import * as api from "./taxonomy.api";
 import {
@@ -14,11 +14,15 @@ import {
   departmentKeys,
   productTypeKeys,
 } from "./taxonomy.keys";
-import { taxonomyRefusalFor } from "./taxonomy.constants";
+import {
+  attributeEditRefusalFor,
+  taxonomyRefusalFor,
+} from "./taxonomy.constants";
 import { buildCategoryTree } from "./taxonomy.utils";
 import type {
   AttributeFormValues,
   AttributeValueFormValues,
+  Category,
   CategoryFormValues,
   CategoryNode,
 } from "./taxonomy.types";
@@ -139,6 +143,18 @@ export function useCreateCategory() {
   });
 }
 
+/** The category header image — its own PATCH (one file per request). */
+export function useSetCategoryImage() {
+  return useAppMutation({
+    mutationFn: (input: { id: string; file: File | null }) =>
+      api.setCategoryImage(input.id, input.file),
+    successMessage: (_category: Category, input: { file: File | null }) =>
+      input.file ? "Image saved." : "Image removed.",
+    errorMessage: taxonomyRefusalFor,
+    invalidateKeys: [categoryKeys.lists()],
+  });
+}
+
 export function useUpdateCategory() {
   return useAppMutation({
     mutationFn: (input: { id: string; values: CategoryFormValues }) =>
@@ -161,6 +177,8 @@ export function useUpdateCategory() {
  * tree showing an arrangement the server did not accept.
  */
 export function useReorderCategory() {
+  const queryClient = useQueryClient();
+
   return useAppMutation({
     mutationFn: (input: {
       id: string;
@@ -173,6 +191,12 @@ export function useReorderCategory() {
       }),
     errorMessage: taxonomyRefusalFor,
     invalidateKeys: [categoryKeys.lists()],
+    // A refused drop (`INVENTORY_CATEGORY_TREE_INVALID` — a dragged branch that
+    // would go too deep) reloads the tree, so it snaps back to what the server
+    // holds rather than showing the arrangement that was refused.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: categoryKeys.lists() });
+    },
   });
 }
 
@@ -199,7 +223,7 @@ export function useUpdateAttribute() {
     mutationFn: (input: { id: string; values: AttributeFormValues }) =>
       api.updateAttribute(input.id, input.values),
     successMessage: "Attribute saved.",
-    errorMessage: taxonomyRefusalFor,
+    errorMessage: attributeEditRefusalFor,
     invalidateKeys: [attributeKeys.lists()],
   });
 }
@@ -228,7 +252,7 @@ export function useUpdateAttributeValue() {
     mutationFn: (input: { id: string; values: AttributeValueFormValues }) =>
       api.updateAttributeValue(input.id, input.values),
     successMessage: "Value saved.",
-    errorMessage: taxonomyRefusalFor,
+    errorMessage: attributeEditRefusalFor,
     invalidateKeys: [attributeValueKeys.lists()],
   });
 }

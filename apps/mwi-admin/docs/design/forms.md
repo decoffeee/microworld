@@ -14,6 +14,15 @@ State from `FormWrapper` / `FormShell` / `FormSection` — **never a hand-rolled
 
 ---
 
+> **§0–§2 are superseded for products (owner decision, 2026-12-11).** The
+> four-field `/new` page and the six-tab `/[id]` workbench described below were
+> replaced by one single-page editor with one Save. The current design is
+> [`docs/requirements/product-editor.md`](../requirements/product-editor.md) and
+> `modules/catalogue/products/docs/AI.md`. The sections are kept as the record
+> of what was tried; the control-level notes that still hold (leaf-only category
+> picker, the axis-completeness guard, narrow number fields, `TagsInput`,
+> stock through the ledger) were carried over.
+
 ## 0. The structural finding
 
 > **The product editor's six tabs are six independent forms, not six steps of

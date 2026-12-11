@@ -6,7 +6,7 @@
  * is a record timeline. Every record screen in the app carries that deep
  * link."* A sibling module builds it from a plain `entity_type` string and
  * the record's own id — no import of this module's internals required
- * beyond this one function, so `orders`, `customers`, `catalogue/products`
+ * beyond this one function, so `catalogue/products`, the storefront modules
  * and `catalogue/stock` can each add "View this record's history" without
  * knowing anything about how `/audit` itself is built.
  *

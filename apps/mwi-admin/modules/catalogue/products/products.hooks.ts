@@ -8,35 +8,31 @@ import { productsRefusalFor } from "./products.constants";
 import { productKeys } from "./products.keys";
 
 /**
- * The workbench's data layer — **click-triggered mutations only.**
+ * The module's reads, and the writes that are a single click.
  *
- * ## Why the tab *forms* (Basics, Specifications, Attributes, and the
- * Variant/Image/Related modals) have no hook here
+ * ## Why the editor's Save has no hook here
  *
- * `mint-module-builder/reference/contained-multi-page.md` Step 7, verbatim:
- * *"`finalSubmitFn` already owns the failure notification — do not wrap it in
- * a second always-notifying `useAppMutation`."* Every `useAppMutation` call
- * notifies unconditionally on failure (`primitives.md`); a `FormWrapper`
- * whose `finalSubmitFn` awaits one **and** returns `{ ok: false, message }`
- * would show the error twice. So every `FormWrapper`-submitted write in this
- * module calls its `products.api.ts` function directly inside
- * `finalSubmitFn`, notifies once by hand, and invalidates by hand — see
- * `basics-tab/BasicsTab.tsx` for the pattern.
+ * The page's one Save goes through `FormWrapper`, whose `finalSubmitFn`
+ * already owns the failure notification; an always-notifying `useAppMutation`
+ * inside it would report every error twice. So the save lives in
+ * `products.save.ts` as a plain function over `products.api.ts`.
  *
- * What is left is what never goes through `FormWrapper`: the list route's
- * row actions, the workbench header's Publish/Archive/Delete, and each
- * collection tab's own Delete — see `taxonomy.hooks.ts`'s identical
- * "hooks for what no form/shell already owns" rule.
+ * What is left is what acts on the saved record at once, outside the form:
+ * the list's row actions and the editor header's Publish, Archive and Delete.
  *
  * Every mutation invalidates `productKeys.detail(id)` **and**
- * `productKeys.lists()` — a status, featured flag, or variant count change on
- * this record is also a change to what the list row shows.
+ * `productKeys.lists()` — a status change on this record is also a change to
+ * what the list row shows.
  */
-
-export function useProduct(id: string) {
+/**
+ * One product. `null` is `/new` before its first save — the query waits, and
+ * turns on by itself once the editor has an id to ask for.
+ */
+export function useProduct(id: string | null) {
   return useQuery({
-    queryKey: productKeys.detail(id),
-    queryFn: () => api.getProduct(id),
+    queryKey: productKeys.detail(id ?? "unsaved"),
+    queryFn: () => api.getProduct(id as string),
+    enabled: id !== null,
   });
 }
 
@@ -85,79 +81,12 @@ export function usePublishProduct(id: string) {
   });
 }
 
-/** The workbench header's Archive button. */
+/** The editor header's Archive button. */
 export function useArchiveProduct(id: string) {
   return useAppMutation({
     mutationFn: () => api.archiveProduct(id),
     successMessage: "Product archived.",
     errorMessage: productsRefusalFor,
     invalidateKeys: invalidatesFor(id),
-  });
-}
-
-/**
- * `INVENTORY_VARIANT_DELETE_BLOCKED` is deliberately **not** resolved by
- * `errorMessage` here — the calling row action turns it into a "Deactivate
- * instead" dialog, which needs the raw error, not a pre-rendered sentence.
- * `useAppMutation` still notifies on every other failure; the caller catches
- * the 409 before it reaches that path.
- */
-export function useDeleteVariant(productId: string) {
-  return useAppMutation({
-    mutationFn: (id: string) => api.removeVariant(id),
-    successMessage: "Variant deleted.",
-    errorMessage: productsRefusalFor,
-    invalidateKeys: invalidatesFor(productId),
-  });
-}
-
-/** The variant table's own "Deactivate instead" offer, and the Active switch. */
-export function useSetVariantActive(productId: string) {
-  return useAppMutation({
-    mutationFn: (input: { id: string; is_active: boolean }) =>
-      api.setVariantActive(input.id, input.is_active),
-    successMessage: "Variant updated.",
-    errorMessage: productsRefusalFor,
-    invalidateKeys: invalidatesFor(productId),
-  });
-}
-
-/** Alt-text edits and the primary radio — inline, silent on success (taxonomy's reorder pattern). */
-export function useUpdateImage(productId: string) {
-  return useAppMutation({
-    mutationFn: (input: {
-      id: string;
-      values: {
-        alt_text?: string;
-        display_order?: number;
-        is_primary?: boolean;
-      };
-    }) => api.updateImage(input.id, input.values),
-    errorMessage: productsRefusalFor,
-    invalidateKeys: invalidatesFor(productId),
-  });
-}
-
-/**
- * `INVENTORY_PRODUCT_PUBLISH_BLOCKED` on this endpoint means "a published
- * product needs at least one image" — a different sentence from the publish
- * dialog's. The calling component branches on the code itself rather than
- * trusting `errorMessage`'s generic text.
- */
-export function useDeleteImage(productId: string) {
-  return useAppMutation({
-    mutationFn: (id: string) => api.removeImage(id),
-    successMessage: "Image removed.",
-    errorMessage: productsRefusalFor,
-    invalidateKeys: invalidatesFor(productId),
-  });
-}
-
-export function useDeleteRelated(productId: string) {
-  return useAppMutation({
-    mutationFn: (linkId: string) => api.removeRelated(linkId),
-    successMessage: "Unlinked.",
-    errorMessage: productsRefusalFor,
-    invalidateKeys: invalidatesFor(productId),
   });
 }

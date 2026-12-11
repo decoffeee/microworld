@@ -14,6 +14,7 @@ import {
   NoteIcon,
   PackageIcon,
   PulseIcon,
+  ScalesIcon,
   StackIcon,
   UserIcon,
 } from "@peppermint/ui/icons";
@@ -123,7 +124,15 @@ export const LEDGER_COLUMNS: DataTableShellColumn<StockMovement>[] = [
   {
     accessor: "quantity",
     title: "Change",
+    icon: PulseIcon,
     render: (row) => <Delta bad={row.quantity < 0} value={row.quantity} />,
+  },
+  {
+    // Server-computed, correct on any page and under any filter
+    // (`inventory` §8) — never a client-side running total.
+    accessor: "balance_after",
+    title: "Balance",
+    icon: ScalesIcon,
   },
   {
     ...statusColumn<StockMovement, StockReason>({

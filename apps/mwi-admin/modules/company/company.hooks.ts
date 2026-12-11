@@ -5,44 +5,38 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import * as api from "./company.api";
 import { companyRefusalFor } from "./company.constants";
-import { companyKeys, hoursKeys } from "./company.keys";
+import { companyKeys } from "./company.keys";
 import type {
   BusinessHour,
   CompanyAdmin,
   HourRowValues,
   HoursFormValues,
+  MediaPatch,
   ProfileFormValues,
   ProfilePatch,
-  ProfileUpdateInput,
 } from "./company.types";
 
 /**
  * The company module's reads and writes.
  *
- * Both mutations write their response straight into the cache rather than
- * invalidating: `PATCH` returns the full `CompanyAdmin` and `PUT` returns the
- * whole week, so there is nothing left to fetch, and a round trip would put a
- * loading state on a screen the operator is already reading.
+ * **One read.** The profile carries the week as `hours` (1.1.0) — there is no
+ * hours `GET` — so both tabs read the same cache entry.
  *
- * That is also what makes the **dirty tracking correct**. `company` warns that
- * text is Unicode-normalised server-side, so Devanagari or accented input can
- * come back byte-different from what was typed. A form re-seeded from the
- * *response* settles; a form compared against what was typed would show an
- * unsaved change that cannot be saved away, and the operator would press save
- * forever.
+ * Every mutation writes its response straight into that entry rather than
+ * invalidating: `PATCH` returns the full `CompanyAdmin` and `PUT` returns the
+ * whole week, so there is nothing left to fetch.
+ *
+ * That is also what makes the **dirty tracking correct**. Text is
+ * Unicode-normalised server-side, so a form re-seeded from the *response*
+ * settles; a form compared against what was typed would stay dirty forever.
  */
+
+const PROFILE_KEY = companyKeys.detail("profile");
 
 export function useProfile() {
   return useQuery({
-    queryKey: companyKeys.detail("profile"),
+    queryKey: PROFILE_KEY,
     queryFn: api.getProfile,
-  });
-}
-
-export function useHours() {
-  return useQuery({
-    queryKey: hoursKeys.detail("week"),
-    queryFn: api.listHours,
   });
 }
 
@@ -50,11 +44,36 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
   return useAppMutation({
-    mutationFn: (input: ProfileUpdateInput) => api.updateProfile(input),
+    mutationFn: (fields: ProfilePatch) => api.updateProfile(fields),
     successMessage: "The storefront is updated.",
     errorMessage: companyRefusalFor,
     onSuccess: (record) => {
-      queryClient.setQueryData(companyKeys.detail("profile"), record);
+      queryClient.setQueryData(PROFILE_KEY, record);
+    },
+  });
+}
+
+/**
+ * One image, uploaded or cleared on its own `PATCH`.
+ *
+ * Writes only `media` and `updated_at` into the cache — not the whole record.
+ * The profile form re-seeds only after a *text* save (see `ProfilePanel`), so
+ * an image saved mid-edit leaves the typed-but-unsaved text where it is.
+ */
+export function usePatchMedia() {
+  const queryClient = useQueryClient();
+
+  return useAppMutation({
+    mutationFn: (input: MediaPatch) => api.patchMedia(input),
+    successMessage: (_record: CompanyAdmin, input: MediaPatch) =>
+      input.file ? "Image saved." : "Image removed.",
+    errorMessage: companyRefusalFor,
+    onSuccess: (record) => {
+      queryClient.setQueryData<CompanyAdmin>(PROFILE_KEY, (current) =>
+        current
+          ? { ...current, media: record.media, updated_at: record.updated_at }
+          : record,
+      );
     },
   });
 }
@@ -67,13 +86,10 @@ export function useSetHours() {
     successMessage: "The week is saved.",
     errorMessage: companyRefusalFor,
     onSuccess: (rows) => {
-      queryClient.setQueryData(hoursKeys.detail("week"), rows);
-      // The week's save moves the profile's `updated_at`, and that value is
-      // the image cache key — so a stale profile here would leave the previews
-      // pointing at a key the server no longer stamps.
-      void queryClient.invalidateQueries({
-        queryKey: companyKeys.detail("profile"),
-      });
+      // The contract says to write the response into the profile's `hours`.
+      queryClient.setQueryData<CompanyAdmin>(PROFILE_KEY, (current) =>
+        current ? { ...current, hours: rows } : current,
+      );
     },
   });
 }
@@ -90,14 +106,17 @@ export function profileToForm(record: CompanyAdmin): ProfileFormValues {
     support_email: record.support_email,
     phone_primary: record.phone_primary,
     phone_secondary: record.phone_secondary,
+    whatsapp_number: record.whatsapp_number,
     address: record.address,
     latitude: record.latitude ?? "",
     longitude: record.longitude ?? "",
+    map_url: record.map_url,
     facebook_url: record.facebook_url,
     instagram_url: record.instagram_url,
     tiktok_url: record.tiktok_url,
     traffic_note: record.traffic_note,
     pan_number: record.pan_number,
+    vat_registered: record.vat_registered,
   };
 }
 

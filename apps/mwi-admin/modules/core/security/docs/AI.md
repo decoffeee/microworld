@@ -4,13 +4,13 @@
 
 `/security` — **your own account**, and nobody else's.
 
-The self-service half of `authenticate`: read your profile, change your
-password, turn two-factor sign-in on or off, and see or end the devices you are
-signed in on. Every call acts on **the caller**, which is why none of them takes
+The self-service half of `authenticate`: edit your name and phone, change your
+password, turn two-factor sign-in on or off and manage its backup codes, and see
+or end the devices you are signed in on. Every call acts on **the caller**, which is why none of them takes
 an id.
 
 Managing _other_ people is `/accounts` — superadmin-only, eleven endpoints, a
-different module (Phase 7). The two are never mixed: §7 says acting on your own
+different module. The two are never mixed: §7 says acting on your own
 id through `users/<id>/*` returns `AUTH_USER_NOT_FOUND` (404), because _"you are
 not one tier below yourself"_.
 
@@ -30,12 +30,12 @@ Inside `(admin)`, so it is behind the one gate and inside the admin chrome.
 
 ## The four sections, in order
 
-| #   | Section            | Endpoints                                             | Shape                       |
-| --- | ------------------ | ----------------------------------------------------- | --------------------------- |
-| 1   | Your details       | `GET /auth/me/`                                       | **read-only card**          |
-| 2   | Password           | `POST /auth/password/change/`                         | `FormWrapper`               |
-| 3   | Two-factor sign-in | `POST /auth/mfa/{enroll,verify,disable}/`             | three states in one section |
-| 4   | Your devices       | `GET /auth/sessions/` · `POST /auth/sessions/revoke/` | `Table`, ≤ 3 rows           |
+| #   | Section            | Endpoints                                                                        | Shape                                                               |
+| --- | ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1   | Your details       | `GET /auth/me/` · `PATCH /auth/me/`                                              | username + email as text; name, full name, phone in a `FormWrapper` |
+| 2   | Password           | `POST /auth/password/change/`                                                    | `FormWrapper`                                                       |
+| 3   | Two-factor sign-in | `POST /auth/mfa/{enroll,verify,disable}/` · `GET`/`POST /auth/mfa/backup-codes/` | three states in one section, plus the backup-codes card             |
+| 4   | Your devices       | `GET /auth/sessions/` · `POST /auth/sessions/revoke/`                            | `Table`, ≤ 3 rows                                                   |
 
 **Not ordered by risk descending.** Layer 2's risk table is about fields inside
 a form; across sections the useful order is the operator's likely intent, and
@@ -44,15 +44,16 @@ devices.
 
 ## Files
 
-| File                           | Holds                                             |
-| ------------------------------ | ------------------------------------------------- |
-| `security.tsx`                 | The four `FormSection`s and the one loading gate  |
-| `security.constants.ts`        | Every sentence that states a contract limit       |
-| `security.types.ts`            | `ModuleSecurityProps` — takes none, deliberately  |
-| `components/profile-card/`     | Read-only identity. **Text, not a disabled form** |
-| `components/password-section/` | The change form + the revokes-everything warning  |
-| `components/mfa-section/`      | Off → enrolling → on, and the disable modal       |
-| `components/devices-section/`  | The table and the **three** revoke modes          |
+| File                            | Holds                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------- |
+| `security.tsx`                  | The four `FormSection`s and the one loading gate                                       |
+| `security.constants.ts`         | Every sentence that states a contract limit                                            |
+| `security.types.ts`             | `ModuleSecurityProps` — takes none, deliberately                                       |
+| `components/profile-card/`      | Username + email (verified / pending) as text; the `PATCH me` form for the other three |
+| `components/password-section/`  | The change form + the revokes-everything warning                                       |
+| `components/mfa-section/`       | Off → `MfaSetupFlow` → on, and the disable modal                                       |
+| `components/backup-codes-card/` | Codes left (a warning at ≤ 3), and the regenerate modal                                |
+| `components/devices-section/`   | The table and the **three** revoke modes                                               |
 
 It owns **no API layer and no hooks of its own.** Everything comes from
 `@/modules/core/auth`, because these are the same endpoints the door uses and a
@@ -60,12 +61,12 @@ second copy is how two callers of one endpoint drift apart.
 
 ## Known risks — read before editing
 
-**1. The profile is read-only, and the rendering is text.**
-`authenticate` §9: there is **no self-profile-edit endpoint**. An admin can
-change nothing about their own profile — not email, not phone, not display name.
-**Do not render disabled inputs.** A greyed field implies a state in which it
-would be enabled; there is none. `PROFILE_READ_ONLY_NOTE` names who _can_
-change them, which is the only actionable thing there is to say.
+**1. Three fields are editable; the rest is text.**
+`PATCH me` (1.6.0) takes `display_name`, `full_name` and `phone`. Username and
+tier are immutable, and **email is not changed here** (owner decision) — it is
+text with a verified / pending line and `PROFILE_EMAIL_NOTE` (or the
+superadmin variant) naming who can change it. **Do not render disabled
+inputs** for those. The form is keyed by the saved values, so a save reseeds it.
 
 **2. There is no status column on the devices table, and adding one is wrong.**
 §3: both session endpoints return **active sessions only**. So `is_active` is
@@ -97,11 +98,12 @@ the operator lands on the door and reports it as a bug. The success
 notifications survive the redirect deliberately — they are the only explanation
 that reaches the new page.
 
-**6. MFA enrolment is not a modal.**
-The secret is returned **once** and re-enrolling invalidates it. A modal invites
-dismissal — a click outside, an Escape, a stray Back — and each of those throws
-away a secret the operator may have half-transcribed. Enrolment takes over the
-section instead.
+**6. MFA setup is not a modal; regenerating backup codes is, and it locks.**
+The secret and the backup codes are each returned **once**. Setup
+(`MfaSetupFlow` from `core/auth`) takes over the section instead of a modal that
+a stray Escape would dismiss. Regenerating is a modal because it is rare and
+needs password + code — but once the new codes are on screen it cannot be
+closed by Escape, a click outside or a close button; only "I've saved them".
 
 **7. Disabling MFA _is_ a modal.**
 Rare, dangerous, needs a password and a live code. That is the case for
@@ -126,7 +128,7 @@ usable screen and a reload.
 
 ## What not to touch
 
-- The read-only rendering of the profile card — risk 1.
+- The text rendering of username and email on the profile card — risk 1.
 - The absence of a status or `revoked_reason` column — risk 2.
 - The `others_only` control — risk 3.
 - The confirmation on revoking the current device — risk 4.

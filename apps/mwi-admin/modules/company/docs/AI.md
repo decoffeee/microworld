@@ -5,8 +5,9 @@
 What the store looks like to the public — an enforced singleton.
 
 One route, `/company`, and two tabs over two endpoints: the profile
-(`PATCH`) and the week (`PUT`). `company` is the whole contract: three
-endpoints plus a media route, no list, no create, no delete.
+(`PATCH`, JSON for text and one multipart part per image) and the week (`PUT`).
+Built against `company` 1.4: the hours come back **inside** the profile, and
+WhatsApp, a map link and VAT registration are footer fields.
 
 ## Module type
 
@@ -26,19 +27,17 @@ on first touch.
 
 ## Files
 
-| File                         | Holds                                                                                                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `company.types.ts`           | `CompanyAdmin`, `MediaMap`, `BusinessHour`, the two form shapes, and `ProfilePatch`                                                                      |
-| `company.constants.ts`       | **`WEEKDAYS`** — the one weekday conversion — the three media slots, the notes, error helpers                                                            |
-| `company.schema.ts`          | `profileSchema`, `hoursSchema` — the per-row week validation that names the day                                                                          |
-| `company.keys.ts`            | Two keys, neither parameterised: there is one profile and one week                                                                                       |
-| `company.api.ts`             | The API seam. Real signatures, stubbed bodies; every function names its method, path and error codes, with a call snippet where the shape is not obvious |
-| `company.fixtures.ts`        | The stand-in server. **Enforces the rules**, not just the shapes. Delete on go-live                                                                      |
-| `company.hooks.ts`           | The two reads, the two writes, and the four wire⇄form converters                                                                                         |
-| `company.tsx`                | `ModuleCompany` — the tab set and both panels                                                                                                            |
-| `components/profile-fields/` | The profile's six sections, in risk order                                                                                                                |
-| `components/media-slot/`     | One write-only image slot, previewed on the ground it is _for_                                                                                           |
-| `components/hours-grid/`     | The seven-row week, and "Copy Monday"                                                                                                                    |
+| File                         | Holds                                                                                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `company.types.ts`           | `CompanyAdmin` (incl. `hours`, `whatsapp_number`, `map_url`, `vat_registered`), `MediaMap`, `BusinessHour`, `MediaPatch`, the two form shapes, `ProfilePatch`, the panels' props |
+| `company.constants.ts`       | **`WEEKDAYS`** — the one weekday conversion — `MEDIA_SLOTS`, the notes and hints, error helpers                                                                                  |
+| `company.schema.ts`          | `profileSchema` (WhatsApp E.164, https-only map link, length limits, ASCII PAN), `hoursSchema` — the per-row week validation that names the day                                  |
+| `company.keys.ts`            | `companyKeys`. One profile; the week lives in it                                                                                                                                 |
+| `company.api.ts`             | `getProfile`, `updateProfile` (JSON), `patchMedia` (one file, or JSON `null` to remove), `setHours`                                                                              |
+| `company.hooks.ts`           | `useProfile`, `useUpdateProfile`, `usePatchMedia` (merges only `media` + `updated_at`), `useSetHours` (writes `hours` into the profile), the wire⇄form converters                |
+| `company.tsx`                | `ModuleCompany` — the tab set and both panels. The profile form is keyed by a counter bumped only on a **text** save                                                             |
+| `components/profile-fields/` | The profile's sections, in risk order; each image slot is the shared `MediaSlot` from `@/components`                                                                             |
+| `components/hours-grid/`     | The seven-row week, and "Copy Monday"                                                                                                                                            |
 
 ## Risks and the reasoning behind them
 
@@ -54,40 +53,29 @@ is an invitation to get the week one day out. Rows are labelled by name.
 
 **3. The two logo fields are named the opposite of how they read.**
 `logo_light` is **for** dark backgrounds; `logo_dark` **for** light ones. Every
-control is labelled by **use**, never by key — and each preview sits on the
-ground the image is for, so a white-on-transparent logo uploaded into the wrong
-slot is visible here instead of on the live storefront. `media-slot.module.css`
-holds those two grounds, and **neither changes with the colour scheme**: the
-dark-background logo must be checked against dark even while the operator works
-in light mode.
+control is labelled by **use**, never by key — and each `MediaSlot` preview sits
+on the ground the image is for (`MEDIA_SLOTS[].preview` → `ground`), so a
+white-on-transparent logo uploaded into the wrong slot is visible here instead
+of on the live storefront. The grounds **do not change with the colour scheme**.
 
-**4. There is no remove control, on any slot.** `null` is rejected and no
-delete endpoint exists. A remove button would be a control for an operation the
-API does not have. The section says so in words rather than leaving the absence
-to be noticed. Replaced bytes are never cleaned up from storage (open
-question 13) — not a UI concern, but not a secret either.
+**4. Each image saves on its own, and can be removed.** One file per request
+(multipart), and remove sends JSON `null` for that field. Neither goes through
+the form: `usePatchMedia` merges only `media` and `updated_at` into the cache
+and the profile form is **not** remounted, so text typed but not yet saved
+survives an image upload.
 
-**5. Previews are cache-busted with `updated_at`.** A replaced image **keeps its
-path**, so nothing about the URL tells a browser the bytes changed — a cached
-`/company/media/logo_light/` keeps showing the old image and the operator
-concludes the upload failed. `mediaSrc` appends the profile's `updated_at`,
-which is the one value that moves on every save. This is also why
-`useSetHours` invalidates the profile: saving the week moves `updated_at`, and a
-stale profile would leave the previews keyed to a stamp the server no longer
-has.
+**5. Media URLs are root-relative and versioned by the server (`?v=`).** They go
+through `toApiPath` and render with `AuthedImage` — no client cache-busting.
 
-**6. Image bytes are not form values.** `FormWrapper`'s values are the JSON
-body; the files ride as multipart parts on the same request. So pending files
-live in `useState` in the panel, and their `VALIDATION_ERROR` messages are read
-out of `error.details` and passed to the slots by hand — there is no form field
-to hang them on. They are cleared on success so a second save does not
-re-upload bytes the server already has.
+**6. The week lives in the profile.** `useSetHours` writes the response into the
+profile's `hours`; `HoursForm` is keyed by those hours, so it reseeds after a
+save.
 
-**7. `pan_number` has no client-side pattern, deliberately.** The contract
-documents **no format validation** (open question 20). A guess — nine digits, a
-prefix, a checksum — would reject a valid PAN on this screen with no way round
-it. It is also last on the form and in its own section, because it is the one
-genuinely sensitive value here and highest-risk-last is the rule.
+**7. `pan_number` has no format pattern, deliberately.** The contract documents
+**no format validation** (open question 20). The only client rules are the
+server's: ≤ 20 ASCII characters. A guess at a format would reject a valid PAN
+with no way round it. It sits last, under "Shown on the storefront footer", with
+the VAT switch.
 
 **8. Coordinates stay strings all the way through.** Six-decimal strings on the
 wire; a `NumberInput` would round-trip them through a float and lose the last
@@ -124,19 +112,18 @@ not learn it from a customer standing outside a closed shop on Dashain. This
 app never calls the public endpoint that carries the field — the note is about
 what the operator's schedule will _mean_ once saved.
 
-**14. Any `is_staff` account can read _and_ write everything here, PAN
-included.** The concept's staff-read-only / admin-write split **cannot be
-expressed** against this contract (open question 3), so there is no
-`useCanUse` in this module and no gated control. A 403 here means something
+**14. Any staff account can read _and_ write everything here, PAN
+included.** The contract has no read-only tier for the company profile, so
+there is no `useCanUse` in this module and no gated control. A 403 here means something
 changed about the account, not about the screen.
 
 ## What not to touch
 
 - `WEEKDAYS`, or its use as the source of the wire value — risks 1 and 2.
 - The `label` on either logo slot, or the preview grounds — risk 3.
-- The absence of a remove control — risk 4.
-- `mediaSrc`, or the profile invalidation in `useSetHours` — risk 5.
-- The `useState` holding pending files — risk 6.
+- The per-image save and the text-save-only form key — risk 4.
+- `toApiPath` + `AuthedImage` for previews — risk 5.
+- The `hours` cache write in `useSetHours` — risk 6.
 - The absence of a `pan_number` pattern — risk 7.
 - The string-typed coordinates — risk 8.
 - The response-seeded forms — risk 9.

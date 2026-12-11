@@ -33,6 +33,27 @@ export const signInSchema = z.object({
    * the six-digit rule still lives in one place.
    */
   otpCode: z.string().optional(),
+  /** Same reasoning as `otpCode`: checked in `SignInFields.submit`. */
+  backupCode: z.string().optional(),
+});
+
+/**
+ * A backup code: `xxxxx-xxxxx` from a–z and 2–7. The server ignores case,
+ * spaces and the dash, so the check does too.
+ */
+export const backupCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/[\s-]/g, "").toLowerCase())
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^[a-z2-7]{10}$/,
+          "Enter one of your backup codes, like abcde-23456.",
+        ),
+    ),
 });
 
 /**
@@ -90,4 +111,38 @@ export const passwordChangeSchema = z
   .refine((values) => values.new_password !== values.current_password, {
     path: ["new_password"],
     message: "Choose a password you have not used here before.",
+  });
+
+export const mfaPasswordSchema = z.object({
+  current_password: z.string().min(1, "Enter your current password."),
+});
+
+export const backupCodesRegenerateSchema = z.object({
+  current_password: z.string().min(1, "Enter your current password."),
+  code: codeField,
+});
+
+/** `PATCH me` limits: names ≤ 255, phone ≤ 32. */
+export const profileSchema = z.object({
+  display_name: z.string().trim().max(255, "Keep it under 255 characters."),
+  full_name: z.string().trim().max(255, "Keep it under 255 characters."),
+  phone: z.string().trim().max(32, "Keep it under 32 characters."),
+});
+
+export const forgotPasswordSchema = z.object({
+  identifier: z.string().trim().min(1, "Enter your username or email."),
+});
+
+/**
+ * The strength rules are the server's (Django's validators, min 12) and their
+ * messages come back in `details.new_password` — no client rule beyond a match.
+ */
+export const resetPasswordSchema = z
+  .object({
+    new_password: z.string().min(1, "Enter a new password."),
+    confirm_password: z.string().min(1, "Type the new password again."),
+  })
+  .refine((values) => values.new_password === values.confirm_password, {
+    path: ["confirm_password"],
+    message: "The two passwords do not match.",
   });

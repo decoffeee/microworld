@@ -1,11 +1,9 @@
 /**
  * The products module's public surface.
  *
- * `orders` (Wave 6, `docs/requirements/mwi-admin.md` §"Build sequence")
- * consumes this directly: its variant picker searches
- * `GET /products/?q=` then reads `GET /products/<id>/` for the variant list,
- * so `listProducts`/`getProduct` and the row/detail/variant types are
- * exported rather than re-implemented there.
+ * `listProducts`/`getProduct`, `useProduct`, `productKeys` and the
+ * row/detail/variant types are exported for other modules to consume rather
+ * than re-implement. Names unchanged across the 1.16.1 update.
  */
 
 export { ModuleProducts } from "./products";
@@ -19,6 +17,7 @@ export { productKeys } from "./products.keys";
 export type {
   Image,
   ProductAdminDetail,
+  ProductAdminOrdering,
   ProductAdminRow,
   ProductAttributeLink,
   ProductStatus,

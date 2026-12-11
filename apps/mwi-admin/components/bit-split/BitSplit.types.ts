@@ -1,7 +1,7 @@
 /**
  * Shares by part, in percent. The three sum to 100.
  *
- * **Inherited shape, no consumer yet.** Like `DayVolume` next door, the three
+ * **Inherited shape, no consumer yet.** The three
  * names are the media app's sentiment vocabulary, and they came across with the
  * drawing. Nothing in this admin renders a three-way share bar today — see the
  * component's own note on what it would take to earn one.

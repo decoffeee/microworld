@@ -7,7 +7,7 @@
 
 export { ModuleCompany } from "./company";
 
-export { companyKeys, hoursKeys } from "./company.keys";
+export { companyKeys } from "./company.keys";
 
 export type {
   BusinessHour,
@@ -15,6 +15,6 @@ export type {
   HoursFormValues,
   MediaField,
   MediaMap,
+  MediaPatch,
   ProfileFormValues,
-  ProfileUpdateInput,
 } from "./company.types";

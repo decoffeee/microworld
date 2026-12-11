@@ -10,14 +10,19 @@ import { useAuthStore } from "@/stores/authStore";
 
 import {
   changePassword,
+  confirmPasswordReset,
   disableMfa,
   enrollMfa,
+  fetchBackupCodesStatus,
   fetchMe,
   fetchSessions,
   refreshSession,
+  regenerateBackupCodes,
+  requestPasswordReset,
   revokeSessions,
   signIn,
   signOut,
+  updateMe,
   verifyMfa,
 } from "./auth.api";
 import {
@@ -26,13 +31,18 @@ import {
   FORCE_PASSWORD_CHANGE_PATH,
   MFA_CODE_REFUSAL,
   MFA_ENROLL_PATH,
+  MFA_LOCKED_REFUSAL,
+  RATE_LIMIT_REFUSAL,
+  RESET_TOKEN_INVALID,
   SIGN_IN_PATH,
   SIGN_IN_REFUSAL,
 } from "./auth.constants";
 import { describeThisDevice, readOrCreateDeviceId } from "./auth.storage";
 import type {
+  BackupCodesRegenerateValues,
   MfaDisableValues,
   PasswordChangeValues,
+  ProfileValues,
   RevokeRequest,
   RevokeResult,
   SignInResult,
@@ -155,6 +165,10 @@ export function signInRefusalFor(error: unknown): string | undefined {
       return DEVICE_LIMIT_REFUSAL;
     case "AUTH_MFA_INVALID":
       return MFA_CODE_REFUSAL;
+    case "AUTH_MFA_LOCKED":
+      return MFA_LOCKED_REFUSAL;
+    case "RATE_LIMIT_EXCEEDED":
+      return RATE_LIMIT_REFUSAL;
     default:
       return SIGN_IN_REFUSAL;
   }
@@ -308,10 +322,16 @@ export function useChangePassword() {
     // A short sentence per code, so the notification and the field-level
     // messages carry different information rather than the same thing twice:
     // this says *what went wrong*, `details.new_password` says *which rules*.
-    errorMessage: (error) =>
-      authErrorCode(error) === "AUTH_PASSWORD_INCORRECT"
-        ? "That is not your current password."
-        : "That password was not accepted.",
+    errorMessage: (error) => {
+      switch (authErrorCode(error)) {
+        case "AUTH_PASSWORD_INCORRECT":
+          return "That is not your current password.";
+        case "RATE_LIMIT_EXCEEDED":
+          return RATE_LIMIT_REFUSAL;
+        default:
+          return "That password was not accepted.";
+      }
+    },
     onSuccess: () => {
       clear();
       queryClient.clear();
@@ -330,48 +350,37 @@ export function useChangePassword() {
  */
 export function useMfaEnroll() {
   return useAppMutation({
-    mutationFn: () => enrollMfa(),
-    errorMessage: (error) =>
-      authErrorCode(error) === "AUTH_MFA_ALREADY_ENROLLED"
-        ? "Two-factor sign-in is already on for this account."
-        : "Could not start two-factor setup.",
+    mutationFn: (currentPassword: string) => enrollMfa(currentPassword),
+    errorMessage: mfaPasswordRefusalFor,
   });
 }
 
 /**
- * Confirm the authenticator's code and turn MFA on.
+ * Confirms the authenticator and returns the ten backup codes.
  *
- * **Does not revoke the current session** (§7) — so unlike a password change,
- * this lands the person in the app. `me` is invalidated because `mfa_enabled`
- * and `mfa_enrollment_required` both just changed, and the store's copy is now
- * stale.
+ * **It does not update the session user.** On the forced gate, a user whose
+ * `mfa_enrollment_required` clears is let through at once — before the codes
+ * have been saved. `useFinishMfaSetup` does that, after "I've saved them".
  */
 export function useMfaVerify() {
+  return useAppMutation({
+    mutationFn: (code: string) => verifyMfa(code),
+    errorMessage: mfaCodeRefusalFor,
+  });
+}
+
+/** After the codes are saved: re-read `me` so the gate and `/security` move on. */
+export function useFinishMfaSetup() {
   const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
 
-  return useAppMutation({
-    mutationFn: (code: string) => verifyMfa(code),
-    successMessage: "Two-factor sign-in is on.",
-    errorMessage: (error) =>
-      authErrorCode(error) === "AUTH_MFA_INVALID"
-        ? MFA_CODE_REFUSAL
-        : "Two-factor sign-in could not be turned on.",
-    onSuccess: async () => {
-      const user = await fetchMe();
-      setUser(user);
-      await queryClient.invalidateQueries({ queryKey: authKeys.all });
-    },
-  });
+  return useCallback(async () => {
+    const user = await fetchMe();
+    setUser(user);
+    await queryClient.invalidateQueries({ queryKey: authKeys.all });
+  }, [queryClient, setUser]);
 }
 
-/**
- * Turn MFA off — **not offered to a superadmin**, for whom it is mandatory
- * (`AUTH_MFA_MANDATORY`, 403). The control is hidden for that tier, so the
- * refusal should be unreachable.
- *
- * **Revokes every session**, like a password change, so it ends at the door.
- */
 export function useMfaDisable() {
   const router = useRouter();
   const clear = useAuthStore((state) => state.signOut);
@@ -388,6 +397,10 @@ export function useMfaDisable() {
           return "That is not your current password.";
         case "AUTH_MFA_INVALID":
           return MFA_CODE_REFUSAL;
+        case "AUTH_MFA_LOCKED":
+          return MFA_LOCKED_REFUSAL;
+        case "RATE_LIMIT_EXCEEDED":
+          return RATE_LIMIT_REFUSAL;
         case "AUTH_MFA_MANDATORY":
           // Should be unreachable: the control is hidden for a superadmin.
           return "Two-factor sign-in is required for the owner's account.";
@@ -440,4 +453,112 @@ export function useRevokeSessions() {
         : "Could not sign that device out.",
     invalidateKeys: [authKeys.list({ scope: "own-sessions" })],
   });
+}
+
+// ─── Refusals shared by the password- and code-checking calls ────────────────
+
+/** `mfa/enroll` — the password step. */
+export function mfaPasswordRefusalFor(error: unknown): string {
+  switch (authErrorCode(error)) {
+    case "AUTH_PASSWORD_INCORRECT":
+      return "That is not your current password.";
+    case "AUTH_MFA_ALREADY_ENROLLED":
+      return "Two-factor sign-in is already on for this account.";
+    case "RATE_LIMIT_EXCEEDED":
+      return RATE_LIMIT_REFUSAL;
+    default:
+      return "Could not start two-factor setup.";
+  }
+}
+
+/** `mfa/verify` and backup-codes `POST` — the code step. */
+export function mfaCodeRefusalFor(error: unknown): string {
+  switch (authErrorCode(error)) {
+    case "AUTH_MFA_INVALID":
+      return MFA_CODE_REFUSAL;
+    case "AUTH_PASSWORD_INCORRECT":
+      return "That is not your current password.";
+    case "AUTH_MFA_LOCKED":
+      return MFA_LOCKED_REFUSAL;
+    case "AUTH_MFA_NOT_ENROLLED":
+      return "Setup expired. Start again from the password step.";
+    case "RATE_LIMIT_EXCEEDED":
+      return RATE_LIMIT_REFUSAL;
+    default:
+      return "That did not go through. Nothing was changed.";
+  }
+}
+
+// ─── Backup codes ────────────────────────────────────────────────────────────
+
+export function useBackupCodesStatus(enabled: boolean) {
+  return useQuery({
+    queryKey: authKeys.detail("backup-codes"),
+    queryFn: fetchBackupCodesStatus,
+    enabled,
+  });
+}
+
+export function useRegenerateBackupCodes() {
+  return useAppMutation({
+    mutationFn: (values: BackupCodesRegenerateValues) =>
+      regenerateBackupCodes(values),
+    errorMessage: mfaCodeRefusalFor,
+    invalidateKeys: [authKeys.detail("backup-codes")],
+  });
+}
+
+// ─── Own profile ─────────────────────────────────────────────────────────────
+
+/** `PATCH me`, then re-render from the returned `User`. */
+export function useUpdateMe() {
+  const setUser = useAuthStore((state) => state.setUser);
+  const queryClient = useQueryClient();
+
+  return useAppMutation({
+    mutationFn: (values: ProfileValues) => updateMe(values),
+    successMessage: "Your details are saved.",
+    errorMessage: (error) =>
+      authErrorCode(error) === "RATE_LIMIT_EXCEEDED"
+        ? RATE_LIMIT_REFUSAL
+        : "Your details could not be saved.",
+    onSuccess: (user) => {
+      setUser(user);
+      queryClient.setQueryData(authKeys.detail("me"), user);
+    },
+  });
+}
+
+// ─── Forgot password (signed out) ────────────────────────────────────────────
+
+/**
+ * Always answers with the same sentence (`RESET_REQUEST_SENT`), shown by the
+ * caller on success — the server never says whether the account exists. Only a
+ * rate limit is worth telling apart.
+ */
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (identifier: string) => requestPasswordReset(identifier),
+  });
+}
+
+export function useConfirmPasswordReset() {
+  return useMutation({
+    mutationFn: (input: { token: string; newPassword: string }) =>
+      confirmPasswordReset(input.token, input.newPassword),
+  });
+}
+
+/** The sentence for a refused reset confirm; `null` for a field-level refusal. */
+export function resetConfirmRefusalFor(error: unknown): string | null {
+  switch (authErrorCode(error)) {
+    case "AUTH_TOKEN_INVALID":
+      return RESET_TOKEN_INVALID;
+    case "AUTH_PASSWORD_WEAK":
+      return null;
+    case "RATE_LIMIT_EXCEEDED":
+      return RATE_LIMIT_REFUSAL;
+    default:
+      return "The password was not changed. Try again.";
+  }
 }

@@ -1,19 +1,11 @@
 /**
  * Stock, typed from `docs/api-contracts/inventory.md` §4 (models) and §8
- * (the stock endpoints) — the only authority on the shape. Mirrors
- * `taxonomy.types.ts`'s and `products.types.ts`'s structure.
+ * (the stock endpoints) at contract 1.16.1 — the only authority on the shape.
+ * Mirrors `taxonomy.types.ts`'s and `products.types.ts`'s structure.
  *
- * ## The one shape this file has to invent, and why
- *
- * `VariantAdmin` (§4) carries no product back-reference, and §8's three
- * stock endpoints do not include a single-variant GET. Both stock screens
- * need one anyway: the low-stock queue's Product column, and the ledger's
- * header (product · suffix · sku · on hand · threshold · availability),
- * which a standalone `/catalogue/stock/<variantId>` link has to render from
- * nothing but the id in the URL. `LowStockVariant` below is the shape both
- * screens are typed against — a documented assumption, not a fact read off
- * the contract. See `docs/AI.md`, risk 1, and `stock.api.ts`'s docblock on
- * `getVariantSummary`.
+ * `VariantAdmin` carries `product_id`/`product_name` on every read since
+ * 1.3.0, and `GET /variants/<id>/` exists, so both stock screens read the
+ * contract's own variant shape — nothing here is invented.
  */
 
 export type Availability = "in_stock" | "low_stock" | "out_of_stock";
@@ -23,7 +15,7 @@ export type Availability = "in_stock" | "low_stock" | "out_of_stock";
  *
  * `sale` and `cancellation_return` are order-driven and rejected by
  * `POST .../stock-movements/` (`inventory` §8) — never offered in the
- * movement form, only ever read on the ledger.
+ * movement form. All six are valid as the ledger's `?reason=` filter.
  */
 export type StockReason =
   | "initial"
@@ -43,6 +35,11 @@ export interface StockMovement {
   id: string;
   /** SIGNED. Negative on a correction or damage that removed stock. Never 0. */
   quantity: number;
+  /**
+   * Stock on hand right after this row — correct on any page and under any
+   * filter. Rendered as a column; never computed client-side.
+   */
+  balance_after: number;
   reason: StockReason;
   reference: string;
   note: string;
@@ -51,28 +48,47 @@ export interface StockMovement {
   created_at: string;
 }
 
+/** `inventory` §4 `VariantCoordinate` — the read shape of a variant's axes. */
+export interface StockVariantCoordinate {
+  attribute_id: string;
+  attribute_name: string;
+  value_id: string;
+  value: string;
+}
+
 /**
- * A variant as the low-stock queue and the ledger header need it — see the
- * module docblock above for why this is not `VariantAdmin` verbatim.
+ * `inventory` §4 `VariantAdmin`, verbatim. The low-stock queue, the ledger
+ * header and `GET /variants/<id>/` all return this one shape.
  */
-export interface LowStockVariant {
+export interface StockVariant {
   id: string;
+  product_id: string;
+  product_name: string;
   sku: string;
   name_suffix: string;
+  /** Decimal string. */
+  price: string;
+  compare_at_price: string | null;
+  cost_price: string | null;
   /** Derived. Starts at 0; changes only through a stock movement. */
   stock_cached: number;
   low_stock_threshold: number;
   /** Derived from `stock_cached` vs `low_stock_threshold`. Never in a form. */
   availability: Availability;
-  /**
-   * Added by us, **not by the contract** — `inventory` §4's `VariantAdmin`
-   * carries no product back-reference. Both stock screens need one: a queue of
-   * bare suffixes and SKUs is unreadable, and the ledger header is about a
-   * product somebody can name. Open question 44.
-   */
-  product_id: string;
-  product_name: string;
+  is_default: boolean;
+  is_active: boolean;
+  barcode: string;
+  weight_grams: number | null;
+  coordinates: StockVariantCoordinate[];
+  created_at: string;
+  updated_at: string;
 }
+
+/**
+ * Kept as the module's public name (the overview and the barrel import it);
+ * it is `VariantAdmin` — the queue returns the same shape as any variant read.
+ */
+export type LowStockVariant = StockVariant;
 
 /** What `POST /variants/<id>/stock-movements/` actually receives. */
 export interface StockMovementPayload {
@@ -81,6 +97,27 @@ export interface StockMovementPayload {
   reference: string;
   note: string;
 }
+
+/**
+ * The ledger's filter controls' own state. Dates are `YYYY-MM-DD` Gregorian
+ * strings naming **Nepal-time calendar days**, `""` when unset.
+ */
+export interface StockLedgerFilterState {
+  reason: StockReason | "";
+  dateFrom: string;
+  dateTo: string;
+}
+
+/**
+ * The params `GET .../stock-movements/` accepts, once a filter is set. A
+ * `type`, not an `interface`, so it is assignable to `PageRequest.filters`'s
+ * `Record<string, unknown>`.
+ */
+export type StockMovementQueryFilters = {
+  reason?: StockReason;
+  date_from?: string;
+  date_to?: string;
+};
 
 // ─── Form value shapes ───────────────────────────────────────────────────────
 //

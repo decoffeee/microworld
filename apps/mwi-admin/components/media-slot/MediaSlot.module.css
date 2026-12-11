@@ -1,0 +1,26 @@
+/*
+ * The preview grounds. Neither changes with the colour scheme: they are the
+ * background the image is *for*, not the operator's theme. Dark mode only
+ * retints the frame — targeted through the attribute, because `light-dark()`
+ * is lowered away inside a `.module.css` here.
+ */
+
+.frame {
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+[data-mantine-color-scheme="dark"] .frame {
+  border-color: var(--mantine-color-dark-4);
+}
+
+.ink {
+  background-color: var(--mantine-color-dark-9);
+}
+
+.paper {
+  background-color: var(--mantine-color-white);
+}

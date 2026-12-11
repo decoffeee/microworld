@@ -21,6 +21,7 @@ import {
 } from "@peppermint/ui";
 import { ArrowLeftIcon, IdentificationCardIcon } from "@peppermint/ui/icons";
 
+import { formatGregorianDateTime } from "@/lib/bs";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useIsSuperadmin } from "@/lib/superadmin";
 
@@ -40,7 +41,7 @@ import {
   AccountsRefusal,
   SecureAccountPanel,
 } from "../../components";
-import type { AuthEvent, User } from "../../accounts.types";
+import type { AccountAdmin, AuthEvent } from "../../accounts.types";
 
 /**
  * `/accounts/[id]` — one staff account: what it can do, whether it should
@@ -129,7 +130,20 @@ export function ModuleAccountView() {
   );
 }
 
-function AccountDetail({ account, id }: { account: User; id: string }) {
+/**
+ * When and why it was blocked — the full reason, which the activity row cuts
+ * at 100 characters. A reverted email change lands here too (1.6.0).
+ */
+function BlockedNote({ account }: { account: AccountAdmin }) {
+  return (
+    <Text c="red" fz="xs">
+      Blocked {formatGregorianDateTime(account.blocked_at ?? undefined)}
+      {account.blocked_reason ? ` — ${account.blocked_reason}` : ""}
+    </Text>
+  );
+}
+
+function AccountDetail({ account, id }: { account: AccountAdmin; id: string }) {
   return (
     <Stack gap="lg">
       <Stack gap={6}>
@@ -149,6 +163,7 @@ function AccountDetail({ account, id }: { account: User; id: string }) {
 
           <AccountAccessControl account={account} />
         </Group>
+        {account.blocked_at ? <BlockedNote account={account} /> : null}
       </Stack>
 
       <FormSection title="Secure this account">

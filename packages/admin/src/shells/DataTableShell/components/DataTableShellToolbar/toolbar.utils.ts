@@ -84,8 +84,13 @@ export function renderTabIcon(
 ): ReactNode {
   if (!icon) return null;
   if (isValidElement(icon)) return icon;
-  if (typeof icon === "function") {
+  // Phosphor icons are `forwardRef` objects, not functions — both are
+  // components and must be created, never rendered as a child.
+  const isComponent =
+    typeof icon === "function" ||
+    (typeof icon === "object" && "render" in icon && "$$typeof" in icon);
+  if (isComponent) {
     return createElement(icon as ComponentType<TabIconProps>, props);
   }
-  return icon;
+  return icon as ReactNode;
 }

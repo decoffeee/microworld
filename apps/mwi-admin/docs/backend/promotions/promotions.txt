@@ -1,0 +1,188 @@
+CONCEPT — Promotions
+====================
+
+Status note: first drafted 2026-08-18 from the owner's V2 parity decision.
+REWRITTEN 2026-12-08 from the storefront's requests PRO-1 and PRO-2
+(ROADMAP.md §20), with the owner's decisions on how deals price, how coupons
+combine with deals, and how reports count discounts. The owner reviewed and
+approved building it on 2026-12-08 (§36). The earlier draft's rule builder,
+bundles, priorities and counter coupons are not in this cut; see "Constraints
+/ Out of scope".
+
+
+Purpose
+-------
+Microworld can show one kind of discount today: a variant's compare_at_price,
+a hand-entered "was 150,000, now 129,000" strike-through with no start, no end
+and no reason. It cannot run a weekend sale that ends on its own, and it cannot
+hand a shopper a code that takes money off at checkout.
+
+The storefront already has both surfaces built and empty: a "Deal ends in …"
+countdown on the product page, a home strip that says "Five deals, live until
+Sunday", an "Offer Code: …" line in the WhatsApp message, and a coupon field at
+checkout.
+
+This app owns *why* a price is lower and *for how long*. It does not own the
+price. Inventory does, and that stays true: promotions never writes to a
+variant.
+
+
+Actors / Users
+--------------
+- Admin (any staff account): creates campaigns and coupons, chooses what they
+  cover and when, and reviews redemptions.
+- Anonymous visitor: sees a deal price and its end time on cards, the product
+  page and the deals strip without an account. Seeing the deal is the point.
+- Customer: applies a coupon code to their cart, sees the discount before
+  committing, and keeps it through checkout.
+- Orders app (system): prices cart lines and orders with the live deal price,
+  asks this app to evaluate a coupon against a cart, and records the
+  redemption when an order is placed.
+
+
+Core entities
+-------------
+- Campaign: a named, time-boxed sale. It has a display name, an ASCII code
+  (§39.7, e.g. WEEKEND-DEALS) that the storefront shows as the offer code, a
+  short headline for the strip ("Five deals, live until Sunday"), a start and
+  an end (entered in Nepal time, stored in UTC, §39.5), and a published flag.
+  Its state follows from those: draft (unpublished), scheduled (published,
+  not started), live, or ended. A campaign is never deleted once it has been
+  live; it is unpublished or left to end.
+- CampaignItem: one variant in a campaign with its hand-picked deal price
+  (owner decision 2026-12-08: hand-picked prices, not percentage rules). The
+  deal price must be below the variant's regular price when it is set. If the
+  regular price later falls to or below the deal price, the deal simply stops
+  applying; the shopper always pays the lower of the two.
+- Coupon: a code a shopper types at checkout (ASCII, stored upper-case,
+  matched case-insensitively). Either a percentage off (with an optional cap
+  in rupees) or a fixed amount off. It has an optional minimum spend, an
+  optional validity window, an optional total usage limit, a per-customer
+  limit (default 1), a published flag and an internal description.
+- CouponRedemption: append-only. Which coupon, which customer, which order,
+  when, and how much it took off. Cancelling an order adds a reversing row; a
+  row is never edited or deleted. The usage limits count redemptions minus
+  reversals.
+- Deal (computed, not stored): for a variant at a moment — the live campaign
+  it belongs to, the deal price and the end time. Cards, the product page and
+  the cart all read the same answer.
+
+
+Pricing rules
+-------------
+1. A variant's price at a moment is its deal price when it belongs to a live
+   campaign and the deal price is below its regular price; otherwise its
+   regular price. Cart lines, checkout, staff-placed (walk-in) orders and
+   reorders all charge this price. The order line snapshots both the price
+   paid and the regular price, plus the campaign's name and code, so a later
+   edit never changes a placed order.
+2. A variant can be in at most one live or scheduled campaign at a time.
+   Adding a variant to a campaign whose window overlaps another published
+   campaign that already holds it is refused, naming the other campaign.
+   This replaces the earlier draft's "priority" rule: an overlap is an error
+   the admin sees, not something resolved silently.
+3. A coupon discounts only the lines at their regular price (owner decision
+   2026-12-08: a coupon skips deal-priced items). Its minimum spend is
+   measured over those same lines. A cart made only of deal items cannot use
+   a coupon, and says why.
+4. A percentage coupon takes that percentage of the eligible lines, capped by
+   its rupee cap if it has one. A fixed coupon takes its amount, never more
+   than the eligible lines are worth. Amounts round to the paisa, half up.
+5. The coupon discount is spread over the eligible lines in proportion to
+   their value, and each order line records its share. Prices include VAT, so
+   the VAT on an order is taken from the amount after the discount.
+6. Reports count revenue net of coupons (owner decision 2026-12-08): a line's
+   revenue is its line total minus its share of the discount. Sales summaries
+   also show the total discount given. Deal prices need no adjustment; the
+   line total is already the deal price.
+7. A coupon on a cart is evaluated live, every time the cart is read. If the
+   cart changes so the coupon no longer applies (below the minimum, the code
+   expired, the limit reached), the cart keeps the code but shows it as not
+   applicable, with the reason, and the totals exclude it. Checkout charges
+   exactly what the cart showed: if the coupon stopped applying in between,
+   the existing "prices changed" check refuses placement with the current
+   total.
+8. Placing an order records one redemption under a lock on the coupon, so
+   two shoppers racing for the last use of a limited code cannot both get
+   it. Cancelling the order reverses the redemption and gives the use back.
+   A returned order keeps its redemption: the coupon was used.
+
+
+Key user flows
+--------------
+1. Run a weekend sale (admin): create a campaign (name, code, headline,
+   Friday 00:00 to Sunday 23:59 NPT) -> add variants, each with a deal price
+   -> publish -> from Friday the cards, product pages and cart show and
+   charge the deal price, with the countdown; on Sunday at midnight NPT it
+   ends on its own.
+   - Failure branches: a deal price not below the regular price; a variant
+     already in another overlapping campaign; an end before the start.
+2. Shop a deal (visitor): the home strip reads the live campaigns (headline,
+   end time) and each campaign's products -> a card shows the deal price,
+   the regular price struck through and the countdown -> the product page
+   shows the deal on the variant chosen -> the WhatsApp message carries the
+   campaign code as the offer code.
+3. Use a coupon (customer): types a code at checkout -> the cart applies it
+   and shows the discount and new total -> places the order -> the order
+   shows the code and the discount; the redemption is recorded.
+   - Failure branches, each with its own code and message (never a generic
+     "invalid code", because a shopper who cannot tell why will leave):
+     unknown code, not started, expired, fully used, already used by this
+     customer, below the minimum spend (with the amount still needed), and
+     nothing eligible (every line is on a deal).
+4. Cancel an order that used a coupon (customer or staff): the order cancels
+   -> a reversing redemption gives the use back.
+5. Review a coupon (admin): its redemptions, net uses, and the discount given.
+
+
+UI screens & wireframe notes
+----------------------------
+- Store / Product card: when the card's variant has a deal, the deal price is
+  the price, the regular price is struck through, and the end time drives a
+  countdown. The same badge slot compare_at_price uses today, so there is one
+  visual language for "cheaper than usual". A deal takes precedence over
+  compare_at_price on the strike-through.
+- Store / Product page: the deal on the selected variant, with the countdown
+  ("Deal ends in 2d 4h").
+- Store / Home deals strip: each live campaign's headline and end time, and
+  its products as cards.
+- Store / Cart and checkout: a coupon field with inline errors; the totals
+  block lists the items total, the coupon discount on its own line, and the
+  amount payable. Deal lines show the saving against the regular price.
+- Store / Order detail: the coupon code and discount, and each line's paid
+  and regular price.
+- Admin / Campaigns: list with state (draft, scheduled, live, ended), start
+  and end; a form; the campaign's variants with a variant picker and a deal
+  price field showing the regular price beside it.
+- Admin / Coupons: list with uses and discount given; a form with type,
+  value, cap, minimum spend, window and limits; a redemptions tab.
+
+
+Constraints / Out of scope
+--------------------------
+- compare_at_price is NOT replaced. It stays the permanent manual "was/now"
+  position; a campaign is the scheduled offer. The storefront needs both.
+- Prices remain owned by inventory. This app never writes to a variant.
+- Money is Decimal NPR (§8). Codes are ASCII (§39.7). Windows are entered and
+  shown in Nepal time and stored in UTC (§39.5); a "weekend sale" ends at
+  Nepali midnight. User-facing end times carry the BS date (§39.4).
+- Pricing is deterministic: the same cart at the same moment gives the same
+  answer. Orders snapshot it at placement and never recompute it.
+- Coupons are for online checkout only. Staff-placed orders charge deal
+  prices but take no coupon.
+- Not in this cut: percentage or category/brand-wide campaign rules, bundles
+  ("buy X get Y"), automatic cart-level offers without a code, free shipping
+  (needs delivery methods, ROADMAP.md §10), per-customer pricing, segments,
+  loyalty points, store credit, gift cards, staff-issued one-off coupons, and
+  bulk-generated single-use codes.
+- Public listing price filters and price ordering keep using the regular
+  price; a deal does not move a product in a price-sorted listing.
+
+
+Open questions
+--------------
+- Do the 0% EMI offers belong here or in payments? If the bank subsidises
+  them they are a payment product; if the store absorbs the interest they are
+  a promotion with a cost. Deferred with payments.
+- Should the public listing gain an "on a deal" filter, separate from the
+  existing on_sale (compare_at_price) filter? Not requested yet.

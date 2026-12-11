@@ -10,29 +10,31 @@
 export { ModuleSignIn } from "./pages/sign-in";
 export { ModuleForcePasswordChange } from "./pages/force-password-change";
 export { ModuleMfaEnroll } from "./pages/mfa-enroll";
+export { ModuleResetPassword } from "./pages/reset-password";
 
 export {
   authKeys,
   isMfaRequired,
   landingFor,
   signInRefusalFor,
+  useBackupCodesStatus,
   useChangePassword,
   useMfaDisable,
-  useMfaEnroll,
-  useMfaVerify,
+  useRegenerateBackupCodes,
   useRevokeSessions,
   useSessionRestore,
   useSessions,
   useSessionUser,
   useSignIn,
   useSignOut,
+  useUpdateMe,
 } from "./auth.hooks";
 
 export {
-  mfaCodeSchema,
+  backupCodesRegenerateSchema,
   mfaDisableSchema,
   passwordChangeSchema,
-  signInSchema,
+  profileSchema,
 } from "./auth.schema";
 
 export {
@@ -43,18 +45,16 @@ export {
   DEVICES_ACTIVE_ONLY_NOTE,
   FORCE_PASSWORD_CHANGE_PATH,
   MFA_ENROLL_PATH,
-  MFA_NO_BACKUP_CODES,
-  MFA_NO_BACKUP_CODES_SUPERADMIN,
-  MFA_SECRET_ONE_SHOT,
-  PROFILE_READ_ONLY_NOTE,
+  PROFILE_EMAIL_NOTE,
   SECURITY_PATH,
   SIGN_IN_PATH,
   SIGN_IN_REFUSAL,
 } from "./auth.constants";
 
 export { AuthFrame } from "./components/auth-frame";
+export { BackupCodesPanel } from "./components/backup-codes-panel";
 export { CodeField } from "./components/code-field";
-export { MfaEnrolPanel } from "./components/mfa-enrol-panel";
+export { MfaSetupFlow } from "./components/mfa-setup-flow";
 export { PasswordChangeFields } from "./components/password-change-fields";
 export { RefusalAlert } from "./components/refusal-alert";
 
@@ -64,10 +64,12 @@ export type {
   AuthEvent,
   AuthEventType,
   AuthorityType,
+  BackupCodesRegenerateValues,
   MfaCodeValues,
   MfaDisableValues,
   MfaEnrollment,
   PasswordChangeValues,
+  ProfileValues,
   RevokeRequest,
   RevokeResult,
   Session,

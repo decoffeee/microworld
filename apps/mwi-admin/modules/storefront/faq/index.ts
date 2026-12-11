@@ -1,0 +1,1 @@
+export { ModuleFaq } from "./faq";
