@@ -26,7 +26,8 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
    Storefront › Home browse (content 1.4.0, `public/home-sections/`). A tab shows the
    category's image and the staff label; its rail is the backend's top 16 for the category,
    every brand (no `brands=apple` scope, no emoji icons).
-6. **Home sale subtitle** "Five deals, live until Sunday." is static copy.
+6. ~~**Home sale subtitle** "Five deals, live until Sunday." is static copy.~~ — **resolved
+   2026-12-12** (`dev/mwi-web-campaign-deals`): see 26.
 7. **Product page**: "FREE SHIPPING AVAILABLE" has no field and stays on (D7). Rating
    audience, emojis and use-case breakdown have no source and are not rendered anywhere, so
    they are left empty.
@@ -74,9 +75,11 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
     the card needs a price.
 25. **Colour values with no `swatch_hex`** have nothing to draw. They are missing from the colour
     filter and from card dots.
-26. **Deals strip**: the sale rail uses `on_sale=true&ordering=discount` (D8). The promotions
-    campaigns endpoints (`promotions/public/campaigns/…`) are not used, so the strip is not tied to
-    a named campaign or its end time.
+26. ~~**Deals strip**~~ — **resolved 2026-12-12** (`dev/mwi-web-campaign-deals`, promotions
+    1.2.0): while a campaign is live the home strip is that campaign — name, headline, banner
+    (`SPACING.bannerH`, cover), description, countdown to `ends_at`, and its products from
+    `public/campaigns/<code>/products/`. With none live it falls back to the discount rail
+    (`on_sale=true&ordering=discount`, D8) under neutral copy.
 27. **Profile fields not shown**: opening hours / `is_open_now`, address, logos, PAN / VAT,
     `traffic_note`. Only phones, email, map link and WhatsApp number are used.
 28. **Listing headers**: the brand detail endpoint and category `description` / `image_url` (a
