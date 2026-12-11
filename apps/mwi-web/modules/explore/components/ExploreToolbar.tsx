@@ -43,7 +43,7 @@ export function ExploreToolbar({
 
   return (
     <Grid gap={GRID.colGap} align="center" h={PANEL.toolbarHeight} columns={12}>
-      <Grid.Col span={{ base: 12, lg: 2 }} visibleFrom="lg">
+      <Grid.Col span={{ base: 12, lg: 3, xl: 2 }} visibleFrom="lg">
         <Text size="xs" fw={600} c="brand.6">
           Advanced Search Filter
         </Text>
@@ -65,7 +65,7 @@ export function ExploreToolbar({
         )}
       </Grid.Col>
 
-      <Grid.Col span={{ base: 12, lg: 6 }}>
+      <Grid.Col span={{ base: 12, lg: 5, xl: 6 }}>
         <TextInput
           placeholder="Search by name, brand, specs..."
           rightSection={<MagnifyingGlassIcon weight="bold" />}

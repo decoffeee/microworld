@@ -32,7 +32,7 @@ export function ExploreProductGrid({
 
   if (!isLoading && products.length === 0) {
     return (
-      <Grid.Col span={{ base: 12, lg: 10 }}>
+      <Grid.Col span={{ base: 12, lg: 9, xl: 10 }}>
         <Center h={400}>
           <Text size="lg" c="dimmed">
             No products match your filters.
@@ -43,7 +43,7 @@ export function ExploreProductGrid({
   }
 
   return (
-    <Grid.Col span={{ base: 12, lg: 10 }}>
+    <Grid.Col span={{ base: 12, lg: 9, xl: 10 }}>
       <Stack gap={SPACING.stackGap}>
         <SimpleGrid cols={GRID.productCols} spacing={GRID.spacing}>
           {isLoading

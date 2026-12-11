@@ -166,7 +166,7 @@ export function ModuleExplore() {
 
         {/* Content: Filters + Grid */}
         <Grid columns={12} gap={GRID.colGap}>
-          <Grid.Col span={{ base: 12, lg: 2 }}>
+          <Grid.Col span={{ base: 12, lg: 3, xl: 2 }}>
             <ExploreFiltersPanel
               filters={filters}
               options={options}

@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   Accordion,
   Badge,
+  Box,
   Button,
   Checkbox,
   ColorSwatch,
   Group,
   RangeSlider,
-  ScrollArea,
   Stack,
   Text,
 } from "@peppermint/ui";
@@ -19,6 +21,12 @@ import type { ExploreFilterOptions, ExploreFilters } from "../types";
 import { DEFAULT_FILTERS, PRICE_MAX } from "../types";
 import { MAX_RELEASE_YEARS } from "../explore.utils";
 
+/** Options a checklist shows before the rest fold behind "Show more". */
+const VISIBLE_OPTIONS = 6;
+
+const SELECTED_RING =
+  "0 0 0 2px var(--mantine-color-body), 0 0 0 4px var(--mantine-primary-color-filled)";
+
 interface ExploreFiltersPanelProps {
   filters: ExploreFilters;
   /** The live options (`useExploreListing`). */
@@ -26,345 +34,294 @@ interface ExploreFiltersPanelProps {
   onChange: (filters: ExploreFilters) => void;
 }
 
+interface FilterHeadingProps {
+  label: string;
+  /** How many options of the section are ticked; the chip hides at zero. */
+  count?: number;
+}
+
+interface CheckboxFilterProps<T extends string | number> {
+  options: T[];
+  selected: T[];
+  onChange: (selected: T[]) => void;
+  /** Once this many are ticked, the unticked ones are disabled. */
+  maxSelected?: number;
+}
+
+function toggleItem<T>(items: T[], item: T): T[] {
+  return items.includes(item)
+    ? items.filter((current) => current !== item)
+    : [...items, item];
+}
+
+function formatPrice(value: number): string {
+  return `रु ${value.toLocaleString()}`;
+}
+
+function FilterHeading({ label, count = 0 }: FilterHeadingProps) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" pr="xs">
+      <Text size="sm" fw={600} truncate>
+        {label}
+      </Text>
+      {count > 0 && (
+        <Badge
+          size="sm"
+          variant="light"
+          aria-label={`${count} selected`}
+          style={{ flexShrink: 0 }}
+        >
+          {count}
+        </Badge>
+      )}
+    </Group>
+  );
+}
+
+function CheckboxFilter<T extends string | number>({
+  options,
+  selected,
+  onChange,
+  maxSelected = Infinity,
+}: CheckboxFilterProps<T>) {
+  const [expanded, setExpanded] = useState(false);
+
+  // One hidden option is not worth a toggle, so the fold starts at two.
+  const foldable = options.length > VISIBLE_OPTIONS + 1;
+  const visible =
+    foldable && !expanded
+      ? options.filter(
+          (option, index) =>
+            index < VISIBLE_OPTIONS || selected.includes(option),
+        )
+      : options;
+  const hiddenCount = options.length - visible.length;
+  const atLimit = selected.length >= maxSelected;
+
+  return (
+    <Stack gap="xs">
+      {visible.map((option) => (
+        <Checkbox
+          key={option}
+          label={String(option)}
+          checked={selected.includes(option)}
+          disabled={atLimit && !selected.includes(option)}
+          onChange={() => onChange(toggleItem(selected, option))}
+          size="sm"
+          styles={{
+            labelWrapper: { minWidth: 0 },
+            label: { overflowWrap: "anywhere" },
+          }}
+        />
+      ))}
+      {foldable && (expanded || hiddenCount > 0) && (
+        <Button
+          variant="subtle"
+          size="compact-xs"
+          justify="flex-start"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? "Show less" : `Show ${hiddenCount} more`}
+        </Button>
+      )}
+    </Stack>
+  );
+}
+
 export function ExploreFiltersPanel({
   filters,
   options,
   onChange,
 }: ExploreFiltersPanelProps) {
-  const hasActiveFilters = Object.entries(filters).some(([key, value]) => {
-    if (key === "priceRange") {
-      const [min, max] = value as [number, number];
-      return min !== 0 || max !== PRICE_MAX;
-    }
-    if (Array.isArray(value)) return value.length > 0;
-    return false;
-  });
+  const [priceMin, priceMax] = filters.priceRange;
+  const hasActiveFilters =
+    priceMin !== 0 ||
+    priceMax !== PRICE_MAX ||
+    Object.values(filters).some(
+      (value) => value !== filters.priceRange && value.length > 0,
+    );
 
-  const toggleItem = <T,>(arr: T[], item: T): T[] => {
-    return arr.includes(item) ? arr.filter((i) => i !== item) : [...arr, item];
+  const set = <K extends keyof ExploreFilters>(
+    key: K,
+    value: ExploreFilters[K],
+  ) => {
+    onChange({ ...filters, [key]: value });
   };
 
-  const handleBrandChange = (brand: string) => {
-    onChange({
-      ...filters,
-      brands: toggleItem(filters.brands, brand),
-    });
-  };
+  const checklists = [
+    {
+      value: "category",
+      label: "Category",
+      options: options.categories,
+      selected: filters.categories,
+      onChange: (next: string[]) => set("categories", next),
+    },
+    {
+      value: "brand",
+      label: "Brand",
+      options: options.brands,
+      selected: filters.brands,
+      onChange: (next: string[]) => set("brands", next),
+    },
+  ];
 
-  const handleCategoryChange = (category: string) => {
-    onChange({
-      ...filters,
-      categories: toggleItem(filters.categories, category),
-    });
-  };
+  const specChecklists = [
+    {
+      value: "ram",
+      label: "RAM",
+      options: options.ram,
+      selected: filters.ram,
+      onChange: (next: string[]) => set("ram", next),
+    },
+    {
+      value: "storage",
+      label: "Storage",
+      options: options.storage,
+      selected: filters.storage,
+      onChange: (next: string[]) => set("storage", next),
+    },
+    {
+      value: "processor",
+      label: "Processor",
+      options: options.processors,
+      selected: filters.processors,
+      onChange: (next: string[]) => set("processors", next),
+    },
+  ];
 
-  const handleColorChange = (color: string) => {
-    onChange({
-      ...filters,
-      colors: toggleItem(filters.colors, color),
-    });
-  };
-
-  const handleYearChange = (year: number) => {
-    onChange({
-      ...filters,
-      releaseYears: toggleItem(filters.releaseYears, year),
-    });
-  };
-
-  const handleProcessorChange = (processor: string) => {
-    onChange({
-      ...filters,
-      processors: toggleItem(filters.processors, processor),
-    });
-  };
-
-  const handleRamChange = (ram: string) => {
-    onChange({
-      ...filters,
-      ram: toggleItem(filters.ram, ram),
-    });
-  };
-
-  const handleStorageChange = (storage: string) => {
-    onChange({
-      ...filters,
-      storage: toggleItem(filters.storage, storage),
-    });
-  };
-
-  const handlePriceChange = (value: [number, number]) => {
-    onChange({
-      ...filters,
-      priceRange: value,
-    });
-  };
-
-  const clearFilters = () => {
-    onChange(DEFAULT_FILTERS);
-  };
+  const renderChecklist = (section: (typeof checklists)[number]) =>
+    section.options.length > 0 && (
+      <Accordion.Item key={section.value} value={section.value}>
+        <Accordion.Control>
+          <FilterHeading
+            label={section.label}
+            count={section.selected.length}
+          />
+        </Accordion.Control>
+        <Accordion.Panel>
+          <CheckboxFilter
+            options={section.options}
+            selected={section.selected}
+            onChange={section.onChange}
+          />
+        </Accordion.Panel>
+      </Accordion.Item>
+    );
 
   return (
-    <ScrollArea
-      style={{
-        height: PANEL.height,
-      }}
-      visibleFrom="lg"
-    >
-      <Stack gap={PANEL.gap}>
-        {hasActiveFilters && (
-          <Button
-            justify="space-between"
-            variant="light"
-            size="xs"
-            rightSection={<TrashIcon weight="bold" size={14} />}
-            onClick={clearFilters}
-            fullWidth
-          >
-            Clear all filters
-          </Button>
-        )}
+    <Stack gap={PANEL.gap} visibleFrom="lg">
+      {hasActiveFilters && (
+        <Button
+          justify="space-between"
+          variant="light"
+          size="xs"
+          rightSection={<TrashIcon weight="bold" size={14} />}
+          onClick={() => onChange(DEFAULT_FILTERS)}
+          fullWidth
+        >
+          Clear all filters
+        </Button>
+      )}
 
-        <Accordion defaultValue={["brand", "category", "price"]} multiple>
-          <Accordion.Item value="brand">
-            <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="xs" fw={600}>
-                  Brand
-                </Text>
-                {filters.brands.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.brands.length}
-                  </Badge>
-                )}
-              </Group>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="xs">
-                {options.brands.map((brand) => (
-                  <Checkbox
-                    key={brand}
-                    label={brand}
-                    checked={filters.brands.includes(brand)}
-                    onChange={() => handleBrandChange(brand)}
-                    size="sm"
-                  />
-                ))}
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
+      <Accordion
+        defaultValue={["category", "brand", "price"]}
+        multiple
+        styles={{
+          control: { paddingInline: 0 },
+          content: { paddingInline: 0 },
+        }}
+      >
+        {checklists.map(renderChecklist)}
 
-          <Accordion.Item value="category">
-            <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="sm" fw={600}>
-                  Category
-                </Text>
-                {filters.categories.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.categories.length}
-                  </Badge>
-                )}
-              </Group>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="xs">
-                {options.categories.map((category) => (
-                  <Checkbox
-                    key={category}
-                    label={category}
-                    checked={filters.categories.includes(category)}
-                    onChange={() => handleCategoryChange(category)}
-                    size="sm"
-                  />
-                ))}
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-
-          <Accordion.Item value="price">
-            <Accordion.Control>
-              <Text size="sm" fw={600}>
-                Price Range
-              </Text>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="md">
+        <Accordion.Item value="price">
+          <Accordion.Control>
+            <FilterHeading label="Price" />
+          </Accordion.Control>
+          <Accordion.Panel>
+            <Stack gap="xs">
+              {/* Inset by half a thumb so the handles stay inside the column. */}
+              <Box px="xs">
                 <RangeSlider
                   min={0}
                   max={PRICE_MAX}
                   step={5000}
                   value={filters.priceRange}
-                  onChange={handlePriceChange}
-                  marks={[
-                    { value: 0, label: "रु 0" },
-                    {
-                      value: PRICE_MAX,
-                      label: `रु ${(PRICE_MAX / 1000).toFixed(0)}k`,
-                    },
-                  ]}
+                  onChange={(value) => set("priceRange", value)}
+                  label={null}
+                  aria-label="Price range"
                 />
-                <Group justify="space-between" gap="sm">
-                  <Text size="xs" c="dimmed">
-                    रु {filters.priceRange[0].toLocaleString()}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    रु {filters.priceRange[1].toLocaleString()}
-                  </Text>
-                </Group>
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
+              </Box>
+              <Group justify="space-between" wrap="nowrap" gap="xs">
+                <Text size="xs" c="dimmed">
+                  {formatPrice(priceMin)}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  {formatPrice(priceMax)}
+                </Text>
+              </Group>
+            </Stack>
+          </Accordion.Panel>
+        </Accordion.Item>
 
+        {specChecklists.map(renderChecklist)}
+
+        {options.colors.length > 0 && (
           <Accordion.Item value="color">
             <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="sm" fw={600}>
-                  Color
-                </Text>
-                {filters.colors.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.colors.length}
-                  </Badge>
-                )}
-              </Group>
+              <FilterHeading label="Color" count={filters.colors.length} />
             </Accordion.Control>
             <Accordion.Panel>
-              <Group justify="center" gap="md">
-                {options.colors.map((color) => (
-                  <ColorSwatch
-                    key={color.hex}
-                    color={color.hex}
-                    size={32}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => handleColorChange(color.hex)}
-                    title={color.name}
-                    variant={
-                      filters.colors.includes(color.hex) ? "filled" : "light"
-                    }
-                  />
-                ))}
+              {/* Padded so the selected ring is not clipped by the panel. */}
+              <Group gap="sm" p={4}>
+                {options.colors.map((color) => {
+                  const selected = filters.colors.includes(color.hex);
+                  return (
+                    <ColorSwatch
+                      key={color.hex}
+                      component="button"
+                      type="button"
+                      color={color.hex}
+                      size={28}
+                      title={color.name}
+                      aria-label={color.name}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        set("colors", toggleItem(filters.colors, color.hex))
+                      }
+                      style={{
+                        cursor: "pointer",
+                        border: 0,
+                        padding: 0,
+                        boxShadow: selected ? SELECTED_RING : undefined,
+                      }}
+                    />
+                  );
+                })}
               </Group>
             </Accordion.Panel>
           </Accordion.Item>
+        )}
 
+        {options.releaseYears.length > 0 && (
           <Accordion.Item value="year">
             <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="sm" fw={600}>
-                  Release Year
-                </Text>
-                {filters.releaseYears.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.releaseYears.length}
-                  </Badge>
-                )}
-              </Group>
+              <FilterHeading
+                label="Release Year"
+                count={filters.releaseYears.length}
+              />
             </Accordion.Control>
             <Accordion.Panel>
-              <Stack gap="xs">
-                {options.releaseYears.map((year) => (
-                  <Checkbox
-                    key={year}
-                    label={year.toString()}
-                    checked={filters.releaseYears.includes(year)}
-                    disabled={
-                      !filters.releaseYears.includes(year) &&
-                      filters.releaseYears.length >= MAX_RELEASE_YEARS
-                    }
-                    onChange={() => handleYearChange(year)}
-                    size="sm"
-                  />
-                ))}
-              </Stack>
+              <CheckboxFilter
+                options={options.releaseYears}
+                selected={filters.releaseYears}
+                onChange={(next) => set("releaseYears", next)}
+                maxSelected={MAX_RELEASE_YEARS}
+              />
             </Accordion.Panel>
           </Accordion.Item>
-
-          <Accordion.Item value="processor">
-            <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="sm" fw={600}>
-                  Processor
-                </Text>
-                {filters.processors.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.processors.length}
-                  </Badge>
-                )}
-              </Group>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="xs">
-                {options.processors.map((processor) => (
-                  <Checkbox
-                    key={processor}
-                    label={processor}
-                    checked={filters.processors.includes(processor)}
-                    onChange={() => handleProcessorChange(processor)}
-                    size="sm"
-                  />
-                ))}
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-
-          <Accordion.Item value="ram">
-            <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="sm" fw={600}>
-                  RAM
-                </Text>
-                {filters.ram.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.ram.length}
-                  </Badge>
-                )}
-              </Group>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="xs">
-                {options.ram.map((ramOption) => (
-                  <Checkbox
-                    key={ramOption}
-                    label={ramOption}
-                    checked={filters.ram.includes(ramOption)}
-                    onChange={() => handleRamChange(ramOption)}
-                    size="sm"
-                  />
-                ))}
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-
-          <Accordion.Item value="storage">
-            <Accordion.Control>
-              <Group justify="space-between" grow>
-                <Text size="sm" fw={600}>
-                  Storage
-                </Text>
-                {filters.storage.length > 0 && (
-                  <Badge size="sm" variant="light">
-                    {filters.storage.length}
-                  </Badge>
-                )}
-              </Group>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="xs">
-                {options.storage.map((storageOption) => (
-                  <Checkbox
-                    key={storageOption}
-                    label={storageOption}
-                    checked={filters.storage.includes(storageOption)}
-                    onChange={() => handleStorageChange(storageOption)}
-                    size="sm"
-                  />
-                ))}
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-        </Accordion>
-      </Stack>
-    </ScrollArea>
+        )}
+      </Accordion>
+    </Stack>
   );
 }
