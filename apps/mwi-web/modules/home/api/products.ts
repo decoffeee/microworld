@@ -49,8 +49,9 @@ function useRail(query: ProductQuery, enabled = true) {
   });
 }
 
-export function useSaleProducts() {
-  return useRail(SALE_QUERY);
+/** The discount rail — the deals strip's stand-in while no campaign is live. */
+export function useSaleProducts(enabled = true) {
+  return useRail(SALE_QUERY, enabled);
 }
 
 /**
