@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import { useAppMutation } from "@peppermint/admin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { planMove, type MoveDirection } from "@/lib/positions";
+
 import * as api from "./taxonomy.api";
 import {
   attributeKeys,
@@ -166,37 +168,65 @@ export function useUpdateCategory() {
 }
 
 /**
- * A drag-to-reorder.
+ * Moves a category one place earlier or later among its siblings.
  *
- * **Silent on success** — no notification. The change is visible in the tree the
- * operator just dragged, and a toast per drop during a reorder of twenty
- * categories is twenty toasts. `.claude/DESIGN.md` §1.7: feedback the screen
- * already gives does not need saying twice.
+ * ## Buttons, not drag
  *
- * It still notifies on **failure**, because a silently rejected drop leaves the
- * tree showing an arrangement the server did not accept.
+ * The owner's decision of 2026-12-10 (`lib/positions.ts`): positioned lists
+ * move with explicit controls. It matters more here than elsewhere. The root
+ * categories now sit in a carousel, and a carousel swipe and an HTML5 drag
+ * would be fighting over the same pointer gesture.
+ *
+ * ## Two fields per request, never the form shape
+ *
+ * `planMove` picks the swaps, and it renumbers the siblings once if their
+ * `display_order` ties (a fresh import is all zeros). Each step goes out
+ * through `reorderCategory`, with **`parent` and `display_order` only**.
+ * Sending the whole form shape would carry a stale `product_type` from a row
+ * nobody opened, and silently change that category's type.
+ *
+ * `siblings` must be the full sibling list in the order on screen. The tree
+ * already orders it that way: `display_order`, then `name`.
+ *
+ * ## Silent on success, loud on failure
+ *
+ * There is no notification on success, because the card has already moved.
+ * A failure does notify, and it reloads the tree as well as reporting. A move
+ * can be several PATCHes, and one that fails half-way leaves the server with
+ * an order the cache does not show.
  */
-export function useReorderCategory() {
+export function useMoveCategory() {
   const queryClient = useQueryClient();
 
   return useAppMutation({
-    mutationFn: (input: {
+    mutationFn: async (input: {
+      siblings: CategoryNode[];
       id: string;
-      parent: string | null;
-      display_order: number;
-    }) =>
-      api.reorderCategory(input.id, {
-        parent: input.parent,
-        display_order: input.display_order,
-      }),
+      direction: MoveDirection;
+    }) => {
+      const parentOf = new Map(
+        input.siblings.map((node) => [node.id, node.parent]),
+      );
+      const rows = input.siblings.map((node) => ({
+        id: node.id,
+        position: node.display_order,
+      }));
+      try {
+        for (const step of planMove(rows, input.id, input.direction)) {
+          await api.reorderCategory(step.id, {
+            parent: parentOf.get(step.id) ?? null,
+            display_order: step.position,
+          });
+        }
+      } catch (error) {
+        await queryClient.invalidateQueries({
+          queryKey: categoryKeys.lists(),
+        });
+        throw error;
+      }
+    },
     errorMessage: taxonomyRefusalFor,
     invalidateKeys: [categoryKeys.lists()],
-    // A refused drop (`INVENTORY_CATEGORY_TREE_INVALID` — a dragged branch that
-    // would go too deep) reloads the tree, so it snaps back to what the server
-    // holds rather than showing the arrangement that was refused.
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: categoryKeys.lists() });
-    },
   });
 }
 

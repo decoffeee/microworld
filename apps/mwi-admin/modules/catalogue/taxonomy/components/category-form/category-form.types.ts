@@ -11,6 +11,8 @@ export interface CategoryFormProps {
   category?: Category;
   /** Pre-selected parent on a create — the node the operator pressed "add inside" on. */
   defaultParent?: CategoryNode | null;
+  /** Pre-selected department on a root create — the shelf the operator pressed "add" on. */
+  defaultDepartment?: string | null;
   departments: Department[];
   productTypes: ProductType[];
   /** Every node, for the parent picker and its depth guard. */

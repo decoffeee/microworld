@@ -32,12 +32,12 @@ addresses would argue the opposite.
 
 ## Four tabs, six resources
 
-| Tab                        | Resources                                              | Shape                           |
-| -------------------------- | ------------------------------------------------------ | ------------------------------- |
-| **Categories** _(default)_ | `categories/`                                          | a depth-3 tree, drag to reorder |
-| Departments                | `departments/`                                         | `ModalTableShell`               |
-| **Product types**          | `product-types/` + `attributes/` + `attribute-values/` | master-detail                   |
-| Brands                     | `brands/`                                              | `ModalTableShell`               |
+| Tab                        | Resources                                              | Shape                       |
+| -------------------------- | ------------------------------------------------------ | --------------------------- |
+| **Categories** _(default)_ | `categories/`                                          | department shelves of cards |
+| Departments                | `departments/`                                         | `ModalTableShell`           |
+| **Product types**          | `product-types/` + `attributes/` + `attribute-values/` | master-detail               |
+| Brands                     | `brands/`                                              | `ModalTableShell`           |
 
 Categories leads because it is the tab the operator returns to; the others are
 set up once and left alone.
@@ -56,14 +56,18 @@ guess.
 
 | File                                                            | Holds                                                                                                                                                                                          |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `taxonomy.tsx`                                                  | The `Tabs` host. `keepMounted={false}` on every panel                                                                                                                                          |
+| `taxonomy.tsx`                                                  | The `Tabs` host. `keepMounted={false}` on every panel; imports the carousel CSS                                                                                                                |
 | `taxonomy.types.ts`                                             | The six resources (inventory 1.16: category image + SEO + product counts, brand `logo_url` + SEO, attribute `display_as`, value `swatch_hex` + `usage_count`), the form shapes, `CategoryNode` |
 | `taxonomy.constants.ts`                                         | Every explainer, the `TaxonomyErrorCode` union, `taxonomyErrorCode`/`Details`, `IN_USE_BLOCKERS`, `attributeEditRefusalFor`, `DISPLAY_AS_LABELS`, the swatch pattern and hint                  |
 | `taxonomy.keys.ts`                                              | `createQueryKeys` × 6 — **array form only**                                                                                                                                                    |
 | `taxonomy.api.ts`                                               | The six resources' calls, live, plus `setCategoryImage` (one file, or JSON `null`) and the brand `remove_logo` → `logo: null` mapping                                                          |
 | `taxonomy.hooks.ts`                                             | Queries for all six; mutations for **only** the three the shells do not own                                                                                                                    |
-| `taxonomy.utils.ts`                                             | `buildCategoryTree`, `flattenTree`, `isLeaf`, `depthUnder`, `MAX_CATEGORY_DEPTH`. Slugs come from `@/lib/slug`                                                                                 |
-| `components/category-tree/`                                     | The tree, its drag-and-drop, and its only CSS module                                                                                                                                           |
+| `taxonomy.utils.ts`                                             | `buildCategoryTree`, `flattenTree`, `isLeaf`, `depthUnder`, `categorySummary`, `MAX_CATEGORY_DEPTH`. Slugs come from `@/lib/slug`                                                              |
+| `components/category-shelf/`                                    | One department: a bordered card, a carousel of its top-level categories (`@peppermint/ui/carousel`, its own ‹ › controls in the header), and the open branch                                   |
+| `components/category-card/`                                     | A top-level category as a carousel card: image or kind glyph, name, kind, counts, a preview of what is inside, actions                                                                         |
+| `components/category-branch/`                                   | The open category's insides: level 2 as cards, level 3 as rows inside them                                                                                                                     |
+| `components/category-actions/`                                  | Every category's controls (Edit, Add inside, a menu with Move and Delete) and the `CategoryHandlers` shape                                                                                     |
+| `components/category-kind/`                                     | The leaf/folder badge — risk 1                                                                                                                                                                 |
 | `components/category-form/`                                     | The structural-vs-leaf decision, and the depth-filtered parent picker                                                                                                                          |
 | `components/attribute-panel/`                                   | A type's attributes, values inline behind a twisty                                                                                                                                             |
 | `components/attribute-form/`                                    | The two switches the storefront depends on                                                                                                                                                     |
@@ -79,8 +83,9 @@ guess.
 `product_type: null` means the category is a folder. There is no warning later —
 the product form simply will not offer it, and
 `INVENTORY_PRODUCT_CATEGORY_INVALID` is the only thing that would ever mention
-it. So the tree marks leaves and folders with **two different glyphs and two
-different words**, and the form carries a live explainer. **Do not reduce that to
+it. So every card and row carries `CategoryKind`, which shows leaves and folders
+with **two different glyphs and two different words**. The summary card repeats
+that as a legend, and the form carries a live explainer. **Do not reduce that to
 a colour**: the palette has two jobs and neither is "category kind".
 
 **2. Axis versus facet is only discoverable on the storefront.**
@@ -117,10 +122,15 @@ their delete and rethrow.
 `CategoryFormValues` would carry a stale `product_type` from a row nobody opened
 and silently change a category's type.
 
-**8. The reorder is silent on success and loud on failure.**
-No notification for a successful drop — the tree already moved, and twenty drops
-would be twenty toasts. A rejected drop _must_ notify, or the tree shows an
-arrangement the server refused.
+**8. A move is silent on success and loud on failure.**
+Moves are Move left/right (cards) or up/down (rows) in each category's menu,
+not drag. That follows the owner's ↑/↓ decision of 2026-12-10, and a drag would
+fight the carousel's swipe. `useMoveCategory` plans with `planMove`
+(`lib/positions.ts`), which renumbers tied siblings once. There is no
+notification for a successful move, because the card already moved. A refused
+or half-applied move _must_ notify and reload, or the screen shows an order the
+server does not hold. A move to a different parent goes through the edit form's
+_Inside_ field.
 
 **9. Depth and cycles are enforced by absence, not by refusal.**
 A node at depth 3 has no "add inside" action, and the parent picker omits the
@@ -168,18 +178,18 @@ none is here.
 
 ## What not to touch
 
-- The leaf/folder distinction on a tree row — risk 1.
+- The leaf/folder badge (`CategoryKind`) on every card and row — risk 1.
 - The two switch explainers — risk 2.
 - The absence of mutation hooks for departments, brands and product types —
   risk 3. Adding them rebuilds the shell.
 - `reorderCategory`'s two-field payload — risk 7.
-- The silence on a successful reorder — risk 8.
+- The silence on a successful move — risk 8.
 - The parent picker's filtering — risk 9. It is three of the four
   `TREE_INVALID` causes, prevented.
 - The `is_active && logo` guard on the brand logo cell — risk 12.
 - `keepMounted={false}` on the tab panels. Keeping four mounted fetches six
   lists on first paint and leaves three tables' state alive behind a tab nobody
   is looking at.
-- `light-dark()` in `category-tree.module.css`. `design-system.md` §6: the
+- `light-dark()` in the category card and branch `.module.css` files. `design-system.md` §6: the
   pipeline lowers it into nothing. Both schemes are written against
   `[data-mantine-color-scheme="dark"]`.

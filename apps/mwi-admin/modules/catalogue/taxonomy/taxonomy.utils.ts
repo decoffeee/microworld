@@ -105,3 +105,18 @@ export function depthUnder(
 
 /** The API's hard ceiling. A child of a depth-3 category is refused. */
 export const MAX_CATEGORY_DEPTH = 3;
+
+/**
+ * One line of counts for a category card: the products under it, and how many
+ * categories sit directly inside it. A category at the depth ceiling cannot
+ * hold others, so the "inside" count is left off rather than shown as a
+ * permanent zero.
+ */
+export function categorySummary(node: CategoryNode): string {
+  const products = node.product_count_total;
+  const parts = [`${products} ${products === 1 ? "product" : "products"}`];
+  if (node.depth < MAX_CATEGORY_DEPTH) {
+    parts.push(`${node.children.length} inside`);
+  }
+  return parts.join(" · ");
+}
