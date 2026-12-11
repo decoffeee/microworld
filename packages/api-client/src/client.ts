@@ -40,7 +40,8 @@ function isEnvelope(payload: unknown): payload is ApiEnvelope {
  * 2. **Envelope unwrap** — `{ success, data, meta }` becomes `response.data`,
  *    with `meta` attached to the response (see `ApiResponse`).
  * 3. **Single-flight 401 refresh** — concurrent 401s share one refresh call,
- *    then each original request is replayed once.
+ *    then each original request is replayed once. Only requests that sent an
+ *    auth header are refreshed; any other 401 is rejected as-is.
  */
 export function configureApiClient(config: ApiClientConfig): ApiClient {
   const {
@@ -114,10 +115,17 @@ export function configureApiClient(config: ApiClientConfig): ApiClient {
       const request = error.config as RetriableConfig | undefined;
       const status = error.response?.status;
 
+      // Only a request that carried a credential can have an expired one. A
+      // 401 on an unauthenticated call (login, password reset) is that
+      // endpoint's own answer — e.g. `AUTH_MFA_REQUIRED` — and must reach the
+      // caller unchanged, not trigger a refresh and a sign-out.
+      const sentCredential = Boolean(request?.headers?.has(authHeader));
+
       const canRetry =
         status === 401 &&
         Boolean(refreshEndpoint) &&
         Boolean(request) &&
+        sentCredential &&
         !request?._peppermintRetried;
 
       if (!canRetry || !request) return Promise.reject(error);
