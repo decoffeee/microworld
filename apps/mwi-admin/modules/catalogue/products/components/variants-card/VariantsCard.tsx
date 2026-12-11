@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
 import { useFormInstance } from "@peppermint/admin";
-import { Text } from "@peppermint/ui";
+import { Divider, Stack, Text } from "@peppermint/ui";
 
 import type { ProductEditorValues } from "../../products.types";
 import { EditorCard } from "../editor-card";
@@ -17,9 +19,10 @@ import { VariantGrid } from "./VariantGrid";
  * - **A type with no options** (most accessories): the product is one thing
  *   with one price, so the card is plain price and SKU fields. Nobody is made
  *   to "add a variant" to a mouse mat.
- * - **A type with options** (RAM, storage, colour): a generator that builds
- *   every combination of the values picked, over a grid where each row is
- *   edited in place.
+ * - **A type with options** (RAM, storage, colour): the grid of what is
+ *   sold, each row edited in place. "Add new variants" opens the generator
+ *   below a divider — it builds every combination of the values picked — and
+ *   it closes again once the rows are added.
  *
  * Either way a variant is a row in the page's one form, saved by the page's
  * one Save — there is no modal and no second submit.
@@ -28,6 +31,7 @@ export function VariantsCard() {
   const { form } = useFormInstance<ProductEditorValues>();
   const { productTypeId, axisAttributes, attributesPending } =
     useProductEditor();
+  const [adding, setAdding] = useState(false);
 
   const hasAxes = axisAttributes.length > 0;
   // More than one row on a type without options cannot be saved; the grid is
@@ -52,10 +56,16 @@ export function VariantsCard() {
       );
     }
     if (single) return <SingleVariantFields />;
+    if (!hasAxes) return <VariantGrid />;
     return (
       <>
-        {hasAxes ? <VariantGenerator /> : null}
-        <VariantGrid />
+        <VariantGrid hideAdd={adding} onAddRequest={() => setAdding(true)} />
+        {adding ? (
+          <Stack gap="sm">
+            <Divider label="New variants" labelPosition="left" />
+            <VariantGenerator onClose={() => setAdding(false)} />
+          </Stack>
+        ) : null}
       </>
     );
   };

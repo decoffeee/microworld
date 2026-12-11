@@ -38,7 +38,7 @@ longer has those screens. `content`, `promotions` and `backups` were added.
 
 | File                            | Source                                     | Version | Was   |
 | ------------------------------- | ------------------------------------------ | ------- | ----- |
-| `_project/core-INTEGRATION.md`  | `backend/core/docs/INTEGRATION.md`         | 1.31.0  | 1.6.0 |
+| `_project/core-INTEGRATION.md`  | `backend/core/docs/INTEGRATION.md`         | 1.32.0  | 1.31.0 |
 | `_project/FRONTEND_README.md`   | `FRONTEND_README.md`                       | 1.0.0   | 1.0.0 |
 | `_project/project_overview.txt` | `concepts/project_overview.txt`            | —       | —     |
 | `_project/registry_export.json` | `backend/core/policy_engine/docs/…`        | 254 eps | 130   |
@@ -47,12 +47,14 @@ longer has those screens. `content`, `promotions` and `backups` were added.
 | `inventory/INTEGRATION.md`      | `backend/inventory/docs/INTEGRATION.md`    | 1.16.1  | 1.2.0 |
 | `company/INTEGRATION.md`        | `backend/company/docs/INTEGRATION.md`      | 1.4.1   | 1.0.0 |
 | `audit/INTEGRATION.md`          | `backend/audit/docs/INTEGRATION.md`        | 1.2.2   | 1.1.0 |
-| `content/INTEGRATION.md`        | `backend/content/docs/INTEGRATION.md`      | 1.3.0   | new   |
+| `content/INTEGRATION.md`        | `backend/content/docs/INTEGRATION.md`      | 1.4.0   | 1.3.0 |
 | `promotions/INTEGRATION.md`     | `backend/promotions/docs/INTEGRATION.md`   | 1.1.1   | new   |
 | `backups/INTEGRATION.md`        | `backend/backups/docs/INTEGRATION.md`      | 1.0.0   | new   |
 
 Each domain folder also carries `concepts/<app>.txt` and `concepts/<app>_flows.md`
-as of the same date. `promotions` is consumed for **campaigns only** — coupons
+as of the same date. **2026-12-12:** `content` (1.4.0, home Browse sections) and
+`core` (1.32.0) re-taken at `.backend` HEAD `07e97e1`, with content's concepts.
+`promotions` is consumed for **campaigns only** — coupons
 work through the cart, which no app uses.
 
 The version in the `**Version:**` header is the authority, not the last row of

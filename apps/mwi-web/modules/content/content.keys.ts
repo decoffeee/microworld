@@ -4,6 +4,8 @@ export const contentKeys = {
 
   hero: () => [...contentKeys.all, "hero"] as const,
 
+  homeSections: () => [...contentKeys.all, "home-sections"] as const,
+
   collections: () => [...contentKeys.all, "collections"] as const,
   collection: (slug: string) =>
     [...contentKeys.collections(), "detail", slug] as const,

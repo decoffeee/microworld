@@ -496,7 +496,7 @@ export function sectionOfPath(path: string): EditorSection {
 
 /** Every card on the page — the save sections plus the three that share "details". */
 export type EditorAnchor =
-  EditorSection | "status" | "organisation" | "listing" | "warranty";
+  EditorSection | "fill" | "status" | "organisation" | "listing" | "warranty";
 
 const FIELD_ANCHORS: Record<string, EditorAnchor> = {
   brand: "organisation",

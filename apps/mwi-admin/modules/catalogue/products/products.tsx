@@ -77,6 +77,7 @@ export function ModuleProducts() {
       buildProductColumns({
         categoryOptions,
         brandOptions,
+        brands,
         actions: {
           canDelete,
           onPublish: (row) => publish.mutate(row.id),
@@ -85,7 +86,7 @@ export function ModuleProducts() {
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt only when the option lists or the gate change
-    [categoryOptions, brandOptions, canDelete],
+    [categoryOptions, brandOptions, brands, canDelete],
   );
 
   return (

@@ -23,10 +23,9 @@ items 8, 12 and 13).
 - [ ] **Seed swatch data.** The seeded `colour` attributes have no `display_as: swatch` and their
       values no `swatch_hex`. Cards therefore show no colour dots, and the explore colour filter
       and product colour options are empty.
-- [ ] **Categories for the home category tabs** (product decision, D2). Only Mac, iPhone, iPad and
-      AirPods map to a seeded category (`laptops`, `smartphones`, `tablets`, `wireless-earbuds`,
-      each with `brands=apple`). Apple Watch, Apple Vision Pro, AirTag, Apple TV 4K, HomePod,
-      Accessories and Apple Gift Card need categories, or the tabs should be revised.
+- [x] **Categories for the home category tabs** (product decision, D2). Resolved by content
+      1.4.0: staff pin categories to the home Browse section in `mwi-admin`, and the tabs follow.
+      An Apple-only tab is an Apple subcategory created in Taxonomy and pinned.
 - [ ] **`.env.development.example`**: the backend README's quick start copies it, but it does not
       exist in the repository.
 

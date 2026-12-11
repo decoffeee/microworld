@@ -1,75 +1,90 @@
 "use client";
 
-import { Box, SimpleGrid, Stack, Text } from "@peppermint/ui";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+
+import {
+  Anchor,
+  Box,
+  Group,
+  Image,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Text,
+  UnstyledButton,
+} from "@peppermint/ui";
+import { ArrowRightIcon, SquaresFourIcon } from "@peppermint/ui/icons";
+
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { Section, SectionHeading } from "@/components/Section";
 import { GRID, SPACING } from "@/config/theme/tokens";
-import { useCategoryProducts } from "../../api/products";
-import { useState } from "react";
+import { mediaUrl } from "@/lib/media";
+import { toCardProducts } from "@/modules/catalogue";
+import { useHomeSections } from "@/modules/content";
+
+import type { CategoryTabProps } from "./category.types";
 import styles from "./category.module.css";
 
-/** The catalogue scope behind a tab: a category slug, narrowed to brands. */
-interface CategoryScope {
-  category: string;
-  brands?: string[];
+/** Placeholder tabs while the sections load. */
+const TAB_SKELETON_COUNT = 6;
+
+const TAB_COLS = { base: 4, sm: 6, md: 8, lg: 11 };
+
+/**
+ * One tab: the category's image (a neutral icon when it has none) and the
+ * staff's label. A button, so the row is reachable and operable by keyboard;
+ * `aria-pressed` says which one the rail below shows.
+ */
+function CategoryTab({ section, selected, onSelect }: CategoryTabProps) {
+  const image = mediaUrl(section.category.image_url);
+
+  return (
+    <UnstyledButton
+      aria-pressed={selected}
+      className={selected ? styles.categoryItemActive : styles.categoryItem}
+      onClick={() => onSelect(section.id)}
+    >
+      <Box className={styles.categoryImage}>
+        {image ? (
+          <Image alt="" className={styles.categoryPicture} src={image} />
+        ) : (
+          <SquaresFourIcon aria-hidden className={styles.categoryIcon} />
+        )}
+      </Box>
+      <Text
+        className={styles.categoryLabel}
+        fz={{ base: "0.7rem", sm: "xs", lg: "sm" }}
+      >
+        {section.heading}
+      </Text>
+    </UnstyledButton>
+  );
 }
 
 /**
- * The tab list stays built-in — the backend has no icons (D2). Each tab that has
- * a backend category carries its scope, and the rail below lists it. Tabs without
- * one show an empty rail until the catalogue has a matching category
- * (`pending-integration.md`).
+ * "Browse based on categories" — the categories staff pin in the admin
+ * (`content/public/home-sections/`), each a tab over a rail of its top
+ * products as the backend ranks them. Every row arrives with its products, so
+ * switching tabs makes no request.
+ *
+ * Nothing pinned, or the read failing, leaves the section out entirely: the
+ * home page goes on without it rather than showing an empty frame.
  */
-const APPLE: string[] = ["apple"];
-
-const CATEGORIES: Array<{
-  id: string;
-  label: string;
-  icon: string;
-  scope?: CategoryScope;
-}> = [
-  {
-    id: "mac",
-    label: "Mac",
-    icon: "🖥️",
-    scope: { category: "laptops", brands: APPLE },
-  },
-  {
-    id: "iphone",
-    label: "iPhone",
-    icon: "📱",
-    scope: { category: "smartphones", brands: APPLE },
-  },
-  {
-    id: "ipad",
-    label: "iPad",
-    icon: "📑",
-    scope: { category: "tablets", brands: APPLE },
-  },
-  { id: "apple-watch", label: "Apple Watch", icon: "⌚" },
-  { id: "apple-vision", label: "Apple Vision Pro", icon: "🥽" },
-  {
-    id: "airpods",
-    label: "AirPods",
-    icon: "🎧",
-    scope: { category: "wireless-earbuds", brands: APPLE },
-  },
-  { id: "airtag", label: "AirTag", icon: "🔍" },
-  { id: "apple-tv", label: "Apple TV 4K", icon: "📺" },
-  { id: "homepod", label: "HomePod", icon: "🔊" },
-  { id: "accessories", label: "Accessories", icon: "🎒" },
-  { id: "gift-card", label: "Apple Gift Card", icon: "🎁" },
-];
-
 export function HomeCategory() {
-  const [selectedCategory, setSelectedCategory] = useState<string>("mac");
-  const selectedScope = CATEGORIES.find(
-    (category) => category.id === selectedCategory,
-  )?.scope;
-  const { data: products = [], isLoading } = useCategoryProducts(selectedScope);
+  const { data: sections = [], isLoading } = useHomeSections();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const skeletonArray = Array(GRID.railSkeletonCount).fill(null);
+  // A tab that disappears on a refetch falls back to the first.
+  const selected =
+    sections.find((section) => section.id === selectedId) ?? sections[0];
+  const products = useMemo(
+    () => toCardProducts(selected?.products ?? []),
+    [selected],
+  );
+
+  if (!isLoading && !selected) return null;
 
   return (
     <Section>
@@ -79,31 +94,20 @@ export function HomeCategory() {
       />
 
       <Stack my={SPACING.blockMy}>
-        <SimpleGrid cols={{ base: 4, sm: 6, md: 8, lg: 11 }} spacing="xs">
-          {CATEGORIES.map((category, idx) => (
-            <Reveal key={category.id} index={idx}>
-              <Box
-                className={
-                  selectedCategory === category.id
-                    ? styles.categoryItemActive
-                    : styles.categoryItem
-                }
-                onClick={() => setSelectedCategory(category.id)}
-              >
-                <Box className={styles.categoryImage}>
-                  <Text fz={{ base: "1.5rem", sm: "1.75rem", lg: "2rem" }}>
-                    {category.icon}
-                  </Text>
-                </Box>
-                <Text
-                  fz={{ base: "0.7rem", sm: "xs", lg: "sm" }}
-                  className={styles.categoryLabel}
-                >
-                  {category.label}
-                </Text>
-              </Box>
-            </Reveal>
-          ))}
+        <SimpleGrid cols={TAB_COLS} spacing="xs">
+          {isLoading
+            ? Array.from({ length: TAB_SKELETON_COUNT }, (_, idx) => (
+                <Skeleton key={idx} h={88} />
+              ))
+            : sections.map((section, idx) => (
+                <Reveal key={section.id} index={idx}>
+                  <CategoryTab
+                    onSelect={setSelectedId}
+                    section={section}
+                    selected={section.id === selected?.id}
+                  />
+                </Reveal>
+              ))}
         </SimpleGrid>
       </Stack>
 
@@ -113,7 +117,7 @@ export function HomeCategory() {
         my={SPACING.blockMy}
       >
         {isLoading
-          ? skeletonArray.map((_, idx) => (
+          ? Array.from({ length: GRID.railSkeletonCount }, (_, idx) => (
               <Reveal key={idx} index={idx}>
                 <ProductCard isLoading />
               </Reveal>
@@ -124,6 +128,21 @@ export function HomeCategory() {
               </Reveal>
             ))}
       </SimpleGrid>
+
+      {selected ? (
+        <Group justify="flex-end">
+          <Anchor
+            component={Link}
+            href={`/explore?category=${encodeURIComponent(selected.category.slug)}`}
+            size="sm"
+          >
+            <Group component="span" gap={4} wrap="nowrap">
+              See all {selected.category.name}
+              <ArrowRightIcon aria-hidden size={14} />
+            </Group>
+          </Anchor>
+        </Group>
+      ) : null}
     </Section>
   );
 }

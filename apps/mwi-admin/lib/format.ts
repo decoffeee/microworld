@@ -91,6 +91,42 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
   return formatDay(then);
 }
 
+function startOfDay(time: number): number {
+  const day = new Date(time);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+/**
+ * When something last happened, in calendar days, the way a person says it:
+ * `Today, 14:05` · `Yesterday, 09:30` · `3 days ago` · `2 weeks ago`, then the
+ * date itself (`12 Aug`, with the year when it is not this one).
+ *
+ * Calendar days, not 24-hour blocks: something edited at 23:50 is "Yesterday"
+ * at 00:10, which is what the reader means by it.
+ */
+export function formatDaysAgo(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+
+  const days = Math.round(
+    (startOfDay(now.getTime()) - startOfDay(then)) / DAY_MS,
+  );
+  if (days <= 0) return `Today, ${formatClock(iso)}`;
+  if (days === 1) return `Yesterday, ${formatClock(iso)}`;
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) {
+    const weeks = Math.floor(days / 7);
+    return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+  }
+  return formatDay(then, yearOf(then) !== now.getFullYear());
+}
+
+/** `Tue 2 Sep 2026, 14:05` — the exact moment, for a tooltip under a relative date. */
+export function formatMoment(iso: string): string {
+  return `${formatEdition(iso)}, ${formatClock(iso)}`;
+}
+
 /**
  * A window: `12 Aug – 3 Sep`, or `from 12 Aug` while it is still open.
  *

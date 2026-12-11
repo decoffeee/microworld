@@ -15,11 +15,15 @@ export const PRODUCTS_HEADING = "Products";
 export const PRODUCTS_LEAD =
   "Which products are ready to sell, and which are stuck.";
 
-// ─── Status tones — decisions.md §1: two jobs, ink and red ───────────────────
+// ─── Status tones ────────────────────────────────────────────────────────────
+//
+// A product's status is read at a glance down a long list, so each one has its
+// own colour: live is green, unfinished is orange, retired is grey. The word
+// is always in the badge too — colour is never the only signal.
 
 export const PRODUCT_STATUS_TONES: StatusToneMap<ProductStatus> = {
-  draft: { label: "Draft", color: "ink" },
-  published: { label: "Published", color: "gray" },
+  draft: { label: "Draft", color: "orange" },
+  published: { label: "Published", color: "green" },
   archived: { label: "Archived", color: "gray" },
 };
 

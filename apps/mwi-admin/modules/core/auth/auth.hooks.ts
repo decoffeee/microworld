@@ -216,36 +216,32 @@ export function isMfaRequired(error: unknown): boolean {
  */
 export function useSessionRestore(): void {
   const restore = useAuthStore((state) => state.restore);
-  const hasToken = useAuthStore((state) => Boolean(state.accessToken));
-  const beginRestore = useAuthStore((state) => state.beginRestore);
-  const settleRestore = useAuthStore((state) => state.settleRestore);
-  const setSession = useAuthStore((state) => state.signIn);
 
   useEffect(() => {
     if (restore !== "idle") return;
 
+    const store = useAuthStore.getState();
+
     // Already signed in — a soft navigation into the gate, not a cold load.
-    if (hasToken) {
-      settleRestore();
+    if (store.accessToken) {
+      store.settleRestore();
       return;
     }
 
-    let cancelled = false;
-    beginRestore();
+    store.beginRestore();
 
+    // **No cancellation, on purpose.** `beginRestore` changes `restore`, which
+    // re-runs this effect — a cleanup flag would discard the in-flight answer,
+    // `settleRestore` would never run, and the gate would sit on the splash
+    // forever. The store is the guard instead: a session established while
+    // this was in flight is never overwritten, and settling is idempotent.
     void refreshSession()
       .then((result) => {
-        if (cancelled) return;
-        if (result) setSession(result);
+        const current = useAuthStore.getState();
+        if (result && !current.accessToken) current.signIn(result);
       })
-      .finally(() => {
-        if (!cancelled) settleRestore();
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [restore, hasToken, beginRestore, settleRestore, setSession]);
+      .finally(() => useAuthStore.getState().settleRestore());
+  }, [restore]);
 }
 
 /**

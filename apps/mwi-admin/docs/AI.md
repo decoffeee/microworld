@@ -41,7 +41,7 @@ authenticate 1.7.2, audit, backups).
 dropped whole. That is **not** the guard: each of those routes refuses on its
 own, because a URL can be typed and only the route can say no.
 
-The rail carries sixteen rows in six groups — Overview, Catalogue, Storefront,
+The rail carries seventeen rows in six groups — Overview, Catalogue, Storefront,
 Promotions, Store, Platform — and **a row is added in the same change as the
 route it points at.** The command palette (`layouts/admin-layout/components`)
 searches products, collections and campaigns and lists every destination.
@@ -80,6 +80,7 @@ Every route below is `app/(admin)/…` unless the Layout column says otherwise.
 | `/catalogue/products` ·`/new` ·`/[id]`     | `ModuleProducts` · `ModuleProductNew` · `ModuleProductEdit` | `app/(admin)/layout.tsx`                                                           |
 | `/catalogue/stock` ·`/[variantId]`         | `ModuleStock` · `ModuleStockLedger`                         | `app/(admin)/layout.tsx`                                                           |
 | `/storefront/hero`                         | `ModuleHero`                                                | `app/(admin)/layout.tsx`                                                           |
+| `/storefront/browse`                       | `ModuleHomeBrowse`                                          | `app/(admin)/layout.tsx`                                                           |
 | `/storefront/collections` ·`/new` ·`/[id]` | `modules/storefront/collections`                            | `app/(admin)/layout.tsx`                                                           |
 | `/storefront/faq`                          | `ModuleFaq`                                                 | `app/(admin)/layout.tsx`                                                           |
 | `/storefront/blog` ·`/new` ·`/[id]`        | `modules/storefront/blog`                                   | `app/(admin)/layout.tsx`                                                           |
@@ -166,6 +167,7 @@ Every module's type is fixed in `docs/requirements/mwi-admin-rebuild.md`.
 | Products     | `modules/catalogue/products`      | `[MULTI_PAGE]` | `/catalogue/products` ·`/new` ·`/[id]`                                 | `modules/catalogue/products/docs/AI.md`      |
 | Stock        | `modules/catalogue/stock`         | `[MULTI_PAGE]` | `/catalogue/stock` ·`/[variantId]`                                     | `modules/catalogue/stock/docs/AI.md`         |
 | Hero         | `modules/storefront/hero`         | `[CUSTOM]`     | `/storefront/hero`                                                     | `modules/storefront/hero/docs/AI.md`         |
+| Home browse  | `modules/storefront/home-browse`  | `[CONTAINED]`  | `/storefront/browse`                                                   | `modules/storefront/home-browse/docs/AI.md`  |
 | Collections  | `modules/storefront/collections`  | `[MULTI_PAGE]` | `/storefront/collections` ·`/new` ·`/[id]`                             | `modules/storefront/collections/docs/AI.md`  |
 | FAQ          | `modules/storefront/faq`          | `[CUSTOM]`     | `/storefront/faq`                                                      | `modules/storefront/faq/docs/AI.md`          |
 | Blog         | `modules/storefront/blog`         | `[MULTI_PAGE]` | `/storefront/blog` ·`/new` ·`/[id]`                                    | `modules/storefront/blog/docs/AI.md`         |

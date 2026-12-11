@@ -12,6 +12,7 @@ import {
   LockKeyIcon,
   PackageIcon,
   PercentIcon,
+  RowsIcon,
   QuestionIcon,
   SquaresFourIcon,
   StackIcon,
@@ -32,7 +33,7 @@ const ICON_SIZE = 16;
  * ```
  * —            Overview
  * Catalogue    Products · Stock · Structure
- * Storefront   Home hero · Collections · FAQ · Blog · Pages
+ * Storefront   Home hero · Home browse · Collections · FAQ · Blog · Pages
  * Promotions   Campaigns
  * Store        Company profile
  * Platform     Accounts (superadmin) · Audit log · Backups (superadmin) · Security
@@ -102,6 +103,12 @@ export const ADMIN_NAVIGATION: AdminShellNavSection[] = [
         label: "Home hero",
         href: "/storefront/hero",
         icon: createElement(ImageIcon, { size: ICON_SIZE }),
+      },
+      {
+        key: "browse",
+        label: "Home browse",
+        href: "/storefront/browse",
+        icon: createElement(RowsIcon, { size: ICON_SIZE }),
       },
       {
         key: "collections",

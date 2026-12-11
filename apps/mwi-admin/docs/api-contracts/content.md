@@ -1,20 +1,21 @@
 # API Contract — Content
 
-> Synced from: `docs/backend/content/` · backend version **1.3.0** (2026-12-09) ·
-> synced 2026-12-09
+> Synced from: `docs/backend/content/` · backend version **1.4.0** (2026-12-11) ·
+> synced 2026-12-12
 > Global conventions: [`_conventions.md`](./_conventions.md) — read that first.
 > Re-sync with `/sync-api mwi-admin content` when the Change History moves past
-> 1.3.0.
+> 1.4.0.
 
-**Base path:** `/api/v1/content/` · **39 endpoints, of which 29 are this app's**
+**Base path:** `/api/v1/content/` · **45 endpoints, of which 34 are this app's**
 (`admin/…`: pages 5, collections 5, collection items 3 + reorder 1, FAQ 5,
-blog 5, hero 5) **plus the 2 image streams** for staff preview. The 8
-`public/…` reads belong to `apps/mwi-web`. A collection's product grid is not
+blog 5, hero 5, home sections 5) **plus the 2 image streams** for staff
+preview. The 9 `public/…` reads belong to `apps/mwi-web`. A collection's product grid is not
 served here — it is inventory's public listing with `?collection=<slug>`.
 
 Five resources, all staff-authored and storefront-rendered: **policy pages**,
 **collections** (+ ordered items, header and card images), **FAQ items**, **blog
-posts** (+ cover) and **home hero slides**. Not a page builder: bodies are
+posts** (+ cover), **home hero slides** and **home Browse sections** (categories
+pinned to the storefront home). Not a page builder: bodies are
 Markdown without HTML.
 
 ## Deviations from the global conventions
@@ -197,6 +198,21 @@ export interface HeroSlideAdmin {
   created_at: string;
   updated_at: string;
 }
+
+// ── Home Browse sections ─────────────────────────────────────────────────
+
+export interface HomeSectionAdmin {
+  id: string;
+  category: { id: string; name: string; slug: string; is_active: boolean };
+  /** Category active AND its department active. Does NOT count products. */
+  is_visible: boolean;
+  /** `""` when blank — the storefront then shows the category's name. ≤ 80. */
+  heading: string;
+  position: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
 ```
 
 ### Write payloads
@@ -291,6 +307,15 @@ export interface HeroSlideCreate {
 }
 /** `null` clears ONLY display_price, shows_from, shows_until. */
 export type HeroSlideUpdate = Partial<HeroSlideCreate>;
+
+/** JSON only. `null` on any field is a 400 — send `""` to clear `heading`. */
+export interface HomeSectionCreate {
+  category: string; // inventory category id; one section per category
+  heading?: string; // default ""
+  is_published?: boolean; // default false
+  position?: number; // default: highest + 1
+}
+export type HomeSectionUpdate = Partial<HomeSectionCreate>;
 ```
 
 ### Field limits — what the form enforces
@@ -310,6 +335,8 @@ export type HeroSlideUpdate = Partial<HeroSlideCreate>;
 | FAQ, hero  | `position`                        | 0–1,000,000                                                                  |
 | hero       | `quote`                           | required, not blank, ≤ 300, plain text                                       |
 | hero       | `youtube_url`                     | ≤ 200, https YouTube video link (below)                                      |
+| home sect. | `heading`                         | ≤ 80, trimmed; `""` = use the category name                                  |
+| home sect. | `position`                        | 0–1,000,000                                                                  |
 | hero       | `display_price`                   | > 0, ≤ 9999999999.99, ≤ 2 dp, or `null`/`""` to clear                        |
 | collection | `shows_until`                     | later than `shows_from` when both set (checked against the STORED other end) |
 | hero       | `shows_until`                     | same                                                                         |
@@ -378,10 +405,15 @@ All `admin/…` rows: staff Bearer token + `is_staff`; 1000/hour budget.
 | `/content/admin/hero/<id>/`                     | GET    | `content.hero_slide.read`             | `HeroSlideAdmin`                             |
 | `/content/admin/hero/<id>/`                     | PATCH  | `content.hero_slide.update`           | `HeroSlideAdmin`                             |
 | `/content/admin/hero/<id>/`                     | DELETE | `content.hero_slide.delete`           | `{}`                                         |
+| `/content/admin/home-sections/`                 | GET    | `content.home_section.list`           | `HomeSectionAdmin[]`, paginated (≤ 12 rows)  |
+| `/content/admin/home-sections/`                 | POST   | `content.home_section.create`         | `HomeSectionAdmin` (201) — JSON only         |
+| `/content/admin/home-sections/<id>/`            | GET    | `content.home_section.read`           | `HomeSectionAdmin`                           |
+| `/content/admin/home-sections/<id>/`            | PATCH  | `content.home_section.update`         | `HomeSectionAdmin`                           |
+| `/content/admin/home-sections/<id>/`            | DELETE | `content.home_section.delete`         | `{}` (`"Deleted."`) — unpin                  |
 | `/content/collections/<id>/images/<kind>/`      | GET    | `content.storefront.collection_image` | **raw bytes**; `kind` = `header` \| `card`   |
 | `/content/blog/<id>/cover/`                     | GET    | `content.storefront.blog_cover`       | **raw bytes**                                |
 
-Every staff write records one audit event (`page_created` … `hero_slide_deleted`,
+Every staff write records one audit event (`page_created` … `home_section_deleted`,
 plus `collection_item_added/removed`, `collection_items_reordered`). Every
 admin `<id>` is a UUID; a malformed one is `NOT_FOUND`, not a 400.
 
@@ -395,6 +427,7 @@ admin `<id>` is a UUID; a malformed one is `NOT_FOUND`, not a 400.
 - `GET /content/public/blog/` — `BlogCard[]`, published, newest first, paginated.
 - `GET /content/public/blog/<slug>/` — `BlogPostPublic`; 404 unless published.
 - `GET /content/public/hero/` — `HeroSlidePublic[]` (live ∧ visible, with inventory `ProductCard`), ≤ 20, unpaginated.
+- `GET /content/public/home-sections/` — `HomeSectionPublic[] { id, heading, category: { id, name, slug, image_url? }, products: ProductCard[1–16] }`, published ∧ visible ∧ ≥ 1 listed product, display order, ≤ 12, unpaginated; `heading` never blank (falls back to the category name). Products are ranked by the backend (featured → 30-day views → newest), subcategories included; `[]` → hide the section.
 
 All public: `storefront_read` 120/min/IP, `Cache-Control: public, max-age=60` —
 **a staff change can take up to a minute to show on the storefront.** Say so in
@@ -484,6 +517,25 @@ the success toast for publish/unpublish.
 - A `youtube_url` start time (`&t=`) only survives in the URL; the storefront
   embeds by id.
 
+### Home Browse sections
+
+- **≤ 12 sections**, published or not — create past it is
+  `CONTENT_HOME_SECTIONS_FULL` (unlocked check). Disable "Add" at 12.
+- **One section per category** — `CONTENT_HOME_SECTION_CATEGORY_TAKEN` (409) on a
+  second pin or a PATCH moving onto a pinned category. Pick from inventory's
+  staff category list; an inactive category may be staged.
+- **On the storefront exactly when `is_published && is_visible` AND the category
+  (with subcategories) has ≥ 1 listed product.** The last part is not in the
+  admin shape — a published, visible, empty section is silently absent.
+- **The row's products are not chosen here.** The backend ranks them (featured,
+  then 30-day page views, then newest; subcategories included; up to 16). Staff
+  steer a row by featuring products in inventory; hand-picked rows are
+  collections. **No brand narrowing, no icon, no row image** beyond the
+  category's own image.
+- **JSON only.** `null` on any field is a 400; `""` clears `heading`.
+- **Deleting the category in inventory deletes its section** — a PATCH then 404s.
+- Reorder: one `PATCH { position }` per moved section; ties go by creation time.
+
 ## Image uploads
 
 Applies to `header_image`, `card_image` (collections) and `cover_image` (blog).
@@ -529,6 +581,7 @@ Every paginated list: `?page=`, `?page_size=` (default 20, max 100, clamped).
 | FAQ              | question, topic                                         | `position` → `created_at` (oldest first)                                |
 | blog             | title, slug                                             | never-published drafts (newest created) first, then `published_at` desc |
 | hero             | — (`q` ignored)                                         | `position` → `created_at` (oldest first)                                |
+| home sections    | — (no `q`, no filter; `?page_size=12` returns all)      | `position` → `created_at` (oldest first)                                |
 
 `?q=` over 100 characters → `VALIDATION_ERROR` with `details.q` — cap the search
 input at 100. **No status filter (`is_published`), no `ordering` param, no
@@ -558,6 +611,9 @@ drafts.
 | `CONTENT_HERO_PRODUCT_INVALID`            |  400 | hero create/PATCH                             | Inline on the product picker (`details.product`)                                                    |
 | `CONTENT_HERO_WINDOW_INVALID`             |  400 | hero create/PATCH                             | Inline on `shows_until`                                                                             |
 | `CONTENT_HERO_FULL`                       |  400 | hero create                                   | Notification; disable Add at 20 (`details.product`, not a form field)                               |
+| `CONTENT_HOME_SECTION_CATEGORY_INVALID`   |  400 | home section create/PATCH                     | Inline on the category picker (`details.category`); refresh the category list                       |
+| `CONTENT_HOME_SECTION_CATEGORY_TAKEN`     |  409 | home section create/PATCH                     | Inline on the category picker: "Already pinned" — edit that section instead                         |
+| `CONTENT_HOME_SECTIONS_FULL`              |  400 | home section create                           | Notification "unpin one first"; disable Add at 12                                                   |
 | `NOT_FOUND`                               |  404 | detail / write on a deleted id; page past end | Detail → not-found state; mutation → "deleted meanwhile" + invalidate list; list → step back a page |
 | `NOT_FOUND`                               |  404 | image stream                                  | Refresh token, retry once, then placeholder                                                         |
 | `AUTHENTICATION_*`                        |  401 | admin endpoints                               | api-client refresh → sign-out                                                                       |
@@ -624,6 +680,13 @@ Questions for the product owner first, then frontend-side gaps.
     brand/category/department is indistinguishable.
 17. **Product picker** relies on inventory's staff product list; `inventory.md`
     is pinned at 1.2.0 — re-check before building the picker.
+18. **Home Browse sections (1.4.0)** carry no brand narrowing, icon, row image,
+    hand-picked products or per-row count, and the admin shape has no "has
+    listed products" signal. The storefront's hard-coded tabs (emoji icon +
+    `brands=apple`) cannot be reproduced from this contract — a product
+    decision, not a frontend gap.
+19. **No bulk reorder of home sections** — one PATCH per moved section, each
+    audited; a partial failure leaves a mixed order (re-read and retry).
 
 ## The typed layer
 

@@ -21,11 +21,11 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
 4. **Megamenu "More from {department}"** service links (Trade In, Servicing, …): no backend
    source (D1). The column appears only for a department whose name or slug matches a built-in
    menu entry. None of the seeded departments match, so it is absent.
-5. **Home category tabs and their emoji icons** (D2): the tab list stays static. The four tabs
-   that match a catalogue category filter the rail by that category plus `brands=apple`:
-   Mac (`laptops`), iPhone (`smartphones`), iPad (`tablets`) and AirPods (`wireless-earbuds`).
-   Apple Watch, Apple Vision Pro, AirTag, Apple TV 4K, HomePod, Accessories and Apple Gift Card
-   have no category, so their rail is empty.
+5. ~~**Home category tabs and their emoji icons** (D2)~~ — **resolved 2026-12-12**
+   (`dev/home-category-tabs`): the tabs are the categories staff pin in `mwi-admin` →
+   Storefront › Home browse (content 1.4.0, `public/home-sections/`). A tab shows the
+   category's image and the staff label; its rail is the backend's top 16 for the category,
+   every brand (no `brands=apple` scope, no emoji icons).
 6. **Home sale subtitle** "Five deals, live until Sunday." is static copy.
 7. **Product page**: "FREE SHIPPING AVAILABLE" has no field and stays on (D7). Rating
    audience, emojis and use-case breakdown have no source and are not rendered anywhere, so

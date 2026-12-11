@@ -1,13 +1,14 @@
 /**
- * The public content layer: the home hero, the featured collections, the FAQ
- * and the blog. Data only — the screens live in `home`, `featured`, `faq` and
- * `blog`.
+ * The public content layer: the home hero, the home Browse sections, the
+ * featured collections, the FAQ and the blog. Data only — the screens live
+ * in `home`, `featured`, `faq` and `blog`.
  */
 
 export * from "./content.types";
 
 export {
   fetchHeroSlides,
+  fetchHomeSections,
   fetchCollections,
   fetchCollection,
   fetchFaq,
@@ -18,6 +19,7 @@ export {
 
 export {
   useHeroSlides,
+  useHomeSections,
   useCollections,
   useCollection,
   useFaq,

@@ -132,7 +132,12 @@ export async function refreshSession(): Promise<SignInResult | null> {
     // and `withCredentials` on the client sends it. In development the
     // api-client's own interceptor supplies `refresh` from the store.
     const { data } = await api.post<RefreshResponse>("/auth/refresh/", {});
-    const me = await fetchMe();
+    // The new token is not in the store yet — the caller writes token and user
+    // in one `set` — so the request interceptor has nothing to attach. Without
+    // this header `me` 401s and every restore fails.
+    const { data: me } = await api.get<User>("/auth/me/", {
+      headers: { Authorization: `Bearer ${data.access}` },
+    });
     return { accessToken: data.access, refreshToken: data.refresh, user: me };
   } catch {
     // No cookie, an expired credential, or a revoked family. All of them mean

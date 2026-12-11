@@ -45,6 +45,7 @@ import { EditorHeader } from "../editor-header";
 import { FiltersCard } from "../filters-card";
 import { MediaCard } from "../media-card";
 import { OrganisationCard } from "../organisation-card";
+import { QuickFillCard } from "../quick-fill-card";
 import { RelatedCard } from "../related-card";
 import { SaveBar } from "../save-bar";
 import { SearchListingCard } from "../search-listing-card";
@@ -382,6 +383,7 @@ function EditorBody({ initialProduct, initial, bridge }: EditorBodyProps) {
           <Grid align="flex-start" gap="md">
             <Grid.Col span={{ base: 12, lg: 8 }}>
               <Stack gap="md">
+                <QuickFillCard />
                 <DetailsCard />
                 <MediaCard />
                 <VariantsCard />
