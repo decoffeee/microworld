@@ -24,6 +24,12 @@ import Link from "next/link";
 
 const REVEAL_PX = 52;
 
+const SWATCH_PX = 16;
+
+/** Line heights for the two-line title and description slots. */
+const TITLE_LH = 1.2;
+const DESCRIPTION_LH = 1.5;
+
 const DEFAULT_GROUP = "product";
 
 export interface Product {
@@ -68,12 +74,12 @@ export function ProductCard({
         <Stack pb="md">
           <Skeleton h={MEDIA.cardImageH} />
           <Group justify="center" gap={3} px="md">
-            <Skeleton h={16} w={16} circle />
-            <Skeleton h={16} w={16} circle />
-            <Skeleton h={16} w={16} circle />
+            <Skeleton h={SWATCH_PX} w={SWATCH_PX} circle />
+            <Skeleton h={SWATCH_PX} w={SWATCH_PX} circle />
+            <Skeleton h={SWATCH_PX} w={SWATCH_PX} circle />
           </Group>
-          <Skeleton h={20} px="md" />
           <Skeleton h={40} px="md" />
+          <Skeleton h={36} px="md" />
           <Skeleton h={20} px="md" />
         </Stack>
       </Paper>
@@ -132,79 +138,108 @@ export function ProductCard({
         }}
       >
         <Stack>
-          <Image
-            px={{ base: "md", lg: "xl" }}
-            h={MEDIA.cardImageH}
-            fit="contain"
-            src={product.image}
-            alt={product.title}
-          />
+          {/* Image and swatches sit closer together than the other rows. */}
+          <Stack gap="xs">
+            {/* Fixed frame: every card's image slot is the same size whatever
+              dimensions the API serves. The image scales down (or up) to fit
+              inside it without cropping; a product with no image keeps the
+              empty slot so the card rows stay aligned. */}
+            <Box
+              h={MEDIA.cardImageH}
+              w="100%"
+              style={{ flexShrink: 0, overflow: "hidden" }}
+            >
+              {product.image && (
+                <Image
+                  h="100%"
+                  w="100%"
+                  fit="contain"
+                  src={product.image}
+                  alt={product.title}
+                />
+              )}
+            </Box>
 
-          {product.colors && product.colors.length > 0 && (
-            <Group justify="center" gap={3} px={{ base: 0, lg: "md" }}>
-              {product.colors.map((color, idx) => (
-                <ColorSwatch key={idx} size={16} color={color} />
+            {/* Every row below has a fixed height and always renders, even
+              when its data is missing, so the rows line up across cards. */}
+            <Group
+              justify="center"
+              gap={3}
+              px={{ base: 0, lg: "md" }}
+              h={SWATCH_PX}
+              wrap="nowrap"
+              style={{ overflow: "hidden" }}
+            >
+              {product.colors?.map((color, idx) => (
+                <ColorSwatch key={idx} size={SWATCH_PX} color={color} />
               ))}
             </Group>
-          )}
+          </Stack>
 
-          <Text
-            px={{ base: 0, lg: "md" }}
-            lh={1.2}
-            fz={{ base: "sm", lg: "md" }}
-            fw={500}
-          >
-            {product.title}
-          </Text>
+          {/* Name, description and price read as one block: minimal gaps. */}
+          <Stack gap={4}>
+            <Text
+              px={{ base: 0, lg: "md" }}
+              lh={TITLE_LH}
+              h={`${TITLE_LH * 2}em`}
+              fz={{ base: "sm", lg: "md" }}
+              fw={500}
+              lineClamp={2}
+            >
+              {product.title}
+            </Text>
 
-          <Text
-            px={{ base: 0, lg: "md" }}
-            size="xs"
-            opacity={0.75}
-            lineClamp={2}
-          >
-            {product.description}
-          </Text>
+            <Text
+              px={{ base: 0, lg: "md" }}
+              size="xs"
+              lh={DESCRIPTION_LH}
+              h={`${DESCRIPTION_LH * 2}em`}
+              opacity={0.75}
+              lineClamp={2}
+            >
+              {product.description}
+            </Text>
 
-          <Group
-            justify="space-between"
-            px={{ base: 0, lg: "md" }}
-            gap="xs"
-            wrap="nowrap"
-            align="center"
-          >
-            {/* Each amount stays on one line; the pair wraps as a unit when
+            <Group
+              justify="space-between"
+              px={{ base: 0, lg: "md" }}
+              gap="xs"
+              wrap="nowrap"
+              align="center"
+            >
+              {/* Each amount stays on one line; the pair wraps as a unit when
                 the card is only half a phone screen wide. */}
-            <Group gap={6} wrap="wrap" style={{ minWidth: 0 }}>
-              <Text size="sm" fw={500} style={{ whiteSpace: "nowrap" }}>
-                Rs. {product.price.toLocaleString()}
-              </Text>
-              {product.originalPrice && (
-                <Text
-                  size="xs"
-                  c="brand.6"
-                  opacity={0.5}
-                  td="line-through"
-                  style={{ whiteSpace: "nowrap" }}
-                >
-                  Rs. {product.originalPrice.toLocaleString()}
+              <Group gap={6} wrap="wrap" style={{ minWidth: 0 }}>
+                <Text size="sm" fw={500} style={{ whiteSpace: "nowrap" }}>
+                  Rs. {product.price.toLocaleString()}
                 </Text>
-              )}
-              {discount !== null && (
-                <Text
-                  size="xs"
-                  fw={600}
-                  c={SALE.textColor}
-                  style={{ whiteSpace: "nowrap" }}
-                >
-                  {discount}% off
-                </Text>
-              )}
+                {product.originalPrice && (
+                  <Text
+                    size="xs"
+                    c="brand.6"
+                    opacity={0.5}
+                    td="line-through"
+                    style={{ whiteSpace: "nowrap" }}
+                  >
+                    Rs. {product.originalPrice.toLocaleString()}
+                  </Text>
+                )}
+                {discount !== null && (
+                  <Text
+                    size="xs"
+                    fw={600}
+                    c={SALE.textColor}
+                    style={{ whiteSpace: "nowrap" }}
+                  >
+                    {discount}% off
+                  </Text>
+                )}
+              </Group>
+              <ActionIcon component="div" color="dark" variant="subtle">
+                <ArrowUpRightIcon weight="bold" />
+              </ActionIcon>
             </Group>
-            <ActionIcon component="div" color="dark" variant="subtle">
-              <ArrowUpRightIcon weight="bold" />
-            </ActionIcon>
-          </Group>
+          </Stack>
         </Stack>
       </Box>
 

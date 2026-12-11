@@ -2,8 +2,8 @@
 
 import {
   Badge,
+  Box,
   Button,
-  Center,
   Divider,
   Grid,
   Group,
@@ -31,18 +31,28 @@ export function ProductGallery({ product }: { product: PropProductData }) {
   }
 
   return (
-    <div style={{ height: "calc(100vh - 90px)", position: "sticky", top: 93 }}>
-      <Center pt="xl">
+    <div
+      style={{
+        height: "calc(100vh - 90px)",
+        position: "sticky",
+        top: 93,
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {/* The active image takes every pixel the thumbnails and the order bar
+          leave free; it scales to fit without cropping. */}
+      <Box flex={1} mih={0} pt="xl" px="xl">
         <Image
-          h={500}
-          w={{ base: 300, lg: 500 }}
+          h="100%"
+          w="100%"
           src={product?.images[selectedImage]}
           alt={product.shortName}
           fit="contain"
         />
-      </Center>
+      </Box>
 
-      <Group justify="center" gap="xs">
+      <Group justify="center" gap="xs" px="xl" pb="sm">
         {product?.images.map((src, i) => (
           <Image
             key={i}
@@ -67,7 +77,7 @@ export function ProductGallery({ product }: { product: PropProductData }) {
         ))}
       </Group>
 
-      <div style={{ position: "absolute", width: "100%", bottom: 0 }}>
+      <div style={{ flexShrink: 0 }}>
         <Divider />
         <Grid columns={7} gap={0} align="center">
           <Grid.Col span={5} px="xl" py="lg">
@@ -130,6 +140,7 @@ export function ProductGallery({ product }: { product: PropProductData }) {
             </Button>
           </Grid.Col>
         </Grid>
+        <Divider />
       </div>
     </div>
   );

@@ -281,3 +281,5 @@ colours.
       in the network tab (120/min/IP is shared by everyone behind one NAT)
 - [ ] Confirm the fixtures mode still runs (`NEXT_PUBLIC_USE_FIXTURES=true`). Partial: it type-checks and builds, and all 8 routes return 200 from the running dev server (server render only)
 - [x] Commit, push the branch, then ask whether you want a review
+
+- [x] Claude-only review: 11 findings, 9 fixed in dec43d5; #8 (curated sort) documented in pending-integration.md #21; #11 (gallery ?w=1024) not applicable, no zoom.

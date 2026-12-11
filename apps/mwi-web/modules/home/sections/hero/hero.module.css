@@ -14,3 +14,137 @@
     text-align: right;
   }
 }
+
+/* Lets a horizontal swipe change the slide while the page still scrolls. */
+.stage {
+  touch-action: pan-y;
+}
+
+/*
+ * The chapter rail under the copy: one hairline per slide. The active chapter
+ * is wider and its line fills as its time runs out; hovering or focusing
+ * another chapter opens it to show the product it holds.
+ */
+.rail {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xl);
+}
+
+.segments {
+  display: flex;
+  flex: 1;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  min-width: 0;
+}
+
+.segment {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--mantine-spacing-sm) 0 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-white);
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.6;
+  transition:
+    flex-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+
+.segment[data-state="active"] {
+  flex-grow: 5;
+  opacity: 1;
+}
+
+.segment:hover,
+.segment:focus-visible {
+  flex-grow: 5;
+  opacity: 1;
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--mantine-color-white);
+  outline-offset: 2px;
+}
+
+.track {
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--mantine-color-white) 30%, transparent);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--mantine-color-white);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.segment[data-state="done"] .fill {
+  transform: scaleX(1);
+}
+
+.segment[data-state="active"] .fill {
+  animation: heroFill var(--hero-slide-duration) linear forwards;
+  animation-play-state: var(--hero-play-state);
+}
+
+.label {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.numeral {
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.segment[data-state="active"] .name,
+.segment:hover .name,
+.segment:focus-visible .name {
+  opacity: 0.75;
+}
+
+/* On phones the chapters are too narrow for numerals: only the open one
+   keeps its label. */
+@media (max-width: 48em) {
+  .segment:not([data-state="active"]) .label {
+    visibility: hidden;
+  }
+}
+
+@keyframes heroFill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Nothing auto-advances under reduced motion, so the open chapter is simply
+   shown full and the rail stops resizing. */
+@media (prefers-reduced-motion: reduce) {
+  .segment {
+    transition: none;
+  }
+
+  .segment[data-state="active"] .fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}

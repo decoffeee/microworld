@@ -10,6 +10,8 @@ export function ProductSpecHighlights({
 }: {
   product: PropProductData;
 }) {
+  if (product.specHighlights.length === 0) return null;
+
   return (
     <>
       <Divider />
@@ -19,7 +21,7 @@ export function ProductSpecHighlights({
             Spec Highlights
           </Text>
           <SimpleGrid cols={{ base: 2, lg: 3 }} spacing="xs">
-            {(product.specHighlights ?? []).map((spec) => (
+            {product.specHighlights.map((spec) => (
               <Box key={spec.label}>
                 <Group gap="xs" wrap="nowrap" align="flex-start">
                   <StarIcon weight="fill" size={14} />

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ActionIcon,
+  Button,
   Spotlight,
   spotlight,
   useDebouncedValue,
@@ -11,7 +12,7 @@ import {
 import type { SpotlightActionGroupData } from "@peppermint/ui";
 import { MagnifyingGlassIcon } from "@peppermint/ui/icons";
 
-import { NAV_PAGES, exploreScopeHref } from "@/config/navigation";
+import { NAV_PAGES, exploreHref, exploreScopeHref } from "@/config/navigation";
 import { LAYOUT } from "@/config/theme/tokens";
 import {
   productHref,
@@ -88,7 +89,31 @@ export function NavSearch({ transparent }: NavSearchProps) {
   const [debouncedQuery] = useDebouncedValue(query, AUTOCOMPLETE_DEBOUNCE_MS);
   const { data: suggestions } = useAutocomplete(debouncedQuery);
 
+  const term = query.trim();
+
   const actions = useMemo<SpotlightActionGroupData[]>(() => {
+    /**
+     * Listed first so it is the action the spotlight preselects: Enter without
+     * arrowing to a suggestion searches the explore page for the typed term.
+     */
+    const searchGroup: SpotlightActionGroupData[] = term
+      ? [
+          {
+            group: "Search",
+            actions: [
+              {
+                id: "search-explore",
+                label: `Search for "${term}"`,
+                description: "See every match on the explore page",
+                keywords: [term],
+                leftSection: <MagnifyingGlassIcon />,
+                onClick: () => router.push(exploreHref(term)),
+              },
+            ],
+          },
+        ]
+      : [];
+
     const categoryGroups = navCategories.map((category) => ({
       group: category.label,
       actions: category.columns.flatMap((column) =>
@@ -103,6 +128,7 @@ export function NavSearch({ transparent }: NavSearchProps) {
     }));
 
     return [
+      ...searchGroup,
       ...autocompleteGroups(debouncedQuery.trim(), suggestions, (href) =>
         router.push(href),
       ),
@@ -117,7 +143,12 @@ export function NavSearch({ transparent }: NavSearchProps) {
       },
       ...categoryGroups,
     ];
-  }, [router, navCategories, debouncedQuery, suggestions]);
+  }, [router, navCategories, term, debouncedQuery, suggestions]);
+
+  const handleSearch = () => {
+    spotlight.close();
+    router.push(exploreHref(term));
+  };
 
   return (
     <>
@@ -143,6 +174,13 @@ export function NavSearch({ transparent }: NavSearchProps) {
         searchProps={{
           leftSection: <MagnifyingGlassIcon />,
           placeholder: "Search laptops, components, accessories…",
+          rightSection: (
+            <Button size="xs" disabled={!term} onClick={handleSearch}>
+              Search
+            </Button>
+          ),
+          rightSectionWidth: 96,
+          rightSectionPointerEvents: "all",
         }}
       />
     </>

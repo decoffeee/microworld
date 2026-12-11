@@ -15,7 +15,7 @@
 // * VERTICAL RHYTHM
 export const SPACING = {
   /** Space above/below a full page section (home featured, popular, category). */
-  sectionPy: { base: 48, sm: 72, lg: 100 },
+  sectionPy: { base: 24, sm: 36, lg: 48 },
   /** Space above/below a listing page shell (explore, featured collection). */
   pagePy: { base: 32, sm: 48, lg: 64 },
   /** Space between a section heading and the content block under it.
@@ -98,8 +98,17 @@ export const HERO = {
   /** DOM id of the hero section. The nav watches this element to decide
    *  whether it is currently sitting over the film. */
   sectionId: "home-hero",
-  /** How far the film is dimmed so white copy stays legible on top of it. */
-  videoBrightness: 0.45,
+  /** How far the film is dimmed so white copy stays legible on top of it.
+   *  Kept light: the foot-of-frame shade does most of the legibility work. */
+  videoBrightness: 0.72,
+  /** Seconds a slide holds before the hero moves to the next one. */
+  slideSeconds: 9,
+  /** Seconds a new film is given to start playing before it fades in. */
+  filmBootDelay: 0.5,
+  /** Seconds the incoming film takes to fade in over the outgoing one. */
+  filmFade: 1.2,
+  /** Horizontal drag, in pixels, that counts as a swipe to the next slide. */
+  swipeDistance: 60,
   /** Slight overscale, so any player chrome YouTube still paints at the
    *  edges of the frame is cropped out of view. */
   videoScale: 1.08,
@@ -144,6 +153,23 @@ export const INTRO = {
   exitAt: 1.7,
   exitDuration: 0.7,
 };
+
+// * BANNER
+/**
+ * Backgrounds for the full-bleed collection banner (`/featured/[slug]`). Each
+ * collection is given one of these by its slug, so a page keeps the same
+ * gradient between visits. Every stop is a shade 7–9 so the banner's white
+ * copy stays at WCAG AA contrast.
+ */
+export const BANNER = {
+  gradients: [
+    "linear-gradient(135deg, var(--mantine-color-indigo-9) 0%, var(--mantine-color-violet-7) 100%)",
+    "linear-gradient(135deg, var(--mantine-color-dark-8) 0%, var(--mantine-color-blue-8) 100%)",
+    "linear-gradient(135deg, var(--mantine-color-grape-9) 0%, var(--mantine-color-pink-8) 100%)",
+    "linear-gradient(135deg, var(--mantine-color-teal-9) 0%, var(--mantine-color-cyan-8) 100%)",
+    "linear-gradient(135deg, var(--mantine-color-red-9) 0%, var(--mantine-color-orange-8) 100%)",
+  ],
+} as const;
 
 // * SALE
 /**
