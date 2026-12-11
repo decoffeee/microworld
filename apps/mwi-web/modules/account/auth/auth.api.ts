@@ -1,68 +1,96 @@
 /**
- * The customer identity endpoints — `customers/INTEGRATION.md` §7.
+ * The customer identity endpoints — `customers/INTEGRATION.md` §7 (contract 3.x).
  *
- * Four routes, three of them **public**: register, login and refresh need no
- * token; logout needs one. This app talks to the customer issuer only; a staff
- * token here returns `AUTHENTICATION_FAILED`.
+ * Register, login, login/verify and login/resend are **public**; logout needs a
+ * customer token. This app talks to the customer issuer only; a staff token here
+ * returns `AUTHENTICATION_FAILED`.
+ *
+ * Login, verify and logout go out with `SESSION_CALL`: credentials included (in
+ * staging/production the refresh and device-trust credentials are HttpOnly
+ * cookies), and never through the 401 refresh handler (`CUSTOMERS_OTP_REQUIRED`
+ * is a 401 too).
  *
  * `refresh` is not here on purpose — it lives in `lib/api.ts`, because the 401
  * interceptor owns it and it must be single-flight. Calling it from a module would
  * race the interceptor and risk a reuse revocation.
  */
 
-import { post } from "@/lib/api";
+import { SESSION_CALL, post } from "@/lib/api";
 import { FIXTURES_ENABLED } from "@/lib/mode";
 
 import * as fixtures from "./auth.fixtures";
 import type {
   LoginInput,
   LoginResult,
-  Profile,
   RegisterInput,
+  ResendLoginCodeInput,
+  VerifyLoginInput,
 } from "./auth.types";
 
 /**
- * `POST /customers/register/` → **201 Profile, and no tokens.** The shopper has to
- * log in as a second step; there is no auto-sign-in on the contract.
+ * `POST /customers/register/` → **202, empty `data`**, whether or not the address
+ * already had an account. A new address gets an unverified account and a
+ * verification link; a known one gets a "you already have an account" email.
+ * The screen must always say "check your email" and never hint which happened.
  *
- * Throttled **10/hour/IP** — the tightest limit in the project, and per *IP*, not
- * per account. A shared NAT (a café, a campus, an office) can lock out shoppers who
- * have done nothing wrong, so `Retry-After` has to be surfaced plainly rather than
- * as a generic "try again later" (open question #22).
- *
- * The account is live immediately: there is no email verification, because there is
- * no outbound email channel at all.
+ * Throttled **10/hour/IP** — per IP, so a shared NAT can trip it; surface
+ * `Retry-After` plainly.
  */
-export async function register(input: RegisterInput): Promise<Profile> {
+export async function register(input: RegisterInput): Promise<void> {
   if (FIXTURES_ENABLED) return fixtures.register(input);
-  return post<Profile>("/customers/register/", input);
+  await post<Record<string, never>>("/customers/register/", input);
 }
 
 /**
- * `POST /customers/login/` → LoginResult. Throttled 20/min/IP.
+ * `POST /customers/login/` → LoginResult on a trusted device, otherwise a 401
+ * `CUSTOMERS_OTP_REQUIRED` whose `details` is the code challenge. Throttled
+ * 20/min/IP; JSON body only.
  *
  * `device_id` is required and must be the *same* string on every login from this
  * browser: the backend replaces a prior session on the same device rather than
  * accumulating one per login, and evicts the least-recently-used session when a
  * sixth device signs in. See `stores/auth.ts` → `getDeviceId`.
  *
- * Five failures trip a 15-minute lockout, reported as `CUSTOMERS_ACCOUNT_LOCKED`
- * (429) — the one 429 in the project with **no `Retry-After`**.
+ * Five failures lock the address for 15 minutes: `CUSTOMERS_ACCOUNT_LOCKED`
+ * (429, no `Retry-After`, `details.locked_until` says when it ends).
  */
 export async function login(input: LoginInput): Promise<LoginResult> {
   if (FIXTURES_ENABLED) return fixtures.login(input);
-  return post<LoginResult>("/customers/login/", input);
+  return post<LoginResult>("/customers/login/", input, SESSION_CALL);
 }
 
 /**
- * `POST /customers/logout/` — revokes the calling session server-side. Other
- * devices are untouched.
+ * `POST /customers/login/verify/` — finishes a login with the emailed 6-digit
+ * code → LoginResult (plus `trust_token` in development when trusting). The code
+ * also marks the email verified.
+ */
+export async function verifyLogin(
+  input: VerifyLoginInput,
+): Promise<LoginResult> {
+  if (FIXTURES_ENABLED) return fixtures.verifyLogin(input);
+  return post<LoginResult>("/customers/login/verify/", input, SESSION_CALL);
+}
+
+/**
+ * `POST /customers/login/resend/` → 202. Replaces the code for the same
+ * challenge; at most 3 resends a code and 5 codes an hour
+ * (`CUSTOMERS_OTP_RATE_LIMITED`).
+ */
+export async function resendLoginCode(
+  input: ResendLoginCodeInput,
+): Promise<void> {
+  if (FIXTURES_ENABLED) return fixtures.resendLoginCode();
+  await post<Record<string, never>>("/customers/login/resend/", input);
+}
+
+/**
+ * `POST /customers/logout/` — revokes the calling session server-side and clears
+ * the refresh cookie. Other devices are untouched.
  *
  * The local session is cleared whether or not this succeeds: a shopper who clicks
- * sign-out must end up signed out locally even if the network drops, and the
- * server-side token expires on its own anyway.
+ * sign-out must end up signed out locally even if the network drops.
  */
 export async function logout(): Promise<void> {
   if (FIXTURES_ENABLED) return fixtures.logout();
-  await post<unknown>("/customers/logout/");
+  await post<unknown>("/customers/logout/", undefined, SESSION_CALL);
 }

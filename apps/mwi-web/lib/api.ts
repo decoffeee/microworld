@@ -67,8 +67,11 @@ export const API_BASE_URL = resolveBaseUrl();
  */
 export interface SessionBridge {
   getAccess: () => string | null;
+  /** The development body refresh token, or `null` under the cookie transport. */
   getRefresh: () => string | null;
-  setAccess: (access: string, refresh: string) => void;
+  /** True when there is a session to refresh — in memory or remembered. */
+  hasSession: () => boolean;
+  setAccess: (access: string, refresh?: string) => void;
   clear: () => void;
 }
 
@@ -100,33 +103,39 @@ function loseSession(): void {
 /* The instance                                                               */
 /* -------------------------------------------------------------------------- */
 
-/** Marks a request that must not be retried or refreshed. */
-interface RequestFlags {
-  /** The refresh call itself, and anything else that must skip the 401 handler. */
-  skipAuthRefresh?: boolean;
-  /** Set after one replay, so a replay that 401s again fails instead of looping. */
-  hasRetried?: boolean;
-}
-
-type TaggedConfig = InternalAxiosRequestConfig & RequestFlags;
-
+/**
+ * No instance-wide `withCredentials`. Only the four session calls — login,
+ * login/verify, refresh, logout — carry cookies (`customers` §3): in staging and
+ * production the refresh and device-trust credentials are HttpOnly cookies scoped
+ * to `/api/v1/customers/`. Every other read stays a plain CORS request.
+ */
 export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
-  // No `withCredentials`: the customer refresh transport is the JSON body, not a
-  // cookie (`customers` §9). Sending credentials would also tighten the CORS
-  // requirements on the backend for no benefit.
 });
+
+/**
+ * Config for the login-family calls (`login/`, `login/verify/`, `logout/`).
+ *
+ * `withCredentials` so the browser sends and accepts the session cookies.
+ * `skipAuthRefresh` because these must never pass through the refresh handler:
+ * `CUSTOMERS_OTP_REQUIRED` is itself a 401 (`customers` §8, step 5).
+ */
+export const SESSION_CALL: AxiosRequestConfig = {
+  withCredentials: true,
+  skipAuthRefresh: true,
+};
 
 /* -------------------------------------------------------------------------- */
 /* Request — bearer injection                                                 */
 /* -------------------------------------------------------------------------- */
 
-api.interceptors.request.use((config: TaggedConfig) => {
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   // Read per request. Capturing the token once would keep sending a token that
-  // expired fifteen minutes ago, turning every call into a refresh.
+  // expired fifteen minutes ago, turning every call into a refresh. Public
+  // endpoints ignore the header (`core` 1.16.0), and logout needs it.
   const access = session?.getAccess();
-  if (access && !config.skipAuthRefresh) {
+  if (access) {
     config.headers.Authorization = `Bearer ${access}`;
   }
   return config;
@@ -152,6 +161,12 @@ declare module "axios" {
   /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
   export interface AxiosResponse<T = any, D = any, H = {}, P = any> {
     meta?: ResponseMeta;
+  }
+  export interface AxiosRequestConfig<D = any> {
+    /** Never send this request through the 401 refresh handler. */
+    skipAuthRefresh?: boolean;
+    /** Set after one replay, so a replay that 401s again fails instead of looping. */
+    hasRetried?: boolean;
   }
   /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
 }
@@ -182,46 +197,74 @@ api.interceptors.response.use((response: AxiosResponse) => {
 let refreshInFlight: Promise<string> | null = null;
 
 /**
- * `POST /customers/refresh/` returns `{ access, refresh }` — no profile.
+ * `POST /customers/refresh/` returns `{ access, refresh? }` — no profile.
+ *
+ * Two transports (`customers` §3). Development sends the body token and gets the
+ * rotated one back in the body. Staging and production send an **empty body** and
+ * the HttpOnly cookie (hence `withCredentials`), and the rotated token comes back
+ * as a cookie only — so `refresh` is absent from the response and that is normal.
  *
  * It is sent on a **bare axios call**, not through `api`: going through the
- * instance would re-enter this very 401 handler and recurse. `skipAuthRefresh`
- * exists for the same reason and both guards are kept — the flag documents intent,
- * the bare call enforces it.
+ * instance would re-enter this very 401 handler and recurse.
+ *
+ * `CUSTOMERS_SESSION_CONFLICT` (409) means another sign-in on this device
+ * collided while the session was being issued; the contract says retry once.
  */
-async function requestRefresh(refreshToken: string): Promise<string> {
-  const { data } = await axios.post(
+async function postRefresh(refreshToken: string | null) {
+  return axios.post(
     `${API_BASE_URL}/customers/refresh/`,
-    { refresh: refreshToken },
-    { headers: { "Content-Type": "application/json" } },
+    refreshToken ? { refresh: refreshToken } : {},
+    {
+      headers: { "Content-Type": "application/json" },
+      withCredentials: true,
+    },
   );
+}
 
-  const payload = isSuccessEnvelope(data) ? data.data : data;
-  const pair = payload as { access?: unknown; refresh?: unknown };
+async function requestRefresh(): Promise<string> {
+  const refreshToken = session?.getRefresh() ?? null;
 
-  if (typeof pair?.access !== "string" || typeof pair?.refresh !== "string") {
-    throw new Error("Refresh response did not carry an access/refresh pair.");
+  let response;
+  try {
+    response = await postRefresh(refreshToken);
+  } catch (thrown) {
+    if (toApiError(thrown).code !== ERROR.CUSTOMERS_SESSION_CONFLICT) {
+      throw thrown;
+    }
+    response = await postRefresh(refreshToken);
   }
 
-  session?.setAccess(pair.access, pair.refresh);
+  const payload = isSuccessEnvelope(response.data)
+    ? response.data.data
+    : response.data;
+  const pair = payload as { access?: unknown; refresh?: unknown };
+
+  if (typeof pair?.access !== "string") {
+    throw new Error("Refresh response did not carry an access token.");
+  }
+
+  session?.setAccess(
+    pair.access,
+    typeof pair.refresh === "string" ? pair.refresh : undefined,
+  );
   return pair.access;
 }
 
-function refreshOnce(refreshToken: string): Promise<string> {
-  refreshInFlight ??= requestRefresh(refreshToken).finally(() => {
+function refreshOnce(): Promise<string> {
+  refreshInFlight ??= requestRefresh().finally(() => {
     refreshInFlight = null;
   });
   return refreshInFlight;
 }
 
 /** Exposed for the boot-time restore in the providers component. */
-export function refreshSession(refreshToken: string): Promise<string> {
-  return refreshOnce(refreshToken);
+export function refreshSession(): Promise<string> {
+  return refreshOnce();
 }
 
 api.interceptors.response.use(undefined, async (error: unknown) => {
   const axiosError = error as AxiosError;
-  const config = axiosError.config as TaggedConfig | undefined;
+  const config = axiosError.config as InternalAxiosRequestConfig | undefined;
   const status = axiosError.response?.status;
   const normalised = toApiError(error);
 
@@ -244,12 +287,6 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
     (normalised.code === ERROR.AUTHENTICATION_FAILED ||
       normalised.code === ERROR.AUTHENTICATION_REQUIRED);
 
-  /**
-   * `AUTHENTICATION_FAILED` is undifferentiated (`customers` §9): a revoked
-   * session, an expired one, a staff token on a customer endpoint, and a session
-   * predating a password change are indistinguishable. So every 401 gets exactly
-   * one refresh attempt, and if the replay 401s too, the session is gone.
-   */
   if (
     !isAuthFailure ||
     !config ||
@@ -259,16 +296,32 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
     return Promise.reject(normalised);
   }
 
-  const refreshToken = session?.getRefresh();
-  if (!refreshToken) {
+  if (!session?.hasSession()) {
     // Never had a session, or it was already cleared. Nothing to refresh — this is
     // an anonymous caller hitting an authenticated endpoint, which is a UI bug
     // rather than an expiry, so do not fire the session-lost handler.
     return Promise.reject(normalised);
   }
 
+  /**
+   * `AUTHENTICATION_FAILED` carries `details.reason` (`customers` §3). Only
+   * `token_not_valid` — an expired or malformed access JWT — is something a
+   * refresh can fix. Every other reason (`session_revoked`, `session_expired`,
+   * `account_blocked`, …) means the session is over: refreshing would only fail
+   * too, so go straight to sign-in. A 401 with no reason gets one attempt.
+   */
+  const reason = normalised.details.reason;
+  if (
+    normalised.code === ERROR.AUTHENTICATION_FAILED &&
+    typeof reason === "string" &&
+    reason !== "token_not_valid"
+  ) {
+    loseSession();
+    return Promise.reject(normalised);
+  }
+
   try {
-    const access = await refreshOnce(refreshToken);
+    const access = await refreshOnce();
     config.hasRetried = true;
     config.headers.Authorization = `Bearer ${access}`;
     return api.request(config);

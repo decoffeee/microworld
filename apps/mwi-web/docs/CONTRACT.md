@@ -55,18 +55,33 @@ This app authenticates against `/api/v1/customers/*`. `mwi-admin` uses `/api/v1/
 The two issuers' tokens are **not interchangeable** — each surface rejects the other's with
 `AUTHENTICATION_FAILED`. Customer access tokens carry `token_kind: "customer"`.
 
-- Access token: 15-minute JWT, **session-bound** — the server re-validates the session on
-  every request, so logout, a block, or a password change revokes access immediately.
+Built against customers contract **3.x** (`modules/account/auth`, `stores/auth.ts`,
+`lib/api.ts`).
+
+- Access token: 15-minute JWT (24 hours in development), **session-bound** — the server
+  re-validates the session on every request, so logout, a block, or a password change
+  revokes access immediately. Held in memory only.
 - Refresh credential: an **opaque string, not a JWT**. Single-use, rotated on every
-  refresh. Held in `localStorage` per decision #5 — the backend never wired the
-  HttpOnly-cookie transport for customers and states storage "is currently the client's
-  problem" (`customers` §9). Open question #4.
+  refresh. **Staging and production** keep it in an HttpOnly cookie
+  (`microworld_customer_refresh`, `Path=/api/v1/customers/`); login, login/verify, refresh
+  and logout go out `withCredentials`, refresh with an empty body, and this app stores
+  only a non-secret `mwi.session` hint so a reload knows to try a refresh.
+  **Development** returns `refresh` in the body and expects it back; that is the only
+  case it touches `localStorage`.
+- **Sign-in may take two steps.** `login/` on a browser that is not trusted answers 401
+  `CUSTOMERS_OTP_REQUIRED` with a code challenge; `login/verify/` with the emailed code
+  finishes it (`trust_device` skips the code for 90 days — a cookie in staging/production,
+  a body `trust_token` in development). `useSignIn` returns that as a `code-required`
+  outcome, not an error.
 - **Reuse is fatal.** Presenting an already-rotated refresh token revokes _every session in
   the family_. On `CUSTOMERS_REFRESH_REUSED`, clear everything and send the shopper to
-  sign-in — never retry.
-- **`AUTHENTICATION_FAILED` is undifferentiated** (`customers` §9): revoked session,
-  expired session, wrong token kind, and post-password-change staleness are
-  indistinguishable. Treat every 401 as "refresh once, then re-login".
+  sign-in — never retry. A `CUSTOMERS_SESSION_CONFLICT` (409) on refresh is retried once.
+- **`AUTHENTICATION_FAILED` carries `details.reason`.** Only `token_not_valid` is refreshed;
+  every other reason (`session_revoked`, `session_expired`, `account_blocked`, …) ends the
+  session at once.
+- **Deploy:** the storefront and the API must share a registrable domain (the cookies are
+  `SameSite=Lax`, host-only), and the storefront's exact origin must be in the backend's
+  allowed origins, or session calls fail with `CUSTOMERS_ORIGIN_NOT_ALLOWED`.
 
 ## Throttles that apply to this app
 
@@ -122,7 +137,7 @@ The three that change the shape of the store, not just a component:
 2. **No payment gateway** (`orders`, by design). Checkout places the order; staff record
    payment afterwards. The shopper sees `payment_status` and a net `amount_paid` — never
    individual payment records. Render no gateway placeholder.
-3. **No password reset and no email verification** (`customers` §9, explicit: "The
-   forgot-password screen cannot be built against this version"). There is no outbound
-   email channel at all, and no staff-side recovery either. Do not build the screen; the
-   sign-in footer links to the store's contact details from `/company/public/profile/`.
+3. **Emailed links land on the storefront** (`customers` 2.0+): `/verify-email`,
+   `/reset-password` and `/revert-email`, each with `#token=…`. The backend now has email
+   verification, password reset and email change; this app has no pages for them yet
+   (account UI is out of scope), so those links 404 until it does.

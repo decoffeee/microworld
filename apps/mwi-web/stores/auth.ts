@@ -1,16 +1,18 @@
 /**
  * The shopper's session.
  *
- * Decision #5 of the build plan: **the access token lives in memory only, the
- * refresh token in `localStorage`.** The trade is deliberate — a shopper who
- * reloads mid-purchase keeps their cart instead of being thrown back to sign-in,
- * at the cost of a refresh credential readable by any script on this origin.
+ * **The access token lives in memory only.** Where the refresh credential lives
+ * depends on the backend's deployment (`customers` §3, contract 2.0+):
  *
- * The backend explicitly hands this decision to the client: the HttpOnly-cookie
- * transport used by the staff surface was never wired for customers, and
- * `customers` §9 states that where the client stores the refresh token "is
- * currently the client's problem". That is logged as open question #4 — if the
- * cookie transport ships, this file is the only place that changes.
+ * - **Staging and production** never put it in a response body. It is an
+ *   HttpOnly cookie (`microworld_customer_refresh`) the browser sends on the
+ *   session calls, so no script here can read it. All this file keeps is a
+ *   non-secret hint, `mwi.session`, that a session exists — without it, a boot
+ *   restore would spend a refresh call (60/min/IP) on every anonymous visitor.
+ * - **Development** returns `refresh` (and, after trusting a device,
+ *   `trust_token`) in the body and expects them back in the body. Those are kept
+ *   in `localStorage` because there is nowhere else they can survive a reload.
+ *   That only ever happens against a development backend.
  *
  * This store holds **session state only**. The profile it caches is the one the
  * login response returned, so the account screen has something to render before
@@ -34,7 +36,12 @@ import type { Profile } from "@/modules/account/auth/auth.types";
  * remember the session", and the shopper simply signs in again. It must never
  * take the page down.
  */
+/** Development only — staging/production keep the refresh token in a cookie. */
 const REFRESH_KEY = "mwi.refresh";
+/** Non-secret: "a session exists, try a cookie refresh at boot". */
+const SESSION_HINT_KEY = "mwi.session";
+/** Development only — staging/production keep the device trust in a cookie. */
+const TRUST_KEY = "mwi.trust_token";
 const DEVICE_KEY = "mwi.device_id";
 
 function readLocal(key: string): string | null {
@@ -102,6 +109,22 @@ export function getDeviceId(): string {
   return created;
 }
 
+/**
+ * The device-trust secret `login/verify/` returns in development when the shopper
+ * ticks "trust this device". Sent back on the next `login/` so the code step is
+ * skipped. In staging/production it is a cookie and this is always undefined.
+ *
+ * It survives sign-out on purpose, as the cookie does: trust belongs to the
+ * browser, not the session.
+ */
+export function getTrustToken(): string | undefined {
+  return readLocal(TRUST_KEY) ?? undefined;
+}
+
+export function setTrustToken(token: string | undefined): void {
+  if (token) writeLocal(TRUST_KEY, token);
+}
+
 /** A human-readable label shown in the backend's session list. Optional there. */
 export function getDeviceName(): string | undefined {
   if (typeof navigator === "undefined") return undefined;
@@ -126,7 +149,10 @@ interface AuthState {
    * Read it per request; never capture it once at module scope.
    */
   access: string | null;
-  /** The opaque, single-use, rotating refresh credential. Not a JWT. */
+  /**
+   * The opaque, single-use, rotating refresh credential — **development only**.
+   * In staging/production it is an HttpOnly cookie and this stays `null`.
+   */
   refresh: string | null;
   customer: Profile | null;
   status: AuthStatus;
@@ -143,10 +169,10 @@ interface AuthState {
 
   setSession: (session: {
     access: string;
-    refresh: string;
+    refresh?: string;
     customer?: Profile;
   }) => void;
-  setAccess: (access: string, refresh: string) => void;
+  setAccess: (access: string, refresh?: string) => void;
   setCustomer: (customer: Profile) => void;
   clear: () => void;
   setStatus: (status: AuthStatus) => void;
@@ -170,6 +196,17 @@ export interface ReturnIntent {
     | { kind: "checkout" };
 }
 
+/**
+ * Records a new session. A body refresh token (development) is kept; without one
+ * (staging/production, cookie transport) any stale development token is dropped,
+ * so it can never be sent in place of the cookie. Either way the hint is set.
+ */
+function storeRefresh(refresh: string | undefined): void {
+  if (refresh) writeLocal(REFRESH_KEY, refresh);
+  else clearLocal(REFRESH_KEY);
+  writeLocal(SESSION_HINT_KEY, "1");
+}
+
 export const useAuthStore = create<AuthState>()((set, get) => ({
   access: null,
   refresh: null,
@@ -178,27 +215,29 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   returnTo: null,
 
   setSession: ({ access, refresh, customer }) => {
-    writeLocal(REFRESH_KEY, refresh);
+    storeRefresh(refresh);
     set((state) => ({
       access,
-      refresh,
+      refresh: refresh ?? null,
       customer: customer ?? state.customer,
       status: "authenticated",
     }));
   },
 
-  /** The refresh response returns `{ access, refresh }` only — no profile. */
+  /** The refresh response returns `{ access, refresh? }` only — no profile. */
   setAccess: (access, refresh) => {
-    writeLocal(REFRESH_KEY, refresh);
-    set({ access, refresh, status: "authenticated" });
+    storeRefresh(refresh);
+    set({ access, refresh: refresh ?? null, status: "authenticated" });
   },
 
   setCustomer: (customer) => set({ customer }),
 
   clear: () => {
     clearLocal(REFRESH_KEY);
-    // The device id deliberately survives: it identifies the browser, not the
-    // session, and reusing it on the next login is what stops sessions piling up.
+    clearLocal(SESSION_HINT_KEY);
+    // The device id and trust token deliberately survive: they identify the
+    // browser, not the session, and reusing the id on the next login is what
+    // stops sessions piling up.
     set({ access: null, refresh: null, customer: null, status: "anonymous" });
   },
 
@@ -225,10 +264,22 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
  */
 export const authBridge = {
   getAccess: () => useAuthStore.getState().access,
-  getRefresh: () => useAuthStore.getState().refresh,
-  setAccess: (access: string, refresh: string) =>
+  /** The development body token, or `null` (cookie transport). */
+  getRefresh: () =>
+    useAuthStore.getState().refresh ?? readLocal(REFRESH_KEY) ?? null,
+  /**
+   * Whether there is a session worth refreshing: one in memory, or one this
+   * browser remembers. With the cookie transport there is no token to look at,
+   * so the hint is the only signal.
+   */
+  hasSession: () =>
+    Boolean(useAuthStore.getState().access) || hasStoredSession(),
+  setAccess: (access: string, refresh?: string) =>
     useAuthStore.getState().setAccess(access, refresh),
   clear: () => useAuthStore.getState().clear(),
-  /** The refresh token found in storage at boot, before any React code runs. */
-  storedRefresh: () => readLocal(REFRESH_KEY),
 };
+
+/** At boot, before any React code runs: does this browser remember a session? */
+export function hasStoredSession(): boolean {
+  return readLocal(SESSION_HINT_KEY) === "1" || Boolean(readLocal(REFRESH_KEY));
+}

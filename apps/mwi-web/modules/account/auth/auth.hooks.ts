@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { refreshSession } from "@/lib/api";
-import { toApiError, type ApiError } from "@/lib/errors";
+import { ERROR, isApiError } from "@/lib/errors";
 import {
   authBridge,
   getDeviceId,
   getDeviceName,
+  getTrustToken,
+  hasStoredSession,
+  setTrustToken,
   useAuthStore,
   type ReturnIntent,
 } from "@/stores/auth";
@@ -17,6 +20,7 @@ import {
 import * as authApi from "./auth.api";
 import { customerKeys } from "./auth.keys";
 import type { RegisterValues, SignInValues } from "./auth.schema";
+import type { CodeChallenge, LoginResult, SignInOutcome } from "./auth.types";
 
 /*
  * No `@mantine/notifications` in this file, deliberately: every user-facing
@@ -31,7 +35,9 @@ import type { RegisterValues, SignInValues } from "./auth.schema";
 /* -------------------------------------------------------------------------- */
 
 /**
- * Exchanges the stored refresh token for an access token once, at boot.
+ * Exchanges the remembered session for an access token once, at boot — the body
+ * token in development, the HttpOnly cookie in staging/production (where all
+ * this browser holds is the `mwi.session` hint).
  *
  * This is a `useQuery` and not a `useEffect` for two reasons, one of them a repo
  * rule: server state belongs to React Query, and an effect that fetches is a
@@ -52,15 +58,14 @@ export function useSessionRestore() {
   return useQuery({
     queryKey: ["session", "restore"],
     queryFn: async () => {
-      const stored = authBridge.storedRefresh();
-      if (!stored) {
+      if (!hasStoredSession()) {
         setStatus("anonymous");
         return null;
       }
 
       setStatus("restoring");
       try {
-        await refreshSession(stored);
+        await refreshSession();
         return true;
       } catch {
         // Expired, revoked, or a reuse trip. `lib/api.ts` has already cleared the
@@ -142,116 +147,146 @@ export const CREDENTIALS_REFUSAL =
 /**
  * What the sign-in screen renders for a lockout.
  *
- * A distinct, blocking state rather than the generic rate-limit toast: this 429 is
- * the one in the whole project that carries **no `Retry-After`**, so there is no
- * countdown to show and any "try again in N seconds" copy would be invented. The
- * exact duration is open question #21; the 15 minutes below is from the contract's
- * own side-effects note on login, not a guess.
+ * A distinct, blocking state rather than the generic rate-limit toast: this 429
+ * carries **no `Retry-After`**. It does carry `details.locked_until` (ISO 8601
+ * UTC), which a screen may show; the 15 minutes below is the contract's lock.
  */
 export const LOCKOUT_MESSAGE =
   "Too many failed attempts, so this account is locked for about 15 minutes. " +
   "Nothing is wrong with your account — wait, then try again.";
 
-/**
- * Why there is no "Forgot password?" link, for the reader who comes to add one.
- *
- * There is no outbound email channel in the backend at all, and no staff-side
- * reset either — `customers` §9 is explicit that "the forgot-password screen cannot
- * be built against this version". A link to a screen that cannot work is worse than
- * no link, so the sign-in footer points at the store's real contact details
- * instead. Open question #2.
- */
-export const NO_PASSWORD_RESET_NOTE =
-  "Forgotten your password? We cannot reset it online yet — please contact the " +
-  "store and we will sort it out.";
-
 /* -------------------------------------------------------------------------- */
 /* Sign in / register / sign out                                              */
 /* -------------------------------------------------------------------------- */
 
-export function useSignIn() {
+/**
+ * What every successful sign-in does, from the password step or the code step:
+ * store the session, drop whatever the previous occupant cached, and return the
+ * shopper to where they were.
+ */
+function useCompleteSignIn() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const setSession = useAuthStore((state) => state.setSession);
   const takeReturnTo = useAuthStore((state) => state.takeReturnTo);
 
-  return useMutation({
-    mutationFn: (values: SignInValues) =>
-      authApi.login({
-        email: values.email,
-        password: values.password,
-        device_id: getDeviceId(),
-        device_name: getDeviceName(),
-      }),
-
-    onSuccess: (result) => {
+  return useCallback(
+    (result: LoginResult) => {
+      setTrustToken(result.trust_token);
       setSession(result);
-      // The previous occupant of this cache was either nobody or a different
-      // shopper. Either way, none of it is theirs.
       queryClient.removeQueries({ queryKey: customerKeys.all });
 
       const intent = takeReturnTo();
       router.push(intent?.path ?? "/account");
     },
+    [queryClient, router, setSession, takeReturnTo],
+  );
+}
+
+/** The challenge carried by a `CUSTOMERS_OTP_REQUIRED`, if that is what this is. */
+function toCodeChallenge(thrown: unknown): CodeChallenge | null {
+  if (!isApiError(thrown) || thrown.code !== ERROR.CUSTOMERS_OTP_REQUIRED) {
+    return null;
+  }
+  const { challenge_id, expires_at } = thrown.details;
+  if (typeof challenge_id !== "string" || typeof expires_at !== "string") {
+    return null;
+  }
+  return { challenge_id, expires_at };
+}
+
+/**
+ * The password step. On a trusted browser it signs in; otherwise the backend
+ * emails a code and answers 401 `CUSTOMERS_OTP_REQUIRED`, which this turns into
+ * the `code-required` outcome (with the challenge) rather than an error — the
+ * screen moves to the code step and calls `useVerifySignIn`.
+ */
+export function useSignIn() {
+  const completeSignIn = useCompleteSignIn();
+
+  return useMutation({
+    mutationFn: async (values: SignInValues): Promise<SignInOutcome> => {
+      try {
+        const result = await authApi.login({
+          email: values.email,
+          password: values.password,
+          device_id: getDeviceId(),
+          device_name: getDeviceName(),
+          trust_token: getTrustToken(),
+        });
+        return { kind: "signed-in", result };
+      } catch (thrown) {
+        const challenge = toCodeChallenge(thrown);
+        if (challenge) return { kind: "code-required", challenge };
+        throw thrown;
+      }
+    },
+
+    onSuccess: (outcome) => {
+      if (outcome.kind === "signed-in") completeSignIn(outcome.result);
+    },
   });
 }
 
 /**
- * Register, then sign in with the same credentials.
+ * The code step: finishes the sign-in with the emailed 6-digit code.
+ * `trustDevice` skips the code on this browser for 90 days.
  *
- * The contract returns a Profile and **no tokens** from registration — "log in
- * next". Making the shopper retype what they just typed is a needless drop-off, so
- * the second call is made for them. It is a real second request, against a
- * 20/min/IP throttle that is ample for it.
- *
- * If the login half fails the account still exists, which is why the error is
- * re-coded rather than passed through: a shopper told "registration failed" will
- * try again and hit `CUSTOMERS_EMAIL_TAKEN` on an account that is already theirs.
+ * `CUSTOMERS_OTP_INVALID` → retype. `CUSTOMERS_CHALLENGE_INVALID` or
+ * `CUSTOMERS_SESSION_CONFLICT` → back to the password step.
  */
-export function useRegister() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const setSession = useAuthStore((state) => state.setSession);
-  const takeReturnTo = useAuthStore((state) => state.takeReturnTo);
+export function useVerifySignIn() {
+  const completeSignIn = useCompleteSignIn();
 
   return useMutation({
-    mutationFn: async (values: RegisterValues) => {
-      const profile = await authApi.register({
+    mutationFn: (input: {
+      challengeId: string;
+      code: string;
+      trustDevice: boolean;
+    }) =>
+      authApi.verifyLogin({
+        challenge_id: input.challengeId,
+        code: input.code,
+        device_id: getDeviceId(),
+        trust_device: input.trustDevice,
+      }),
+
+    onSuccess: completeSignIn,
+  });
+}
+
+/**
+ * "Send a new code". On `CUSTOMERS_OTP_RATE_LIMITED` hide the link — there is no
+ * `Retry-After` to count down.
+ */
+export function useResendSignInCode() {
+  return useMutation({
+    mutationFn: (challengeId: string) =>
+      authApi.resendLoginCode({
+        challenge_id: challengeId,
+        device_id: getDeviceId(),
+      }),
+  });
+}
+
+/**
+ * Register. **No automatic sign-in afterwards**, and no redirect: the backend
+ * answers 202 identically whether or not the address already had an account, and
+ * a follow-up login would undo that (a known address with a different password
+ * fails, a new one asks for a code). The screen says "check your email" either
+ * way; the new account's link (or its first login code) verifies the address.
+ */
+export function useRegister() {
+  return useMutation({
+    mutationFn: (values: RegisterValues) =>
+      authApi.register({
         email: values.email,
         password: values.password,
         name: values.name,
         phone: values.phone || undefined,
         newsletter_opt_in: values.newsletter_opt_in,
         marketing_opt_in: values.marketing_opt_in,
-      });
-
-      try {
-        const session = await authApi.login({
-          email: values.email,
-          password: values.password,
-          device_id: getDeviceId(),
-          device_name: getDeviceName(),
-        });
-        return { profile, session };
-      } catch (thrown) {
-        const wrapped: ApiError = {
-          ...toApiError(thrown),
-          code: "REGISTERED_BUT_NOT_SIGNED_IN",
-          message:
-            "Your account was created, but we could not sign you in. " +
-            "Please sign in with the details you just chose.",
-        };
-        throw wrapped;
-      }
-    },
-
-    onSuccess: ({ session }) => {
-      setSession(session);
-      queryClient.removeQueries({ queryKey: customerKeys.all });
-
-      const intent = takeReturnTo();
-      router.push(intent?.path ?? "/account");
-    },
+      }),
   });
 }
 
