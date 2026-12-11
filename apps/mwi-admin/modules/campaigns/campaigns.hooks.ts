@@ -9,8 +9,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { fieldMessages } from "@/lib/types";
+
 import * as api from "./campaigns.api";
-import { campaignsErrorCode, campaignsRefusalFor } from "./campaigns.constants";
+import {
+  campaignsErrorCode,
+  campaignsErrorDetails,
+  campaignsRefusalFor,
+} from "./campaigns.constants";
 import { campaignItemKeys, campaignKeys } from "./campaigns.keys";
 import { isOverlapRefusal, msUntilNextBoundary } from "./campaigns.utils";
 
@@ -132,5 +138,32 @@ export function useRemoveCampaignItem(campaignId: string) {
       campaignKeys.detail(campaignId),
       campaignKeys.lists(),
     ],
+  });
+}
+
+/** A refused banner names the file's problem; anything else, the usual sentence. */
+function imageRefusalFor(error: unknown): string {
+  return (
+    fieldMessages(campaignsErrorDetails(error), "image")?.join(" ") ??
+    campaignsRefusalFor(error)
+  );
+}
+
+/** The banner — its own PATCH, one file, saved on choose (the blog-cover pattern). */
+export function useUploadCampaignImage(id: string) {
+  return useAppMutation({
+    mutationFn: (file: File) => api.uploadCampaignImage(id, file),
+    successMessage: "Banner saved.",
+    errorMessage: imageRefusalFor,
+    invalidateKeys: [campaignKeys.detail(id), campaignKeys.lists()],
+  });
+}
+
+export function useRemoveCampaignImage(id: string) {
+  return useAppMutation({
+    mutationFn: () => api.removeCampaignImage(id),
+    successMessage: "Banner removed.",
+    errorMessage: imageRefusalFor,
+    invalidateKeys: [campaignKeys.detail(id), campaignKeys.lists()],
   });
 }

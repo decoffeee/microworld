@@ -4,6 +4,7 @@ import { fromNepalWallTime } from "@/lib/nepal-time";
 
 import {
   CAMPAIGN_CODE_PATTERN,
+  CAMPAIGN_DESCRIPTION_MAX,
   CAMPAIGN_MAX_DAYS,
 } from "./campaigns.constants";
 
@@ -47,6 +48,9 @@ export const campaignFormSchema = z
         error: "Capital letters and numbers, with single hyphens between.",
       }),
     headline: z.string().trim().max(200, { error: "200 characters at most." }),
+    description: z.string().max(CAMPAIGN_DESCRIPTION_MAX, {
+      error: `Keep the description to ${CAMPAIGN_DESCRIPTION_MAX} characters or fewer.`,
+    }),
     starts_at: wallTime,
     ends_at: wallTime,
   })

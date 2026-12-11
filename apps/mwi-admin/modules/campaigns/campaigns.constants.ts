@@ -139,6 +139,12 @@ export function campaignsErrorMessage(error: unknown): string | undefined {
  * Overlap is deliberately absent — it gets a dialog listing the server's
  * sentences, raised by the calling screen.
  */
+/** The description's server limit (`promotions` 1.2.0). */
+export const CAMPAIGN_DESCRIPTION_MAX = 2000;
+
+export const CAMPAIGN_IMAGE_GUIDANCE =
+  "The deals banner on the storefront. JPEG, PNG or WEBP, up to 5 MB. Not cropped or resized — upload it in the shape the banner uses. Saved as soon as you choose it.";
+
 export function campaignsRefusalFor(error: unknown): string {
   switch (campaignsErrorCode(error)) {
     case "PROMOTIONS_CAMPAIGN_CODE_LOCKED":

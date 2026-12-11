@@ -22,27 +22,28 @@ The detail has no `FormShell` (three writes to three endpoints).
 
 ## Files
 
-| File                                | Holds                                                                                                          |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `campaigns.tsx`                     | The list: server mode, tabs → `?state=`, search → `?q=`, create modal, row delete                              |
-| `pages/view/campaign-view.tsx`      | The detail: header, Deals, Details; publish/unpublish confirms; overlap handling                               |
-| `campaigns.types.ts`                | `CampaignAdmin`, `CampaignItem`, payloads, `CampaignFormValues`, `CampaignItemFormValues`, server-error shapes |
-| `campaigns.constants.ts`            | State tones, every explainer sentence, limits, `CampaignsErrorCode`, `campaignsRefusalFor`                     |
-| `campaigns.api.ts`                  | The 9 endpoints; cleans `?state=`/`?q=`; out-of-range page → empty                                             |
-| `campaigns.hooks.ts`                | `useCampaign` (refetch schedule), `useCampaignItems`, `useInvalidateCampaign`, click mutations                 |
-| `campaigns.keys.ts`                 | `campaignKeys`, `campaignItemKeys` (two factories)                                                             |
-| `campaigns.schema.ts`               | `campaignFormSchema` (window rules), `campaignItemFormSchema`                                                  |
-| `campaigns.utils.ts`                | Display state, polling schedule, dead deal, form↔payload, server-error mapping, overlap parsing                |
-| `campaigns.columns.tsx`             | `buildCampaignColumns` — no sort, derived State cell                                                           |
-| `components/CampaignFormFields/`    | name → code (upper-cased as typed) → headline → `WindowFields`; shared by create + Details                     |
-| `components/CampaignCreateModal/`   | `POST` modal; unmounted while closed (the reset)                                                               |
-| `components/CampaignDetailsForm/`   | `PATCH` with only what changed; code/dates locks                                                               |
-| `components/CampaignItems/`         | Deals table, pagination past 100, flags, remove confirm                                                        |
-| `components/CampaignItemModal/`     | Add deal (`VariantPicker`) and change price — one modal                                                        |
-| `components/CampaignHeader/`        | Name, code, state, Publish / Unpublish / Delete                                                                |
-| `components/OverlapDialog/`         | `openOverlapDialog` — lists the server's sentences                                                             |
-| `components/DeleteCampaignConfirm/` | `openDeleteCampaignConfirm` — shared by row menu and header                                                    |
-| `components/CampaignStates/`        | Loading / NotFound / Failure for the detail                                                                    |
+| File                                | Holds                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `campaigns.tsx`                     | The list: server mode, tabs → `?state=`, search → `?q=`, create modal, row delete                                             |
+| `pages/view/campaign-view.tsx`      | The detail: header, Deals, Details; publish/unpublish confirms; overlap handling                                              |
+| `campaigns.types.ts`                | `CampaignAdmin`, `CampaignItem`, payloads, `CampaignFormValues`, `CampaignItemFormValues`, server-error shapes                |
+| `campaigns.constants.ts`            | State tones, every explainer sentence, limits, `CampaignsErrorCode`, `campaignsRefusalFor`                                    |
+| `campaigns.api.ts`                  | The 9 endpoints, plus the banner's multipart PATCH / `image: null`; cleans `?state=`/`?q=`; out-of-range page → empty         |
+| `campaigns.hooks.ts`                | `useCampaign` (refetch schedule), `useCampaignItems`, `useInvalidateCampaign`, click mutations                                |
+| `campaigns.keys.ts`                 | `campaignKeys`, `campaignItemKeys` (two factories)                                                                            |
+| `campaigns.schema.ts`               | `campaignFormSchema` (window rules), `campaignItemFormSchema`                                                                 |
+| `campaigns.utils.ts`                | Display state, polling schedule, dead deal, form↔payload, server-error mapping, overlap parsing                               |
+| `campaigns.columns.tsx`             | `buildCampaignColumns` — no sort, derived State cell                                                                          |
+| `components/CampaignFormFields/`    | name → code (upper-cased as typed) → headline → description (≤ 2000, plain text) → `WindowFields`; shared by create + Details |
+| `components/CampaignCreateModal/`   | `POST` modal; unmounted while closed (the reset)                                                                              |
+| `components/CampaignDetailsForm/`   | `PATCH` with only what changed; code/dates locks                                                                              |
+| `components/CampaignItems/`         | Deals table, pagination past 100, flags, remove confirm                                                                       |
+| `components/CampaignItemModal/`     | Add deal (`VariantPicker`) and change price — one modal                                                                       |
+| `components/CampaignBanner/`        | The banner `MediaSlot` on the detail: own PATCH per file, saved on choose; staff-token preview                                |
+| `components/CampaignHeader/`        | Name, code, state, Publish / Unpublish / Delete                                                                               |
+| `components/OverlapDialog/`         | `openOverlapDialog` — lists the server's sentences                                                                            |
+| `components/DeleteCampaignConfirm/` | `openDeleteCampaignConfirm` — shared by row menu and header                                                                   |
+| `components/CampaignStates/`        | Loading / NotFound / Failure for the detail                                                                                   |
 
 ## Public surface (`index.ts`)
 
@@ -78,18 +79,25 @@ Details, add deal, change price). `finalSubmitFn` owns the failure notification;
 wrapping `useAppMutation` would double it. Only click-triggered writes
 (publish, delete campaign, remove deal) use hooks.
 
-**6. The deal price is validated live, not in the schema.** `validation` is
+**6. The banner is not a form field.** Like the blog cover, it is uploaded the
+moment a file is chosen (`useUploadCampaignImage`, multipart PATCH) and cleared
+with `image: null`; it is absent from the create modal because it needs a saved
+campaign. Its stream answers the public only while `live`, so the preview goes
+through `AuthedImage` (inside `MediaSlot`). Never build the image path — use
+`image_url` as returned.
+
+**7. The deal price is validated live, not in the schema.** `validation` is
 captured at mount and the regular price is only known after the picker answers,
 so `CampaignItemModal` compares with `compareMoney` as the operator types and
 disables Save; `PROMOTIONS_ITEM_PRICE_INVALID` is the mapped backstop.
 
-**7. Dead deals** (`deal_price >= regular_price`, paisa-exact via `compareMoney`)
+**8. Dead deals** (`deal_price >= regular_price`, paisa-exact via `compareMoney`)
 are marked red with a word and a sentence. `percentOff` is display-only.
 
-**8. Dates are Nepal wall time.** Form values are `YYYY-MM-DD HH:mm:ss`; they
+**9. Dates are Nepal wall time.** Form values are `YYYY-MM-DD HH:mm:ss`; they
 reach the wire only through `fromNepalWallTime` (`+05:45`). End is exclusive.
 
-**9. Details dirty state is judged against the server's record.** The page keys
+**10. Details dirty state is judged against the server's record.** The page keys
 `CampaignDetailsForm` on `id:updated_at`, so it remounts on the normalized
 version after each save.
 

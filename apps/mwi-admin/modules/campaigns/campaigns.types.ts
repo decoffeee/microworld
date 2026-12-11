@@ -21,6 +21,13 @@ export interface CampaignAdmin {
   code: string;
   /** `""` when unset, never null. */
   headline: string;
+  /** ≤ 2000, plain text, line breaks kept. `""` when unset, never null. */
+  description: string;
+  /**
+   * The image stream, `?v=`-versioned on every save, or null. Load it as
+   * given; a non-live campaign's needs the staff token (`AuthedImage`).
+   */
+  image_url: string | null;
   /** UTC, inclusive. */
   starts_at: string;
   starts_at_bs: BsDate;
@@ -65,6 +72,7 @@ export interface CampaignCreatePayload {
   starts_at: string;
   ends_at: string;
   headline?: string;
+  description?: string;
 }
 
 /** `PATCH …/<id>/`. Any subset; `code` is omitted once first published. */
@@ -90,6 +98,7 @@ export interface CampaignFormValues extends Record<string, unknown> {
   name: string;
   code: string;
   headline: string;
+  description: string;
   starts_at: string | null;
   ends_at: string | null;
 }
@@ -111,6 +120,7 @@ export interface CampaignServerErrors {
   name?: string;
   code?: string;
   headline?: string;
+  description?: string;
   /** The date pair as a whole. */
   window?: string;
 }

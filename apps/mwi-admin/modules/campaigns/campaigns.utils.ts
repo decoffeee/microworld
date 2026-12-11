@@ -157,6 +157,7 @@ export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
   name: "",
   code: "",
   headline: "",
+  description: "",
   starts_at: null,
   ends_at: null,
 };
@@ -169,6 +170,7 @@ export function campaignToFormValues(
     name: campaign.name,
     code: campaign.code,
     headline: campaign.headline,
+    description: campaign.description,
     starts_at: toNepalWallTime(campaign.starts_at),
     ends_at: toNepalWallTime(campaign.ends_at),
   };
@@ -181,6 +183,7 @@ export function toCreatePayload(
     name: values.name,
     code: values.code,
     headline: values.headline,
+    description: values.description,
     starts_at: fromNepalWallTime(values.starts_at),
     ends_at: fromNepalWallTime(values.ends_at),
   };
@@ -204,6 +207,9 @@ export function toUpdatePayload(
     payload.code = values.code;
   }
   if (values.headline !== campaign.headline) payload.headline = values.headline;
+  if (values.description !== campaign.description) {
+    payload.description = values.description;
+  }
   if (!areDatesLocked(campaign)) {
     if (values.starts_at !== toNepalWallTime(campaign.starts_at)) {
       payload.starts_at = fromNepalWallTime(values.starts_at);
@@ -240,6 +246,7 @@ export function campaignServerErrors(error: unknown): CampaignServerErrors {
         name: joined(fieldMessages(details, "name")),
         code: joined(fieldMessages(details, "code")),
         headline: joined(fieldMessages(details, "headline")),
+        description: joined(fieldMessages(details, "description")),
         window: joined([
           ...(fieldMessages(details, "starts_at") ?? []),
           ...(fieldMessages(details, "ends_at") ?? []),
