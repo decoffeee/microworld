@@ -144,11 +144,10 @@ export async function updateCategory(
 /**
  * `PATCH /inventory/categories/<id>/` for a **reorder only**.
  *
- * A separate function rather than a partial `updateCategory`, because a
- * drag-to-reorder is a different act: it sends two fields, runs without a form,
- * and must not carry a stale `product_type` from a row the operator has not
- * opened. Sending the whole shape would be how a drag silently changes a
- * category's type.
+ * A separate function rather than a partial `updateCategory`, because a move
+ * is a different act: it sends two fields, runs without a form, and must not
+ * carry a stale `product_type` from a row the operator has not opened. Sending
+ * the whole shape would be how a move silently changes a category's type.
  */
 export async function reorderCategory(
   id: string,

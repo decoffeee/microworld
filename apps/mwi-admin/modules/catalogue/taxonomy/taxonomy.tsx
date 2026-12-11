@@ -10,6 +10,7 @@ import {
   TreeStructureIcon,
 } from "@peppermint/ui/icons";
 import { CubeIcon } from "@peppermint/ui/icons";
+import "@peppermint/ui/styles/carousel.css";
 
 import {
   TAB_BRANDS,
@@ -45,7 +46,7 @@ type TabKey = "departments" | "categories" | "brands" | "types";
  * | Tab | Resources | Shape |
  * | --- | --- | --- |
  * | Departments | `departments/` | `ModalTableShell` |
- * | Categories | `categories/` | **a depth-3 tree** |
+ * | Categories | `categories/` | **department shelves of category cards** |
  * | Brands | `brands/` | `ModalTableShell` |
  * | Product types | `product-types/` + `attributes/` + `attribute-values/` | **master-detail** |
  *

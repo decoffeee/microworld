@@ -102,6 +102,7 @@ const schema = z.object({
 export function CategoryForm({
   category,
   defaultParent,
+  defaultDepartment,
   departments,
   productTypes,
   tree,
@@ -117,6 +118,7 @@ export function CategoryForm({
         department:
           category?.department ??
           defaultParent?.department ??
+          defaultDepartment ??
           departments[0]?.id ??
           "",
         // A Select cannot hold null, so "" is the root. `taxonomy.api.ts` maps
