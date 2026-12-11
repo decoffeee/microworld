@@ -124,10 +124,12 @@ export function ModuleSignIn() {
               return { ok: true };
             } catch (error) {
               // `AUTH_MFA_REQUIRED` arrives here as a rejection and is not one:
-              // reveal the field, say nothing, and let them finish.
+              // reveal the field, say nothing, and let them finish. `ok: true`
+              // because `FormWrapper` toasts "Something went wrong." on any
+              // `ok: false` — and the form keeps its values either way.
               if (isMfaRequired(error)) {
                 setMfaRequired(true);
-                return { ok: false };
+                return { ok: true };
               }
 
               const message = signInRefusalFor(error);
