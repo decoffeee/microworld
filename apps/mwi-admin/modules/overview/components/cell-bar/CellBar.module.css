@@ -1,0 +1,21 @@
+.root {
+  display: block;
+  flex-shrink: 0;
+}
+
+.fluid {
+  width: 100%;
+  height: auto;
+}
+
+.ink {
+  fill: var(--bit-ink);
+}
+
+.mid {
+  fill: var(--bit-ink-2);
+}
+
+.faint {
+  fill: var(--bit-ink-4);
+}

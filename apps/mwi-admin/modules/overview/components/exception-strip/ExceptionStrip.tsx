@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 
-import { SectionHeading } from "@/components";
 import { Anchor, Button, Group, Skeleton, Stack, Text } from "@peppermint/ui";
 
 import { STRIP_ROWS } from "../../overview.constants";
+import { Panel } from "../panel";
+
+import classes from "./ExceptionStrip.module.css";
 import type { ExceptionStripProps } from "./exception-strip.types";
 
 /**
@@ -18,6 +20,9 @@ import type { ExceptionStripProps } from "./exception-strip.types";
  * them where the real table is. Columns, sorting and paging all belong on the
  * other side of that link — putting them here would build a second, worse copy
  * of a screen that already exists.
+ *
+ * The strip is a `Panel` — the same card as every other region of the page —
+ * and its rows are a ruled list, so five lines read as five items.
  *
  * ## Each state is its own, and each strip fails alone
  *
@@ -40,17 +45,14 @@ export function ExceptionStrip({
   children,
 }: ExceptionStripProps) {
   return (
-    <Stack gap="sm">
-      <SectionHeading
-        aside={
-          <Anchor component={Link} href={href} size="xs">
-            {linkLabel}
-          </Anchor>
-        }
-        level="h3"
-        title={title}
-      />
-
+    <Panel
+      aside={
+        <Anchor component={Link} href={href} size="xs">
+          {linkLabel}
+        </Anchor>
+      }
+      title={title}
+    >
       {isError ? (
         <Group gap="sm">
           <Text c="dimmed" size="xs">
@@ -61,7 +63,7 @@ export function ExceptionStrip({
           </Button>
         </Group>
       ) : isPending ? (
-        <Stack gap={6}>
+        <Stack aria-busy gap="sm" role="status">
           {Array.from({ length: STRIP_ROWS }, (_unused, index) => (
             <Skeleton height={14} key={index} />
           ))}
@@ -71,8 +73,14 @@ export function ExceptionStrip({
           {emptyNote}
         </Text>
       ) : (
-        <Stack gap={6}>{children}</Stack>
+        <ul className={classes.rows}>
+          {children.map((row, index) => (
+            <li className={classes.row} key={index}>
+              {row}
+            </li>
+          ))}
+        </ul>
       )}
-    </Stack>
+    </Panel>
   );
 }

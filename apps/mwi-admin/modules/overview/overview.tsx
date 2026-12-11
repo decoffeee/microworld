@@ -3,22 +3,25 @@
 import Link from "next/link";
 
 import { ModuleErrorBoundary } from "@peppermint/admin";
-import { Anchor, Group, Stack, Text, Title } from "@peppermint/ui";
+import { Anchor, Group, SimpleGrid, Stack, Text, Title } from "@peppermint/ui";
 
-import { StatTiles } from "@/components";
+import { Mono, StatTiles } from "@/components";
 
-import { CountTile, ExceptionStrip } from "./components";
+import { CellBar, CountTile, ExceptionStrip, MixPanel } from "./components";
 import {
   EMPTY_NOTE,
   FRESHNESS_NOTE,
   OVERVIEW_HEADING,
   OVERVIEW_LEAD,
+  STOCK_CELLS,
 } from "./overview.constants";
 import {
   useAttention,
   useLowStockStrip,
   useOverviewCounts,
 } from "./overview.hooks";
+
+import classes from "./overview.module.css";
 
 /**
  * `/` — the signed-in landing page.
@@ -36,6 +39,13 @@ import {
  *
  * Each tile asks a list endpoint for **one row** and reads the total off the
  * envelope — see `overview.hooks.ts`.
+ *
+ * ## The charts are compositions, never trends
+ *
+ * The two `MixPanel`s under the tiles draw what the catalogue and the
+ * campaigns are made of *now* — a few more counts, as squares — and each
+ * "Running out" row carries its stock against its threshold. Nothing is a line
+ * over time: there is no series to draw one from.
  *
  * ### Output contract
  *
@@ -93,67 +103,148 @@ export function ModuleOverview() {
             />
           </StatTiles>
 
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
+            <MixPanel
+              emptyNote="No products yet."
+              href="/catalogue/products"
+              linkLabel="All products"
+              parts={[
+                {
+                  key: "published",
+                  label: "Published",
+                  count: counts.publishedProducts,
+                  tone: "ink",
+                },
+                {
+                  key: "draft",
+                  label: "Draft",
+                  count: counts.draftProducts,
+                  tone: "mid",
+                },
+                {
+                  key: "archived",
+                  label: "Archived",
+                  count: counts.archivedProducts,
+                  tone: "faint",
+                },
+              ]}
+              title="Catalogue"
+              unit="products"
+            />
+            <MixPanel
+              emptyNote="No campaigns yet."
+              href="/campaigns"
+              layout="rows"
+              linkLabel="All campaigns"
+              parts={[
+                {
+                  key: "live",
+                  label: "Live",
+                  count: counts.liveCampaigns,
+                  tone: "ink",
+                },
+                {
+                  key: "scheduled",
+                  label: "Scheduled",
+                  count: counts.scheduledCampaigns,
+                  tone: "ink",
+                },
+                {
+                  key: "draft",
+                  label: "Draft or paused",
+                  count: counts.draftCampaigns,
+                  tone: "ink",
+                },
+                {
+                  key: "ended",
+                  label: "Ended",
+                  count: counts.endedCampaigns,
+                  tone: "ink",
+                },
+              ]}
+              title="Campaigns"
+              unit="campaigns"
+            />
+
+            <ExceptionStrip
+              emptyNote="Every variant is above its threshold."
+              href="/catalogue/stock"
+              isError={lowStock.isError}
+              isPending={lowStock.isPending}
+              linkLabel="The whole queue"
+              retry={() => void lowStock.refetch()}
+              title="Running out"
+            >
+              {(lowStock.data?.rows ?? []).map((row) => (
+                <Group
+                  gap="sm"
+                  justify="space-between"
+                  key={row.id}
+                  wrap="nowrap"
+                >
+                  <Anchor
+                    component={Link}
+                    href={`/catalogue/stock/${row.id}`}
+                    size="xs"
+                    truncate="end"
+                  >
+                    {row.product_name} · {row.name_suffix || row.sku}
+                  </Anchor>
+                  <Group gap="sm" wrap="nowrap">
+                    <CellBar
+                      cells={STOCK_CELLS}
+                      parts={[
+                        { value: row.stock_cached, tone: "ink" },
+                        {
+                          value: row.low_stock_threshold - row.stock_cached,
+                          tone: "faint",
+                        },
+                      ]}
+                    />
+                    <Mono className={classes.stock}>
+                      {row.stock_cached} / {row.low_stock_threshold}
+                    </Mono>
+                  </Group>
+                </Group>
+              ))}
+            </ExceptionStrip>
+
+            <ExceptionStrip
+              emptyNote={EMPTY_NOTE}
+              href="/campaigns"
+              isError={attention.isError}
+              isPending={attention.isPending}
+              linkLabel="All campaigns"
+              retry={attention.refetch}
+              title="Needs attention"
+            >
+              {attention.items.map((item) => (
+                <Group
+                  gap="sm"
+                  justify="space-between"
+                  key={item.key}
+                  wrap="nowrap"
+                >
+                  <Anchor
+                    component={Link}
+                    href={item.href}
+                    size="xs"
+                    truncate="end"
+                  >
+                    {item.label}
+                  </Anchor>
+                  <Text c="dimmed" fz="xs" ta="right">
+                    {item.reason}
+                  </Text>
+                </Group>
+              ))}
+            </ExceptionStrip>
+          </SimpleGrid>
+
           <Text c="dimmed" size="xs">
             {FRESHNESS_NOTE}
           </Text>
         </Stack>
-
-        <ExceptionStrip
-          emptyNote="Every variant is above its threshold."
-          href="/catalogue/stock"
-          isError={lowStock.isError}
-          isPending={lowStock.isPending}
-          linkLabel="The whole queue"
-          retry={() => void lowStock.refetch()}
-          title="Running out"
-        >
-          {(lowStock.data?.rows ?? []).map((row) => (
-            <Group gap="sm" justify="space-between" key={row.id} wrap="nowrap">
-              <Anchor
-                component={Link}
-                href={`/catalogue/stock/${row.id}`}
-                size="xs"
-                truncate="end"
-              >
-                {row.product_name} · {row.name_suffix || row.sku}
-              </Anchor>
-              <Text ff="var(--font-mono)" fz="xs">
-                {row.stock_cached} / {row.low_stock_threshold}
-              </Text>
-            </Group>
-          ))}
-        </ExceptionStrip>
-
-        <ExceptionStrip
-          emptyNote={EMPTY_NOTE}
-          href="/campaigns"
-          isError={attention.isError}
-          isPending={attention.isPending}
-          linkLabel="All campaigns"
-          retry={attention.refetch}
-          title="Needs attention"
-        >
-          {attention.items.map((item) => (
-            <Group
-              gap="sm"
-              justify="space-between"
-              key={item.key}
-              wrap="nowrap"
-            >
-              <Anchor
-                component={Link}
-                href={item.href}
-                size="xs"
-                truncate="end"
-              >
-                {item.label}
-              </Anchor>
-              <Text c="dimmed" fz="xs" ta="right">
-                {item.reason}
-              </Text>
-            </Group>
-          ))}
-        </ExceptionStrip>
       </Stack>
     </ModuleErrorBoundary>
   );
