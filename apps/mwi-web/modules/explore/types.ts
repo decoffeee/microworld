@@ -60,3 +60,8 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 export const PRICE_MAX = 600000;
 export const PAGE_SIZE = 12;
+
+/** `/explore?…` — the query string the nav menus and search link with. */
+export interface ModuleExploreProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}

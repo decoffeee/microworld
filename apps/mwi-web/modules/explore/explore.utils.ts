@@ -19,6 +19,15 @@ import type {
 } from "@/modules/catalogue";
 
 import {
+  EXPLORE_BRAND_PARAM,
+  EXPLORE_BRANDS_PARAM,
+  EXPLORE_CATEGORY_PARAM,
+  EXPLORE_DEPARTMENT_PARAM,
+  EXPLORE_QUERY_PARAM,
+} from "@/config/navigation";
+
+import {
+  DEFAULT_FILTERS,
   PAGE_SIZE,
   PRICE_MAX,
   type ExploreFilterOptions,
@@ -324,5 +333,35 @@ export function toProductQuery(
     page: state.page,
     page_size: PAGE_SIZE,
     include_facets: true,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* URL state                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/** Comma-separated slugs from a URL param. */
+function slugList(value: string | null): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((slug) => slug.trim())
+    .filter(Boolean);
+}
+
+/**
+ * What a link to `/explore` asks for: a category, department or brands by slug
+ * (the live menus), or a search term and a brand name (the built-in ones).
+ * Shared by the page and its server render, so both ask the same first query.
+ */
+export function stateFromParams(params: { get(name: string): string | null }) {
+  const brand = params.get(EXPLORE_BRAND_PARAM);
+  return {
+    search: params.get(EXPLORE_QUERY_PARAM) ?? "",
+    filters: brand ? { ...DEFAULT_FILTERS, brands: [brand] } : DEFAULT_FILTERS,
+    scope: {
+      category: params.get(EXPLORE_CATEGORY_PARAM) ?? undefined,
+      department: params.get(EXPLORE_DEPARTMENT_PARAM) ?? undefined,
+      brands: slugList(params.get(EXPLORE_BRANDS_PARAM)),
+    } satisfies ListingScope,
   };
 }

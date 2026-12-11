@@ -282,11 +282,73 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
 /* Typed helpers                                                              */
 /* -------------------------------------------------------------------------- */
 
+/* -------------------------------------------------------------------------- */
+/* Server reads                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * On the server, every read goes through Next's `fetch` instead of axios, so it
+ * lands in the Data Cache for 60 seconds — the same window the backend's own
+ * `Cache-Control: public, max-age=60` gives every storefront read (`core` §3).
+ *
+ * That matters more than speed. Server-rendered pages call the API from **one**
+ * IP, and `storefront_read` is 120/min **per IP**. Cached, the server's cost is
+ * one call per distinct URL per minute however many shoppers load the page; Next
+ * caches only 200s, so a 429 or a 5xx is never served from cache. A server read
+ * that fails anyway leaves its query out of the hydrated state, and the browser
+ * fetches it itself, exactly as before server rendering.
+ *
+ * Reads only, and never with a token: nothing authenticated renders on the
+ * server. `config` is ignored here; no read passes one.
+ */
+const IS_SERVER = typeof window === "undefined";
+const SERVER_READ_REVALIDATE_SECONDS = 60;
+/**
+ * A slow or unreachable API must not hold the page: past this, the read fails,
+ * the page renders without it, and the browser fetches it instead.
+ */
+const SERVER_READ_TIMEOUT_MS = 2500;
+
+async function serverRead<T>(
+  url: string,
+): Promise<{ data: T; meta: ResponseMeta }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${url}`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: SERVER_READ_REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(SERVER_READ_TIMEOUT_MS),
+    });
+  } catch (thrown) {
+    throw toApiError(thrown);
+  }
+
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    // Shaped like an axios error, so `toApiError` reads it the one way it
+    // reads every other failure.
+    throw toApiError({
+      response: {
+        status: response.status,
+        data: body,
+        headers: { "retry-after": response.headers.get("retry-after") },
+      },
+    });
+  }
+
+  if (isSuccessEnvelope(body)) {
+    return { data: body.data as T, meta: body.meta ?? {} };
+  }
+  return { data: body as T, meta: {} };
+}
+
 /** A single resource. The envelope is already unwrapped. */
 export async function get<T>(
   url: string,
   config?: AxiosRequestConfig,
 ): Promise<T> {
+  if (IS_SERVER) return (await serverRead<T>(url)).data;
   const response = await api.get<T>(url, config);
   return response.data;
 }
@@ -302,6 +364,10 @@ export async function list<T>(
   url: string,
   config?: AxiosRequestConfig,
 ): Promise<Paginated<T>> {
+  if (IS_SERVER) {
+    const { data, meta } = await serverRead<T[]>(url);
+    return { rows: data ?? [], meta };
+  }
   const response = await api.get<T[]>(url, config);
   return { rows: response.data ?? [], meta: response.meta ?? {} };
 }
@@ -314,6 +380,7 @@ export async function listAll<T>(
   url: string,
   config?: AxiosRequestConfig,
 ): Promise<T[]> {
+  if (IS_SERVER) return (await serverRead<T[]>(url)).data ?? [];
   const response = await api.get<T[]>(url, config);
   return response.data ?? [];
 }

@@ -1,24 +1,20 @@
-"use client";
+import { Hydrate } from "@/components/Hydrate";
+import { getRequestQueryClient } from "@/lib/serverQueryClient";
 
-import { Intro } from "@/components/Intro";
-import { HomeCategory } from "./sections/category";
-import { HomeDifference } from "./sections/difference";
-import { HomeFeatured } from "./sections/featured";
-import { HomeHero } from "./sections/hero";
-import { HomePopular } from "./sections/popular";
-import { HomeSale } from "./sections/sale";
-import { HomeQuickLinks } from "./sections/quicklinks";
+import { prefetchHome } from "./api/home.prefetch";
+import { HomeView } from "./HomeView";
 
-export function ModuleHome() {
+/**
+ * The home page, server-rendered with every section's data: hero, featured
+ * collections, the deals strip, the popular rail and the Browse tabs. The site
+ * metadata's default title and description are the home page's own.
+ */
+export async function ModuleHome() {
+  await prefetchHome(await getRequestQueryClient());
+
   return (
-    <>
-      <Intro />
-      <HomeHero />
-      <HomeFeatured />
-      <HomeSale />
-      <HomePopular />
-      <HomeCategory />
-      <HomeDifference />
-    </>
+    <Hydrate>
+      <HomeView />
+    </Hydrate>
   );
 }

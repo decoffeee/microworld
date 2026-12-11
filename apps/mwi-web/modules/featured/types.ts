@@ -98,3 +98,8 @@ export const FEATURED_COLLECTIONS: FeaturedCollection[] = [
 export function getFeaturedCollection(slug: string) {
   return FEATURED_COLLECTIONS.find((c) => c.slug === slug);
 }
+
+/** `/featured/[slug]` */
+export interface ModuleFeaturedProps {
+  params: Promise<{ slug: string }>;
+}

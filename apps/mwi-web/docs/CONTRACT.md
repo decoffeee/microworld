@@ -90,6 +90,15 @@ login lockout. Do not read the header for it.
 `storefront_read` calls before the product grid. 120/min/IP is shared across every visitor
 behind one NAT.
 
+**Server rendering reads from one IP.** Every page renders on the Next server first, so
+those reads come from the server's address, not the shopper's. `lib/api.ts` sends them
+through Next's `fetch` with a 60 s Data Cache (matching the API's own
+`Cache-Control: public, max-age=60`; only 200s are cached), so the server costs one call
+per distinct URL per minute regardless of traffic. A server read that fails, is throttled
+or takes over 2.5 s is skipped and the browser fetches it, as before. A large catalogue
+crawled fast (many distinct product URLs a minute) can still exhaust the server's bucket;
+if that happens, ask the backend to raise or exempt the storefront server's IP.
+
 ## Media
 
 Every image URL in every JSON response is a **relative, origin-less path**; prefix the API

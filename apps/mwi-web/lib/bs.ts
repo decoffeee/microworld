@@ -39,7 +39,14 @@ export function formatBs(bs: BsDate | null | undefined): string | null {
   return `${bs.year} ${bs.month_name} ${bs.day}`;
 }
 
-/** Gregorian, for the audience that reads AD. `Intl` handles the locale. */
+/**
+ * Gregorian, for the audience that reads AD. Always in the store's own time
+ * zone: pages render on the server too, and a date formatted in the server's
+ * zone (often UTC) would differ near midnight from the shopper's browser —
+ * a hydration mismatch, and the wrong day for a Kathmandu store.
+ */
+const STORE_TIME_ZONE = "Asia/Kathmandu";
+
 export function formatAd(
   iso: string | null | undefined,
   options: Intl.DateTimeFormatOptions = {
@@ -51,7 +58,10 @@ export function formatAd(
   if (!iso) return null;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return null;
-  return new Intl.DateTimeFormat("en-GB", options).format(parsed);
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: STORE_TIME_ZONE,
+    ...options,
+  }).format(parsed);
 }
 
 /**

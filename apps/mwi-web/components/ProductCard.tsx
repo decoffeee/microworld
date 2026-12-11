@@ -211,7 +211,7 @@ export function ProductCard({
                 the card is only half a phone screen wide. */}
               <Group gap={6} wrap="wrap" style={{ minWidth: 0 }}>
                 <Text size="sm" fw={500} style={{ whiteSpace: "nowrap" }}>
-                  Rs. {product.price.toLocaleString()}
+                  Rs. {product.price.toLocaleString("en-IN")}
                 </Text>
                 {product.originalPrice && (
                   <Text
@@ -221,7 +221,7 @@ export function ProductCard({
                     td="line-through"
                     style={{ whiteSpace: "nowrap" }}
                   >
-                    Rs. {product.originalPrice.toLocaleString()}
+                    Rs. {product.originalPrice.toLocaleString("en-IN")}
                   </Text>
                 )}
                 {discount !== null && (

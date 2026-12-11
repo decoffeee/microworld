@@ -126,7 +126,7 @@ Check these before assuming an API signature. Use `next/navigation` not `next/ro
 
 **Server vs Client Components** — default to Server Components. Add `"use client"` only when the component uses browser APIs, React hooks, or event handlers. Never add `"use client"` to `app/` layout or page files (those are re-exports only). When a module needs interactivity, the `app/` file stays a Server Component and imports from a `"use client"` module. All components in `@peppermint/*` packages require `"use client"` — Mantine depends on hooks.
 
-**Routing** — Next.js App Router. `app/` pages and layouts are re-export files only — no logic lives there. Special files (`loading.tsx`, `error.tsx`, `not-found.tsx`) may contain minimal markup but must import their visual content from `layouts/` or `modules/`. No client-side router libraries.
+**Routing** — Next.js App Router. `app/` pages and layouts are re-export files only — no logic lives there. Special files (`loading.tsx`, `error.tsx`, `not-found.tsx`) may contain minimal markup but must import their visual content from `layouts/` or `modules/`. Metadata is the one addition: Next reads `metadata` / `generateMetadata` only from the page or layout file, so it may carry one re-export line for it from the same module (`export { generateMetadata } from "@/modules/product";`), and `app/robots.ts` / `app/sitemap.ts` are `export { default } from` a module. No client-side router libraries.
 
 **Styling** — pick in this order:
 
@@ -274,7 +274,7 @@ boundary: a `"use client"` providers component imports it, and the Server
 Component layout imports only type-safe constants. See
 `apps/gunaso/docs/AI.md` → "The client boundary".
 
-**Naming rule:** layout folders export `Layout<Name>` (`root-layout` → `LayoutRoot`); module folders export `Module<Name>` (`watches` → `ModuleWatches`, pages `ModuleWatchNew`…). An `app/` file is one named import and one `export default` — nothing else.
+**Naming rule:** layout folders export `Layout<Name>` (`root-layout` → `LayoutRoot`); module folders export `Module<Name>` (`watches` → `ModuleWatches`, pages `ModuleWatchNew`…). An `app/` file is one named import and one `export default` — plus, where the route has metadata, one `export { metadata | generateMetadata } from` the same module — nothing else.
 
 ## Framework Primitives
 
