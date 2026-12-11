@@ -143,41 +143,52 @@ export function Navigation() {
                 gap="md"
                 wrap="nowrap"
               >
-                {navCategories.map((category) => (
-                  <UnstyledButton
-                    key={category.id}
-                    h={LAYOUT.navHeight}
-                    aria-expanded={openId === category.id}
-                    aria-haspopup="true"
-                    onMouseEnter={() => setOpenId(category.id)}
-                    onFocus={() => setOpenId(category.id)}
-                    onClick={() =>
-                      setOpenId(openId === category.id ? null : category.id)
-                    }
-                  >
-                    <Text size="xs" c={textColor} className="mwi-nav-link">
-                      {category.label}
-                    </Text>
-                  </UnstyledButton>
-                ))}
+                {/* The department menus give way first when the row runs out
+                    of room, so the page links and search are never clipped. */}
+                <Group
+                  gap="md"
+                  wrap="nowrap"
+                  h={LAYOUT.navHeight}
+                  style={{ minWidth: 0, overflow: "hidden" }}
+                >
+                  {navCategories.map((category) => (
+                    <UnstyledButton
+                      key={category.id}
+                      h={LAYOUT.navHeight}
+                      aria-expanded={openId === category.id}
+                      aria-haspopup="true"
+                      onMouseEnter={() => setOpenId(category.id)}
+                      onFocus={() => setOpenId(category.id)}
+                      onClick={() =>
+                        setOpenId(openId === category.id ? null : category.id)
+                      }
+                    >
+                      <Text size="xs" c={textColor} className="mwi-nav-link">
+                        {category.label}
+                      </Text>
+                    </UnstyledButton>
+                  ))}
+                </Group>
 
-                {NAV_PAGES.map((page) => (
-                  <Box
-                    key={page.href}
-                    component={Link}
-                    href={page.href}
-                    onMouseEnter={close}
-                    style={{ color: "inherit", textDecoration: "none" }}
-                  >
-                    <Text size="xs" c={textColor} className="mwi-nav-link">
-                      {page.label}
-                    </Text>
+                <Group gap="md" wrap="nowrap" style={{ flexShrink: 0 }}>
+                  {NAV_PAGES.map((page) => (
+                    <Box
+                      key={page.href}
+                      component={Link}
+                      href={page.href}
+                      onMouseEnter={close}
+                      style={{ color: "inherit", textDecoration: "none" }}
+                    >
+                      <Text size="xs" c={textColor} className="mwi-nav-link">
+                        {page.label}
+                      </Text>
+                    </Box>
+                  ))}
+
+                  <Box onMouseEnter={close}>
+                    <NavSearch transparent={transparent} />
                   </Box>
-                ))}
-
-                <Box onMouseEnter={close}>
-                  <NavSearch transparent={transparent} />
-                </Box>
+                </Group>
               </Group>
             </Grid.Col>
 
