@@ -6,9 +6,20 @@ import {
   Badge,
   Button,
   Checkbox,
+  Chip,
   ColorSwatch,
   DEFAULT_THEME,
   Indicator,
+  Notification,
+  Pill,
+  Radio,
+  RangeSlider,
+  ScrollArea,
+  ScrollAreaAutosize,
+  Slider,
+  Stepper,
+  Switch,
+  Timeline,
 } from "@peppermint/ui";
 import type { MantineThemeOverride } from "@peppermint/ui";
 
@@ -88,9 +99,17 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  * explicit `radius="xl"`, a component whose own default is `xl` (Badge,
  * Switch, Radio, Chip, Pill, Slider, Stepper, Timeline), a
  * `var(--mantine-radius-md)` in a CSS Module, and the `@peppermint/admin`
- * shells all land on `xs` too. The three components that default to a raw
- * circle rather than a scale key (Avatar, Indicator, ColorSwatch) are pointed
- * at `xs` below. A component that needs no radius at all still states `0`.
+ * shells all land on `xs` too.
+ *
+ * The scale is not enough on its own. Badge, Switch, Pill (the chips inside
+ * TagsInput and MultiSelect), Chip, Radio, Slider, Stepper, Timeline, Avatar,
+ * Indicator and ColorSwatch only read the scale when a `radius` prop is
+ * passed; without one their stylesheet falls back to a hard `1000px` pill. So
+ * each gets `radius: "xs"` as a default prop below. The scrollbar thumb and a
+ * notification's icon have no prop at all and are squared through `styles`.
+ *
+ * A component that needs no radius at all still states `0`. A Loader is a
+ * spinner, not a corner, and keeps its shape.
  *
  * ## Fonts
  *
@@ -177,6 +196,7 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
           : { root: {} },
     }),
     Badge: Badge.extend({
+      defaultProps: { radius: "xs" },
       vars: (_theme, props) =>
         paintsPrimaryFilled(props)
           ? { root: { "--badge-color": PRIMARY_CONTRAST } }
@@ -188,7 +208,24 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
           ? { root: { "--checkbox-icon-color": PRIMARY_CONTRAST } }
           : { root: {} },
     }),
+    Chip: Chip.extend({ defaultProps: { radius: "xs" } }),
     ColorSwatch: ColorSwatch.extend({ defaultProps: { radius: "xs" } }),
     Indicator: Indicator.extend({ defaultProps: { radius: "xs" } }),
+    Pill: Pill.extend({ defaultProps: { radius: "xs" } }),
+    Radio: Radio.extend({ defaultProps: { radius: "xs" } }),
+    RangeSlider: RangeSlider.extend({ defaultProps: { radius: "xs" } }),
+    Slider: Slider.extend({ defaultProps: { radius: "xs" } }),
+    Stepper: Stepper.extend({ defaultProps: { radius: "xs" } }),
+    Switch: Switch.extend({ defaultProps: { radius: "xs" } }),
+    Timeline: Timeline.extend({ defaultProps: { radius: "xs" } }),
+    Notification: Notification.extend({
+      styles: { icon: { borderRadius: RADIUS } },
+    }),
+    ScrollArea: ScrollArea.extend({
+      styles: { thumb: { borderRadius: RADIUS } },
+    }),
+    ScrollAreaAutosize: ScrollAreaAutosize.extend({
+      styles: { thumb: { borderRadius: RADIUS } },
+    }),
   },
 };
