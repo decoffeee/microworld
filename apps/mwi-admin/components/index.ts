@@ -19,7 +19,6 @@ export * from "./color-scheme-toggle";
 export * from "./delta";
 export * from "./dotted-baseline";
 export * from "./maybe-link";
-export * from "./microworld-mark";
 export * from "./pill";
 export * from "./qr-code";
 export * from "./section-heading";

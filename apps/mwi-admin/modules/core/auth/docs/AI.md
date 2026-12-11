@@ -134,10 +134,9 @@ interceptor in `lib/api.ts`, which hard-navigates to the gate.
 | `components/legal-note/`             | Terms + Privacy, as names or links depending on the hrefs                                                                                                                                                                                                                                                                                                                                                                                     |
 | `pages/reset-password/`              | `ModuleResetPassword` + the fragment reader (`reset-password.utils.ts`)                                                                                                                                                                                                                                                                                                                                                                       |
 
-The Microworld mark is **not** in this module — it is
-`@/components/microworld-mark`, because the admin navbar shows it too. The QR is
-`@/components/qr-code`, for the same reason in reverse: it is a drawing, not an
-auth concern.
+The door has no logo graphic — its lockup is the `microworld.np` wordmark,
+`APP_MASTHEAD` in `auth.constants.ts`. The QR is `@/components/qr-code`: it is a
+drawing, not an auth concern.
 
 ## Known risks — read before editing
 

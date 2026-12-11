@@ -182,7 +182,7 @@ export const RESET_PASSWORD_PATH = "/reset-password";
 // ─── The door's brand strings ────────────────────────────────────────────────
 
 export const APP_NAME = "Microworld";
-export const APP_MASTHEAD = "Microworld";
+export const APP_MASTHEAD = "microworld.np";
 
 /**
  * The line at the foot of the column, beside the product name.

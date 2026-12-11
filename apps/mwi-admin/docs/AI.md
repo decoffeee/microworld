@@ -59,7 +59,7 @@ searches products, collections and campaigns and lists every destination.
 | Add a module                                               | `.claude/CLAUDE.md` → Module Types          | `modules/`, `app/`                                                                  |
 | Handle an API error                                        | the domain digest's error table             | the module's `*.hooks.ts`; global fallbacks in `lib/api.ts` and `app-providers.tsx` |
 | Edit session state                                         | this file → State                           | `stores/authStore.ts`                                                               |
-| Edit the logo                                              | this file → Shared components               | `components/microworld-mark/` — it serves two surfaces                              |
+| Edit the wordmark                                          | this file → Shared components               | `admin-layout.tsx`, `brand-splash/`, auth `APP_MASTHEAD`                            |
 | Edit visual design                                         | `.claude/DESIGN.md`                         | target component only                                                               |
 | Edit a chart or a figure                                   | this file → Shared components               | `components/bit-*`, `config/theme/bit.css`, `lib/bit.ts`                            |
 
@@ -221,13 +221,10 @@ or module. A component used in exactly one module belongs in that module's own
 | ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BrandSplash`       | `components/brand-splash/`        | the auth gate in `admin-layout` while the session is checked, and `app/(admin)/loading.tsx` as Next's Suspense fallback                                              |
 | `ColorSchemeToggle` | `components/color-scheme-toggle/` | the auth door's header band, via `AuthShell`'s `headerAction`. `AdminShell` carries its own toggle as a user-menu row, so the signed-in chrome does not use this one |
-| `MicroworldMark`    | `components/microworld-mark/`     | the auth door's header lockup; `AdminShell`'s navbar brand, expanded and collapsed                                                                                   |
 
-`MicroworldMark` is two inline SVG shapes in `currentColor` — a stroked ring and
-a filled dot, no asset, nothing to load before the door paints, and the colour
-set by whatever wraps it. It is decorative and `aria-hidden` unless given a
-`title`, which only the collapsed navbar rail does, because there the glyph is
-the only thing carrying the product name.
+There is no logo graphic. The brand is the text wordmark `microworld.np`: the
+navbar brand in `admin-layout.tsx` (`mw` on the collapsed rail), `BrandSplash`,
+and the auth door's lockup via `APP_MASTHEAD` in `modules/core/auth/auth.constants.ts`.
 
 ### The bit language
 
@@ -407,8 +404,6 @@ be a third surface competing with the split.
   or reorder control in a module. The editors under `components/` own them.
 - Do not point `TERMS_HREF` / `PRIVACY_HREF` at a route that does not exist. They
   are `undefined` on purpose and `LegalNote` renders names instead of links.
-- Do not fork the Microworld mark. One component, `@/components/microworld-mark`,
-  serves the door and the navbar.
 - Do not export `MICROWORLD_THEME` from the `config/theme` barrel, and do not
   import it from a Server Component. It evaluates Mantine values at module scope.
 - Do not write `light-dark()` inside a `.module.css`. The CSS pipeline lowers it

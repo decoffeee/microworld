@@ -1,13 +1,9 @@
-import { Box, Center, Stack, Text, VisuallyHidden } from "@peppermint/ui";
+import { Center, Stack, Text, VisuallyHidden } from "@peppermint/ui";
 
 import { ADMIN_SURFACE } from "@/config/theme";
 
-import { MicroworldMark } from "../microworld-mark";
 import classes from "./brand-splash.module.css";
 import type { BrandSplashProps } from "./brand-splash.types";
-
-/** Larger than any other instance of the mark — it is the only thing on screen. */
-const MARK_SIZE = 44;
 
 /**
  * The screen the admin shows before it can show anything.
@@ -41,10 +37,6 @@ export function BrandSplash({ label = "Loading" }: BrandSplashProps) {
   return (
     <Center bg={ADMIN_SURFACE} component="section" mih="100dvh" role="status">
       <Stack align="center" className={classes.lockup} gap="sm">
-        <Box c="var(--mantine-primary-color-filled)" style={{ lineHeight: 0 }}>
-          <MicroworldMark size={MARK_SIZE} />
-        </Box>
-
         {/* `fz="xl"` — the token, not `rem(20)`. They render the same 20px, but
             `rem()` is a *function* exported from a `"use client"` module, and
             calling one of those on the server yields a client-reference proxy
@@ -53,7 +45,7 @@ export function BrandSplash({ label = "Loading" }: BrandSplashProps) {
             `loading.tsx`. Components from that package may be rendered here;
             helpers may not be read. */}
         <Text fw={700} fz="xl" lh={1}>
-          Microworld
+          microworld.np
         </Text>
       </Stack>
 
