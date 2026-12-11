@@ -38,8 +38,8 @@ import type { MantineThemeOverride } from "@peppermint/ui";
  */
 const PRIMARY_CONTRAST = "var(--mantine-primary-color-contrast)";
 
-/** The app's only corner radius — Mantine's stock `xs`. See "Radius" below. */
-const RADIUS = DEFAULT_THEME.radius.xs;
+/** The app's only corner radius — Mantine's stock `sm`. See "Radius" below. */
+const RADIUS = DEFAULT_THEME.radius.sm;
 
 interface FilledProps {
   variant?: string;
@@ -94,18 +94,19 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  *
  * ## Radius
  *
- * One radius, everywhere: Mantine's `xs`. `defaultRadius` is `xs`, and every
- * step of the scale (`sm` … `xl`) is collapsed onto that same value, so an
+ * One radius, everywhere: Mantine's `sm`. `defaultRadius` is `sm`, and every
+ * step of the scale (`xs` … `xl`) is collapsed onto that same value, so an
  * explicit `radius="xl"`, a component whose own default is `xl` (Badge,
  * Switch, Radio, Chip, Pill, Slider, Stepper, Timeline), a
  * `var(--mantine-radius-md)` in a CSS Module, and the `@peppermint/admin`
- * shells all land on `xs` too.
+ * shells all land on `sm` too. Buttons and every text input read
+ * `defaultRadius`, so they need no entry of their own.
  *
  * The scale is not enough on its own. Badge, Switch, Pill (the chips inside
  * TagsInput and MultiSelect), Chip, Radio, Slider, Stepper, Timeline, Avatar,
  * Indicator and ColorSwatch only read the scale when a `radius` prop is
  * passed; without one their stylesheet falls back to a hard `1000px` pill. So
- * each gets `radius: "xs"` as a default prop below. The scrollbar thumb and a
+ * each gets `radius: "sm"` as a default prop below. The scrollbar thumb and a
  * notification's icon have no prop at all and are squared through `styles`.
  *
  * A component that needs no radius at all still states `0`. A Loader is a
@@ -113,10 +114,12 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  *
  * ## Fonts
  *
- * The body face is unchanged. Every body and heading stack gains the Devanagari companion
- * (`--font-devanagari`, loaded in `root-layout.tsx`) after its Latin face, so
- * mixed Nepali/English text falls through to a matched face instead of the
- * OS default. The dot-matrix figure face and the mono label
+ * The app's face is Stack Sans Text, for body and headings alike. It is
+ * loaded in `root-layout.tsx` and reached as `--font-stack-sans-text` — the
+ * variable, not the family name, because `next/font` serves the face under a
+ * generated name. Each stack then names the Devanagari companion
+ * (`--font-devanagari`, loaded in the same place), so mixed Nepali/English
+ * text falls through to a matched face instead of the OS default. The dot-matrix figure face and the mono label
  * face are loaded in `root-layout.tsx` and exposed as `--font-doto` and
  * `--font-mono`; they are voices the Brief uses, not the app's type.
  *
@@ -157,16 +160,16 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
 
   // Latin face first, then the Devanagari companion, then the shared fallbacks.
   // `var()` inside `font-family` is valid CSS; the variable is set on `<html>`.
-  fontFamily: `"Stack Sans Text", var(--font-devanagari), "Stack Sans Headline", sans-serif`,
+  fontFamily: `var(--font-stack-sans-text), var(--font-devanagari), sans-serif`,
   headings: {
-    fontFamily: `"Stack Sans Headline", var(--font-devanagari), sans-serif`,
+    fontFamily: `var(--font-stack-sans-text), var(--font-devanagari), sans-serif`,
   },
 
   // The motion system collapses to zero under reduced motion; Mantine's own
   // transitions (Drawer, Popover, Collapse) follow the same preference here.
   respectReducedMotion: true,
 
-  defaultRadius: "xs",
+  defaultRadius: "sm",
   radius: {
     xs: RADIUS,
     sm: RADIUS,
@@ -189,14 +192,14 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
           : { root: {} },
     }),
     Avatar: Avatar.extend({
-      defaultProps: { radius: "xs" },
+      defaultProps: { radius: "sm" },
       vars: (_theme, props) =>
         paintsPrimaryFilled(props, "light")
           ? { root: { "--avatar-color": PRIMARY_CONTRAST } }
           : { root: {} },
     }),
     Badge: Badge.extend({
-      defaultProps: { radius: "xs" },
+      defaultProps: { radius: "sm" },
       vars: (_theme, props) =>
         paintsPrimaryFilled(props)
           ? { root: { "--badge-color": PRIMARY_CONTRAST } }
@@ -208,16 +211,16 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
           ? { root: { "--checkbox-icon-color": PRIMARY_CONTRAST } }
           : { root: {} },
     }),
-    Chip: Chip.extend({ defaultProps: { radius: "xs" } }),
-    ColorSwatch: ColorSwatch.extend({ defaultProps: { radius: "xs" } }),
-    Indicator: Indicator.extend({ defaultProps: { radius: "xs" } }),
-    Pill: Pill.extend({ defaultProps: { radius: "xs" } }),
-    Radio: Radio.extend({ defaultProps: { radius: "xs" } }),
-    RangeSlider: RangeSlider.extend({ defaultProps: { radius: "xs" } }),
-    Slider: Slider.extend({ defaultProps: { radius: "xs" } }),
-    Stepper: Stepper.extend({ defaultProps: { radius: "xs" } }),
-    Switch: Switch.extend({ defaultProps: { radius: "xs" } }),
-    Timeline: Timeline.extend({ defaultProps: { radius: "xs" } }),
+    Chip: Chip.extend({ defaultProps: { radius: "sm" } }),
+    ColorSwatch: ColorSwatch.extend({ defaultProps: { radius: "sm" } }),
+    Indicator: Indicator.extend({ defaultProps: { radius: "sm" } }),
+    Pill: Pill.extend({ defaultProps: { radius: "sm" } }),
+    Radio: Radio.extend({ defaultProps: { radius: "sm" } }),
+    RangeSlider: RangeSlider.extend({ defaultProps: { radius: "sm" } }),
+    Slider: Slider.extend({ defaultProps: { radius: "sm" } }),
+    Stepper: Stepper.extend({ defaultProps: { radius: "sm" } }),
+    Switch: Switch.extend({ defaultProps: { radius: "sm" } }),
+    Timeline: Timeline.extend({ defaultProps: { radius: "sm" } }),
     Notification: Notification.extend({
       styles: { icon: { borderRadius: RADIUS } },
     }),
