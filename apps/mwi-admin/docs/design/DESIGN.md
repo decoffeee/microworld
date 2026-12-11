@@ -14,7 +14,7 @@ during a crisis. **Dense, calm, exact.** Closer to a terminal or a trading
 screen than to a marketing dashboard: compact rows, generous space _between_
 groups, no illustration, no decoration. The **bit language** carries it —
 dot-matrix figures, mono labels, one red, charts made of squares on a lattice,
-pill controls on rectangular paper. Colour is rare and always has a job.
+one small corner on everything. Colour is rare and always has a job.
 
 The measure of a good screen here is **how much it left out**. A screen that
 shows more is worse.

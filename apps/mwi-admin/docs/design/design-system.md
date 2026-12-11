@@ -152,7 +152,7 @@ A comment routinely mixes Devanagari, romanised Nepali and English.
 | Scale     | Value                                                      | Rule                                                                                                                             |
 | --------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Spacing   | Mantine `spacing` (`xs` … `xl`), unchanged                 | **Within** a data row: `xs`/`sm`. **Between** sections: `lg`/`xl`. Dense inside, calm between (UX Spec A1.1; `DESIGN.md` Part 3) |
-| Radius    | controls and chips `xl` (pill); surfaces the theme default | A tile is never a capsule; a `Pill` is never a rectangle                                                                         |
+| Radius    | `xs` everywhere — the theme collapses `sm` … `xl` onto it  | One corner for controls, chips and surfaces alike (decided 2026-12-11). A module never sets its own radius                       |
 | Border    | hairline `--bit-hair`, solid                               | **No dashed borders.** "Provisional" has its own vocabulary (`ClaimChip: unverified`, `GapMarker`)                               |
 | Shadow    | none, except Mantine's own on `Drawer`, `Popover`, `Modal` | Space before borders before shadows                                                                                              |
 | z-index   | Mantine defaults                                           | none added                                                                                                                       |
