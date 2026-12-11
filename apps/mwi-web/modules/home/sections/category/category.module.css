@@ -17,6 +17,12 @@
   outline-offset: 2px;
 }
 
+/* A focused tab is shown at full strength, so its ring and label are not dimmed. */
+.categoryItem:focus-visible {
+  opacity: 1;
+  filter: grayscale(0%);
+}
+
 .categoryItem {
   opacity: 0.5;
   filter: grayscale(100%);

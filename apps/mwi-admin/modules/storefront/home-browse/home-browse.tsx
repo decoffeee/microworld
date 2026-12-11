@@ -127,17 +127,30 @@ export function ModuleHomeBrowse() {
     reload();
   };
 
+  const clearServerErrors = useCallback(() => setServerErrors(null), []);
+
   const context = useMemo<HomeBrowseContextValue>(
     () => ({
       rows,
       total,
       shown,
-      categories,
+      categories: categories.options,
+      categoriesLoading: categories.isLoading,
       onMove: move,
       movePending: pending,
       serverErrors,
+      clearServerErrors,
     }),
-    [rows, total, shown, categories, move, pending, serverErrors],
+    [
+      rows,
+      total,
+      shown,
+      categories,
+      move,
+      pending,
+      serverErrors,
+      clearServerErrors,
+    ],
   );
 
   return (

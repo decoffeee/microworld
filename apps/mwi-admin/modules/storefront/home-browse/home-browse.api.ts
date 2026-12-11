@@ -96,8 +96,13 @@ export async function removeHomeSection(id: string): Promise<void> {
  * so the staff token the client attaches does no harm. Unpaginated, ≤ 12.
  */
 export async function listShownHomeSectionIds(): Promise<Set<string>> {
+  // The read answers `Cache-Control: public, max-age=60`, so without a fresh
+  // URL the browser could hand back the set from before a write — and the
+  // Storefront column would blame "no listed products" on a tab just published.
+  // The endpoint ignores unknown params.
   const { data } = await api.get<HomeSectionPublicRef[]>(
     PUBLIC_HOME_SECTIONS_PATH,
+    { params: { _: Date.now() } },
   );
   return new Set((data ?? []).map((row) => row.id));
 }

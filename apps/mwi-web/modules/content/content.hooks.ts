@@ -34,6 +34,9 @@ export function useHomeSections() {
     queryKey: contentKeys.homeSections(),
     queryFn: contentApi.fetchHomeSections,
     staleTime: HOME_SECTIONS_STALE_MS,
+    // A failed read hides the section; one retry, not three, so the skeleton
+    // does not hang on through a long backoff first.
+    retry: 1,
   });
 }
 

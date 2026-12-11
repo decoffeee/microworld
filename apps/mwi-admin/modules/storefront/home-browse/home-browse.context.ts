@@ -27,6 +27,10 @@ export interface HomeBrowseContextValue {
   movePending: boolean;
   /** The last failed save, for inline field messages. */
   serverErrors: HomeSectionServerErrors | null;
+  /** Forgets the last refusal — a newly opened form starts clean. */
+  clearServerErrors: () => void;
+  /** The taxonomy's categories are still loading. */
+  categoriesLoading: boolean;
 }
 
 export const HomeBrowseContext = createContext<HomeBrowseContextValue | null>(

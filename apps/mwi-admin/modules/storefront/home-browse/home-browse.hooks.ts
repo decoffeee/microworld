@@ -60,12 +60,14 @@ export function useShownHomeSectionIds() {
 
 /** Every category with its path, from the taxonomy's own cache entries. */
 export function useCategoryOptions() {
-  const { tree } = useCategoryTree();
-  const { data: departments } = useDepartments();
-  return useMemo(
-    () => buildCategoryOptions(tree, departments ?? []),
-    [tree, departments],
+  const { tree, flat } = useCategoryTree();
+  const departments = useDepartments();
+  const options = useMemo(
+    () => buildCategoryOptions(tree, departments.data ?? []),
+    [tree, departments.data],
   );
+  const isLoading = flat.isLoading || departments.isLoading;
+  return useMemo(() => ({ options, isLoading }), [options, isLoading]);
 }
 
 /**
@@ -97,7 +99,9 @@ export function useSetHomeSectionPublished() {
     mutationFn: (input: { id: string; isPublished: boolean }) =>
       setHomeSectionPublished(input.id, input.isPublished),
     successMessage: (_section, input) =>
-      input.isPublished ? "Tab published." : "Tab unpublished.",
+      input.isPublished
+        ? "Tab published. The storefront shows it within a minute."
+        : "Tab unpublished. The storefront drops it within a minute.",
     errorMessage: homeSectionRefusalFor,
     invalidateKeys: WRITE_KEYS,
     onError: () => reload(),
@@ -108,7 +112,8 @@ export function useRemoveHomeSection() {
   const reload = useReloadHomeSections();
   return useAppMutation({
     mutationFn: (id: string) => removeHomeSection(id),
-    successMessage: "Category unpinned.",
+    successMessage:
+      "Category unpinned. The storefront drops it within a minute.",
     errorMessage: homeSectionRefusalFor,
     invalidateKeys: WRITE_KEYS,
     onError: () => reload(),

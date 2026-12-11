@@ -38,6 +38,7 @@ function categoryGroups(
   categories: Map<string, CategoryOption>,
   rows: HomeSectionAdmin[],
   editingId: string | undefined,
+  current: { id: string; name: string } | undefined,
 ): ComboboxItemGroup<ComboboxItem>[] {
   const pinnedElsewhere = new Set(
     rows
@@ -57,6 +58,14 @@ function categoryGroups(
     group.items.push({ value: option.id, label, disabled: pinned });
     groups.set(option.departmentId, group);
   }
+  // Until the taxonomy loads (or if it failed), the edited section's own
+  // category is still shown, so the form never looks empty while holding a value.
+  if (current && !categories.has(current.id)) {
+    groups.set("current", {
+      group: "Current",
+      items: [{ value: current.id, label: current.name }],
+    });
+  }
   return [...groups.values()];
 }
 
@@ -68,14 +77,16 @@ function categoryGroups(
 export function HomeBrowseFormFields({
   isLoading,
   editingId,
+  currentCategory,
 }: HomeBrowseFormFieldsProps) {
   const { form } = useFormInstance<HomeSectionFormValues>();
   const { handleSubmit } = useFormControls();
-  const { categories, rows, serverErrors } = useHomeBrowseContext();
+  const { categories, categoriesLoading, rows, serverErrors } =
+    useHomeBrowseContext();
 
   const data = useMemo(
-    () => categoryGroups(categories, rows, editingId),
-    [categories, rows, editingId],
+    () => categoryGroups(categories, rows, editingId, currentCategory),
+    [categories, rows, editingId, currentCategory],
   );
   const chosenName = categories.get(form.values.category)?.name;
 
@@ -95,12 +106,14 @@ export function HomeBrowseFormFields({
         <Select
           data={data}
           description={CATEGORY_HELPER}
-          disabled={isLoading}
+          disabled={isLoading || categoriesLoading}
           error={errorOf("category")}
           label="Category"
           nothingFoundMessage="No category matches."
           onChange={(value) => form.setFieldValue("category", value ?? "")}
-          placeholder="Search categories"
+          placeholder={
+            categoriesLoading ? "Loading categories…" : "Search categories"
+          }
           required
           searchable
           value={form.values.category || null}
