@@ -5,10 +5,10 @@
  * customer token. This app talks to the customer issuer only; a staff token here
  * returns `AUTHENTICATION_FAILED`.
  *
- * Login, verify and logout go out with `SESSION_CALL`: credentials included (in
+ * Login and verify go out with `SESSION_CALL`: credentials included (in
  * staging/production the refresh and device-trust credentials are HttpOnly
  * cookies), and never through the 401 refresh handler (`CUSTOMERS_OTP_REQUIRED`
- * is a 401 too).
+ * is a 401 too). Logout sends credentials but may refresh first.
  *
  * `refresh` is not here on purpose — it lives in `lib/api.ts`, because the 401
  * interceptor owns it and it must be single-flight. Calling it from a module would
@@ -92,5 +92,10 @@ export async function resendLoginCode(
  */
 export async function logout(): Promise<void> {
   if (FIXTURES_ENABLED) return fixtures.logout();
-  await post<unknown>("/customers/logout/", undefined, SESSION_CALL);
+  // Credentials, but not `SESSION_CALL`: logout needs a live access token, so an
+  // expired one must be refreshed first. Skipping that would leave the server
+  // session and its cookie alive after the shopper chose to sign out.
+  await post<unknown>("/customers/logout/", undefined, {
+    withCredentials: true,
+  });
 }

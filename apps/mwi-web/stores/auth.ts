@@ -36,8 +36,13 @@ import type { Profile } from "@/modules/account/auth/auth.types";
  * remember the session", and the shopper simply signs in again. It must never
  * take the page down.
  */
-/** Development only — staging/production keep the refresh token in a cookie. */
-const REFRESH_KEY = "mwi.refresh";
+/**
+ * Development only — staging/production keep the refresh token in a cookie.
+ * Named apart from the 1.x client's `mwi.refresh`, so a token that client left
+ * behind is never sent in place of the cookie; that key is dropped on load.
+ */
+const REFRESH_KEY = "mwi.dev_refresh";
+const LEGACY_REFRESH_KEY = "mwi.refresh";
 /** Non-secret: "a session exists, try a cookie refresh at boot". */
 const SESSION_HINT_KEY = "mwi.session";
 /** Development only — staging/production keep the device trust in a cookie. */
@@ -85,6 +90,8 @@ function clearLocal(key: string): void {
  * device looks new on each load, which costs a session slot but never blocks
  * signing in.
  */
+if (typeof window !== "undefined") clearLocal(LEGACY_REFRESH_KEY);
+
 let inMemoryDeviceId: string | null = null;
 
 function newDeviceId(): string {
@@ -264,9 +271,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
  */
 export const authBridge = {
   getAccess: () => useAuthStore.getState().access,
-  /** The development body token, or `null` (cookie transport). */
+  /**
+   * The development body token, or `null` (cookie transport). Storage first: it
+   * is shared by every tab, so after another tab rotates the token this tab's
+   * in-memory copy is the stale one.
+   */
   getRefresh: () =>
-    useAuthStore.getState().refresh ?? readLocal(REFRESH_KEY) ?? null,
+    readLocal(REFRESH_KEY) ?? useAuthStore.getState().refresh ?? null,
   /**
    * Whether there is a session worth refreshing: one in memory, or one this
    * browser remembers. With the cookie transport there is no token to look at,

@@ -4,8 +4,8 @@
  *
  * These reproduce the contract's *failure* branches as well as its happy path,
  * because the failure branches are the ones with bespoke UI: a lockout with no
- * `Retry-After`, a weak password, one refusal sentence covering both invalid
- * credentials and a blocked account, and the emailed-code step on a browser that
+ * `Retry-After`, a weak password, invalid credentials, a blocked account, and
+ * the emailed-code step on a browser that
  * is not trusted yet (the code is always `123456` here).
  */
 
@@ -71,10 +71,16 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     );
   }
 
-  if (input.email === BLOCKED_EMAIL || input.password !== FIXTURE_PASSWORD) {
-    // Both branches return the *same* code on the real API by design — unknown
-    // email, wrong password and a blocked account are indistinguishable, by
-    // timing as well as by response.
+  if (input.email === BLOCKED_EMAIL) {
+    fixtureError(
+      ERROR.CUSTOMERS_ACCOUNT_BLOCKED,
+      "This account has been blocked. Contact the store.",
+      { status: 401 },
+    );
+  }
+
+  if (input.password !== FIXTURE_PASSWORD) {
+    // Unknown email and wrong password are indistinguishable by design.
     fixtureError(
       ERROR.CUSTOMERS_CREDENTIALS_INVALID,
       "Those details do not match an account.",

@@ -4,8 +4,8 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { refreshSession } from "@/lib/api";
-import { ERROR, isApiError } from "@/lib/errors";
+import { isSessionEnded, refreshSession } from "@/lib/api";
+import { ERROR, hasCode, isApiError, toApiError } from "@/lib/errors";
 import {
   authBridge,
   getDeviceId,
@@ -67,11 +67,13 @@ export function useSessionRestore() {
       try {
         await refreshSession();
         return true;
-      } catch {
-        // Expired, revoked, or a reuse trip. `lib/api.ts` has already cleared the
-        // session; there is nothing to report to the shopper — they were not
-        // signed in, they simply are not any more.
-        authBridge.clear();
+      } catch (thrown) {
+        // Expired, revoked, or a reuse trip (a 401): the session is over, and
+        // there is nothing to report — they simply are not signed in any more.
+        // Anything else (offline, a 5xx, a throttle) leaves the server session
+        // alive, so the remembered session is kept for the next page load.
+        if (isSessionEnded(toApiError(thrown))) authBridge.clear();
+        else setStatus("anonymous");
         return null;
       }
     },
@@ -134,12 +136,10 @@ export function useRequireAuth() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * One refusal sentence for invalid credentials *and* a blocked account.
- *
- * The API returns two different codes but they must read identically to the
- * shopper: disclosing which would confirm that an email has an account, which the
- * backend deliberately hides — by response *and* by timing. Two messages here
- * would undo that on the client.
+ * The refusal sentence for `CUSTOMERS_CREDENTIALS_INVALID`: unknown email and
+ * wrong password are indistinguishable by design. A blocked account
+ * (`CUSTOMERS_ACCOUNT_BLOCKED`) is a different case — the contract says to show
+ * a support path, not a retry.
  */
 export const CREDENTIALS_REFUSAL =
   "Those details do not match an account. Check your email and password.";
@@ -206,13 +206,20 @@ export function useSignIn() {
 
   return useMutation({
     mutationFn: async (values: SignInValues): Promise<SignInOutcome> => {
-      try {
-        const result = await authApi.login({
+      const attempt = () =>
+        authApi.login({
           email: values.email,
           password: values.password,
           device_id: getDeviceId(),
           device_name: getDeviceName(),
           trust_token: getTrustToken(),
+        });
+
+      try {
+        // A sign-in on this same device collided: the contract says retry once.
+        const result = await attempt().catch((thrown: unknown) => {
+          if (!hasCode(thrown, ERROR.CUSTOMERS_SESSION_CONFLICT)) throw thrown;
+          return attempt();
         });
         return { kind: "signed-in", result };
       } catch (thrown) {

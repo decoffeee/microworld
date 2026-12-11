@@ -278,8 +278,9 @@ export const BESPOKE_ERROR_CODES: Record<string, string> = {
      `Retry-After`, so there is no countdown to show. — modules/account/auth */
   [ERROR.CUSTOMERS_ACCOUNT_LOCKED]: "modules/account/auth",
 
-  /* One refusal sentence, shared with _BLOCKED. Never disclose which. */
+  /* One refusal sentence: unknown email and wrong password look the same. */
   [ERROR.CUSTOMERS_CREDENTIALS_INVALID]: "modules/account/auth",
+  /* A support path, not a retry. */
   [ERROR.CUSTOMERS_ACCOUNT_BLOCKED]: "modules/account/auth",
 
   /* The family is revoked; clear everything and go to sign-in. Never retry. */
