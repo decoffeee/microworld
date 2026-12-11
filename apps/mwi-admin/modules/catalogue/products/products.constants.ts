@@ -50,42 +50,9 @@ export function productTypeCopiedLine(typeName: string): string {
   return `Product type: ${typeName} — copied from the category.`;
 }
 
-/**
- * `inventory` §7: a category move "is refused while variants carry
- * coordinates of the old type." Shown above Save whenever `category` is dirty
- * and the product has variants with coordinates.
- */
-export const CATEGORY_CHANGE_WARNING =
-  "Changing the category re-copies the product type. The save will be refused while variants still carry coordinates from the old type — clear them on the Variants tab first.";
-
-/**
- * 1.13.0: a move that changes the type **deletes the product's attribute links
- * of the old type**. Shown when the category is dirty and links exist.
- */
-export const CATEGORY_CHANGE_LINKS_NOTE =
-  "If this changes the product type, the attribute values set on the Attributes tab are removed and have to be set again.";
-
 export const SLUG_CHANGE_CONFIRM_TITLE = "Change the live slug?";
 
-// ─── Variants — the axis guard ───────────────────────────────────────────────
-
-/**
- * `inventory` §9, verbatim: *"a variant may omit an axis … complete
- * coordinates are a client-side authoring concern for now."* Nothing on the
- * admin side will ever report a variant that is short one axis, and a
- * storefront variant picker breaks silently when it happens. Rendering one
- * required `Select` per axis (in the variant modal) is what makes this
- * structural rather than a rule someone can relax later.
- */
-export const AXIS_GUARD_NOTE =
-  "Every variant needs a value for each of these — the storefront's variant picker depends on it, and nothing else will ever check.";
-
-export function axesSetCount(set: number, total: number): string {
-  return `${set} of ${total} set`;
-}
-
-export const NO_AXES_NOTE =
-  "This product type has no variant axes, so this product can have one variant only.";
+// ─── Variants ────────────────────────────────────────────────────────────────
 
 /** `INVENTORY_VARIANT_COORDINATES_TAKEN` — including a second variant with none. */
 export const VARIANT_COORDINATES_TAKEN =
@@ -93,12 +60,6 @@ export const VARIANT_COORDINATES_TAKEN =
 
 export const VARIANT_COORDINATES_INVALID =
   "One of those values is not a variant axis of this product's type, or an axis is set twice.";
-
-export const STOCK_ON_HAND_NOTE =
-  "Stock on hand changes only through the ledger.";
-
-export const FIRST_VARIANT_DEFAULT_NOTE =
-  "The first variant is always the default.";
 
 /** `inventory` 1.13.0: a variant's bound images are deleted with it. */
 export function variantDeleteConsequence(imageCount: number): string {
@@ -126,31 +87,14 @@ export const VARIANT_DELETE_PUBLISHED_NOTE =
 
 export const SPEC_EMPTY_STATE = "No specifications yet — add a group to start.";
 
-export const SPEC_REPLACE_LABEL = "Replace specifications";
-
-// ─── Attributes ───────────────────────────────────────────────────────────
-
-export const ATTRIBUTES_REPLACE_LABEL = "Replace attributes";
-
-export function axisAttributesNote(names: string[]): string {
-  const joined = names.join(", ");
-  return `${joined} ${names.length === 1 ? "is a variant axis" : "are variant axes"} — set ${names.length === 1 ? "it" : "those"} on the Variants tab.`;
-}
-
 // ─── Images ───────────────────────────────────────────────────────────────
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
 export const IMAGE_DROPZONE_NOTE =
   "JPEG, PNG or WEBP, up to 5 MB and 40 megapixels. Camera metadata is stripped on upload.";
 
 export const IMAGE_NO_REPLACE_NOTE =
   "The file itself is immutable — remove an image and upload a new one to replace it.";
-
-export const IMAGE_DESCRIBE_TITLE = "Describe these images";
-export const IMAGE_DESCRIBE_NOTE =
-  "Alt text is required before an image can be uploaded.";
 
 export const IMAGE_LAST_ON_PUBLISHED_NOTE =
   "A published product needs at least one image. Removing this one would leave none — archive the product first.";
@@ -164,9 +108,6 @@ export const RELATED_RELATION_LABELS: Record<"similar" | "accessory", string> =
   };
 
 // ─── Publish ───────────────────────────────────────────────────────────────
-
-export const PUBLISH_REQUIREMENT_VARIANT = "1 active variant";
-export const PUBLISH_REQUIREMENT_IMAGE = "1 image";
 
 export const PUBLISH_CONSEQUENCE =
   "Publishing makes the product appear on every storefront surface at once.";
@@ -266,7 +207,7 @@ export function productsRefusalFor(error: unknown): string {
 }
 
 /**
- * A variant modal's save failure, or `undefined` to fall back to the server's
+ * A variant row's save failure, or `undefined` to fall back to the server's
  * own message. A taken SKU is `VALIDATION_ERROR` with the text under
  * `details.sku`, so it is read from there rather than guessed from the code.
  */

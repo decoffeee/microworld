@@ -6,6 +6,6 @@ import { createQueryKeys } from "@peppermint/admin";
  *
  * `productKeys.list({...})` carries the list filters in the key, so switching
  * a filter that was already visited is a cache hit; `productKeys.detail(id)`
- * is the workbench's own query, invalidated by every tab's mutation.
+ * is the editor's own query, rewritten after every save.
  */
 export const productKeys = createQueryKeys("products");

@@ -21,7 +21,6 @@ import type {
   ProductAdminOrdering,
   ProductAdminRow,
   ProductBasicsFormValues,
-  ProductNewFormValues,
   RelatedFormValues,
   RelatedLink,
   SpecGroupFormValue,
@@ -45,7 +44,7 @@ import type {
  * ## Three mappings this layer owns, so no component sees them
  *
  * 1. **`attribute_value_ids` on write, `coordinates` on read.** A variant's
- *    `axisValues` and the Attributes tab's `facetValues` are both flattened
+ *    `axisValues` and the Filters card's `facetValues` are both flattened
  *    here, in `products.utils.ts`'s helpers — never assembled inline in a
  *    component.
  * 2. **`display_order` from array position** on the specifications `PUT`.
@@ -107,9 +106,12 @@ export async function getProduct(id: string): Promise<ProductAdminDetail> {
   return data;
 }
 
-/** `POST /inventory/products/` → **201**, a draft. */
+/**
+ * `POST /inventory/products/` → **201**, a draft. Takes every field the
+ * `PATCH` does, so the editor's first save sends the whole record at once.
+ */
 export async function createProduct(
-  values: ProductNewFormValues,
+  values: ProductBasicsFormValues,
 ): Promise<ProductAdminDetail> {
   const { data } = await api.post<ProductAdminDetail>(
     "/inventory/products/",
@@ -185,7 +187,7 @@ export async function replaceSpecifications(
  * `attribute_value_ids: string[]`, never objects. Every id must belong to
  * the product's type and must **not** be a variant-axis attribute —
  * `INVENTORY_VARIANT_COORDINATES_INVALID` otherwise, prevented by construction
- * on the Attributes tab (axis attributes are never rendered there). Returns
+ * in the Filters card (axis attributes are never rendered there). Returns
  * the whole `ProductAdminDetail`.
  */
 export async function replaceAttributes(
@@ -282,21 +284,25 @@ export async function removeVariant(id: string): Promise<void> {
 }
 
 /**
- * `PATCH /inventory/variants/<id>/` with `{ is_active }` only — the Active
- * switch, and the "Deactivate instead" offer on a blocked delete
- * (`inventory` §7). A partial patch rather than a full `updateVariant` call:
- * neither site has the rest of the variant's fields in hand.
- * `INVENTORY_PRODUCT_PUBLISH_BLOCKED` (400) when deactivating a published
- * product's last active variant.
+ * `POST /inventory/variants/<id>/stock-movements/` with `reason: "initial"` —
+ * the opening stock of a variant the editor has just created.
+ *
+ * Stock is ledger-only (`stock_cached` is derived), so "this variant starts
+ * with 12" is a movement, not a field. It lives here rather than in the stock
+ * module because it is the tail of a variant create: one positive quantity,
+ * one fixed reason, no direction to choose. Every other movement goes through
+ * the ledger screen. `INVENTORY_STOCK_QUANTITY_INVALID` (400) for a zero.
  */
-export async function setVariantActive(
-  id: string,
-  isActive: boolean,
-): Promise<VariantAdmin> {
-  const { data } = await api.patch<VariantAdmin>(`/inventory/variants/${id}/`, {
-    is_active: isActive,
+export async function recordOpeningStock(
+  variantId: string,
+  quantity: number,
+): Promise<void> {
+  await api.post(`/inventory/variants/${variantId}/stock-movements/`, {
+    quantity,
+    reason: "initial",
+    reference: "",
+    note: "Opening stock, entered with the variant.",
   });
-  return data;
 }
 
 // ─── Images ──────────────────────────────────────────────────────────────

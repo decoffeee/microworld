@@ -1,0 +1,1 @@
+export { SpecificationsCard } from "./SpecificationsCard";

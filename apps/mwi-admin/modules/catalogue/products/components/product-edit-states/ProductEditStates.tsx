@@ -7,7 +7,7 @@ import { Button, Group, Skeleton, Stack, Text, Title } from "@peppermint/ui";
 import type { ProductEditFailureProps } from "./ProductEditStates.types";
 
 /**
- * The three states `/catalogue/products/[id]` shows before the workbench
+ * The three states `/catalogue/products/[id]` shows before the editor
  * itself does — `decisions.md` §9: a skeleton shaped like the region, never a
  * spinner; a real request-failed state with retry, never a faded toast.
  */

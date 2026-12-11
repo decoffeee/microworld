@@ -170,16 +170,7 @@ export interface RelatedLink {
 // and the one place the repo's no-index-signature rule gives way, same as
 // `taxonomy.types.ts`.
 
-/** `/catalogue/products/new` — four fields, `POST /products/` creates a draft. */
-export interface ProductNewFormValues extends Record<string, unknown> {
-  name: string;
-  slug: string;
-  brand: string;
-  /** A leaf category id — the picker offers leaves only. */
-  category: string;
-}
-
-/** The Basics tab — everything `/new` collects, plus the rest of `PATCH /products/<id>/`. */
+/** Everything `POST /products/` and `PATCH /products/<id>/` take — the product record itself. */
 export interface ProductBasicsFormValues extends Record<string, unknown> {
   name: string;
   slug: string;
@@ -199,13 +190,13 @@ export interface ProductBasicsFormValues extends Record<string, unknown> {
 }
 
 /**
- * The variant modal's values.
+ * One variant, as `products.api.ts` takes it.
  *
  * `axisValues` is UI-only — one entry per variant-axis attribute of the
  * product's type, keyed by `attribute_id`. `products.utils.ts`'s
- * `toAttributeValueIds` flattens it to the wire field at submit. An empty
- * `axisValues` (a type with no axes) is legal — see `products.constants.ts`'s
- * `NO_AXES_NOTE`.
+ * `axisValuesToIds` flattens it to the wire field at submit. An empty
+ * `axisValues` (a type with no axes) is legal — that product has one variant,
+ * edited in the single-variant Pricing card.
  */
 export interface VariantFormValues extends Record<string, unknown> {
   sku: string;
@@ -227,29 +218,74 @@ export interface SpecGroupFormValue {
   rows: { label: string; value: string }[];
 }
 
-/** Specifications tab — flattened to a bare `SpecificationRow[]` at submit. */
-export interface SpecificationsFormValues extends Record<string, unknown> {
-  groups: SpecGroupFormValue[];
-}
-
-/**
- * Attributes tab — one entry per **non-axis** attribute of the product's
- * type, keyed by `attribute_id`, each a list of selected value ids.
- * Flattened to `attribute_value_ids` at submit, same helper as variants.
- */
-export interface AttributesFormValues extends Record<string, unknown> {
-  facetValues: Record<string, string[]>;
-}
-
 export interface RelatedFormValues extends Record<string, unknown> {
   to_product: string;
   relation: RelatedRelation;
 }
 
-/** The "describe these images" step, one row per dropped file. */
-export interface ImageDescribeFormValues extends Record<string, unknown> {
-  items: { altText: string }[];
+// ─── The one-page editor ─────────────────────────────────────────────────────
+//
+// `/new` and `/[id]` are one form. Its collections are **drafts**: a row the
+// operator has staged, edited or struck out, which `products.save.ts` turns
+// into calls on Save. `key` is the saved record's id, or a generated one for a
+// row the server has not seen — so a row keeps its identity across a save.
+
+/** A variant row in the grid. Extends the write shape with what only the page needs. */
+export interface VariantDraft extends VariantFormValues {
+  key: string;
+  /** `null` until the first save creates it. */
+  id: string | null;
+  /** New rows only — recorded as an `initial` stock movement after the create. */
+  opening_stock: number | "";
+  /** Saved rows only, read-only: stock changes through the ledger. */
+  stock_cached: number;
+  /** Struck out; deleted on Save. Only a saved row is ever marked — an unsaved one is dropped. */
+  removed: boolean;
 }
+
+/**
+ * An image tile. A staged tile's `File` is **not** held here — form values are
+ * snapshotted and compared, and a `File` survives neither. The editor context
+ * keeps the files, keyed by `key`.
+ */
+export interface ImageDraft {
+  key: string;
+  id: string | null;
+  /** Saved: the media path for `AuthedImage`. Staged: `""`. */
+  url: string;
+  /** Staged: an object URL for the local file. Saved: `""`. */
+  previewUrl: string;
+  fileName: string;
+  /** Blank on a staged tile means "use the default" — see `defaultAltText`. */
+  alt_text: string;
+  is_primary: boolean;
+  /** A `VariantDraft.key`. Settable only while staged — a saved image's variant is fixed. */
+  variantKey: string | null;
+  removed: boolean;
+}
+
+export interface RelatedDraft {
+  key: string;
+  link_id: string | null;
+  product_id: string;
+  name: string;
+  relation: RelatedRelation;
+  removed: boolean;
+}
+
+/** The whole page's form values. */
+export interface ProductEditorValues extends ProductBasicsFormValues {
+  variants: VariantDraft[];
+  groups: SpecGroupFormValue[];
+  /** One entry per **non-axis** attribute, keyed by `attribute_id`. */
+  facetValues: Record<string, string[]>;
+  images: ImageDraft[];
+  related: RelatedDraft[];
+}
+
+/** The cards a save can fail on — also the anchors a blocker scrolls to. */
+export type EditorSection =
+  "details" | "variants" | "specifications" | "filters" | "media" | "related";
 
 /** What the API actually receives for a variant/product-attribute write. */
 export interface AttributeValueIdsPayload {

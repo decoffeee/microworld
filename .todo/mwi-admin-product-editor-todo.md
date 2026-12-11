@@ -13,25 +13,26 @@ Branch: `dev/mwi-admin-product-editor` (from `dev/mwi-admin-rebuild`), worktree
 
 ## Phase 1 — Editor foundation
 
-- [ ] Editor form types, value mapping, schema
-- [ ] Save orchestrator (`products.save.ts`)
-- [ ] Editor context + shell (header, grid, save bar)
+- [x] Editor form types, value mapping, schema
+- [x] Save orchestrator (`products.save.ts`)
+- [x] Editor context + shell (header, grid, save bar)
 
 ## Phase 2 — Cards
 
-- [ ] Details · Search listing
-- [ ] Organisation · Filters · Warranty · Status
-- [ ] Media
-- [ ] Variants / Pricing
-- [ ] Specifications · Related
+- [x] Details · Search listing
+- [x] Organisation · Filters · Warranty · Status
+- [x] Media
+- [x] Variants / Pricing
+- [x] Specifications · Related
 
 ## Phase 3 — Wire and remove
 
-- [ ] `/new` and `/[id]` pages on the editor
-- [ ] Remove the tab components and dead constants/types
-- [ ] Module `docs/AI.md`, app `docs/AI.md`, `forms.md` note
+- [x] `/new` and `/[id]` pages on the editor
+- [x] Remove the tab components and dead constants/types
+- [x] Module `docs/AI.md`, app `docs/AI.md`, `forms.md` note
 
 ## Phase 4 — Verify
 
-- [ ] `pnpm format` · `check-types` · `lint`
-- [ ] Commit, push
+- [x] `pnpm format` · `check-types` · `lint`
+- [x] Commit, push
+- [ ] Owner looks at the rendered page (not yet seen in a browser)

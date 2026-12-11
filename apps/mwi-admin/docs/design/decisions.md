@@ -353,6 +353,10 @@ app → category → permission. Each node shows `risk_level` and `is_sensitive`
 This fixes the **intent**: which fields lead, how they group, and what deliberation
 each group earns.
 
+> **Superseded 2026-12-11** — the three product sections below describe the
+> tabbed editor. Products are now entered and edited on one page:
+> [`docs/requirements/product-editor.md`](../requirements/product-editor.md).
+
 ### Product · Basics — `/catalogue/products/new`, then the `[id]` tab
 
 **`/new` is four fields only**, because `POST /products/` creates a draft and
