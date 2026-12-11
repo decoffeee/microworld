@@ -1,6 +1,6 @@
 /**
  * The public content surface, from `content/INTEGRATION.md` §4: the home hero,
- * the featured collections, the FAQ and the blog.
+ * the home Browse sections, the featured collections, the FAQ and the blog.
  *
  * Every text field here is **plain text** — render it as text, never as HTML or
  * Markdown. Image URLs are versioned (`?v=`) paths on the API: `mediaUrl()` them
@@ -32,6 +32,30 @@ export interface HeroSlidePublic {
    */
   display_price?: Decimal | null;
   product: ProductCard;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Home Browse sections                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One home Browse row (content 1.4.0), in display order: a category staff
+ * pinned, with its top products as the backend ranks them (featured, then
+ * 30-day page views, then newest; subcategories included).
+ */
+export interface HomeSectionPublic {
+  id: string;
+  /** Never blank: staff's heading, or the category's name. */
+  heading: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+    /** Root-relative, versioned; `mediaUrl()` it. Null without an image. */
+    image_url?: string | null;
+  };
+  /** 1–16 inventory cards, exactly as the listing returns them. */
+  products: ProductCard[];
 }
 
 /* -------------------------------------------------------------------------- */

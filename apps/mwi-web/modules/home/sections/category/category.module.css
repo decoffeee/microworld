@@ -6,8 +6,15 @@
   gap: 8px;
   padding: 12px;
   border-radius: 8px;
+  width: 100%;
   cursor: pointer;
   transition: all 0.3s ease;
+}
+
+.categoryItem:focus-visible,
+.categoryItemActive:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
 }
 
 .categoryItem {
@@ -32,6 +39,17 @@
   padding: 8px;
 }
 
+.categoryPicture {
+  width: 100%;
+  height: 3rem;
+  object-fit: contain;
+}
+
+.categoryIcon {
+  width: 2rem;
+  height: 2rem;
+}
+
 .categoryLabel {
   text-align: center;
   font-weight: 500;
@@ -49,6 +67,10 @@
 
   .categoryImage {
     padding: 4px;
+  }
+
+  .categoryPicture {
+    height: 2.5rem;
   }
 
   .categoryLabel {

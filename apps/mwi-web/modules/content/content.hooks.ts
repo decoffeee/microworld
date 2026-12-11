@@ -22,6 +22,21 @@ export function useHeroSlides() {
   });
 }
 
+/**
+ * The home Browse rows. Unlike the hero, each row carries product cards whose
+ * price, deal and stock move during the day — so it is fresh for a minute, as
+ * the home product rails are (and as the server's own cache is).
+ */
+const HOME_SECTIONS_STALE_MS = 60 * 1000;
+
+export function useHomeSections() {
+  return useQuery({
+    queryKey: contentKeys.homeSections(),
+    queryFn: contentApi.fetchHomeSections,
+    staleTime: HOME_SECTIONS_STALE_MS,
+  });
+}
+
 export function useCollections() {
   return useQuery({
     queryKey: contentKeys.collections(),
