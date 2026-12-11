@@ -6,8 +6,20 @@ import {
   Badge,
   Button,
   Checkbox,
-  PasswordInput,
-  TextInput,
+  Chip,
+  ColorSwatch,
+  DEFAULT_THEME,
+  Indicator,
+  Notification,
+  Pill,
+  Radio,
+  RangeSlider,
+  ScrollArea,
+  ScrollAreaAutosize,
+  Slider,
+  Stepper,
+  Switch,
+  Timeline,
 } from "@peppermint/ui";
 import type { MantineThemeOverride } from "@peppermint/ui";
 
@@ -25,6 +37,9 @@ import type { MantineThemeOverride } from "@peppermint/ui";
  * `styles` entry is applied before it and loses).
  */
 const PRIMARY_CONTRAST = "var(--mantine-primary-color-contrast)";
+
+/** The app's only corner radius — Mantine's stock `xs`. See "Radius" below. */
+const RADIUS = DEFAULT_THEME.radius.xs;
 
 interface FilledProps {
   variant?: string;
@@ -44,7 +59,7 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  *
  * `AppWrapper` merges this over the shared theme, so only what Microworld decides
  * differently is stated here. What it decides: the product is near-monochrome
- * with one red, and its controls are pills.
+ * with one red, and every corner is the same small radius.
  *
  * ## The `ink` ramp
  *
@@ -79,9 +94,22 @@ function paintsPrimaryFilled(props: FilledProps, defaultVariant = "filled") {
  *
  * ## Radius
  *
- * Controls are pills; surfaces are not. `defaultRadius` stays at the shared
- * value for cards and papers, and the pill radius is set per control below, so
- * a tile does not turn into a capsule.
+ * One radius, everywhere: Mantine's `xs`. `defaultRadius` is `xs`, and every
+ * step of the scale (`sm` … `xl`) is collapsed onto that same value, so an
+ * explicit `radius="xl"`, a component whose own default is `xl` (Badge,
+ * Switch, Radio, Chip, Pill, Slider, Stepper, Timeline), a
+ * `var(--mantine-radius-md)` in a CSS Module, and the `@peppermint/admin`
+ * shells all land on `xs` too.
+ *
+ * The scale is not enough on its own. Badge, Switch, Pill (the chips inside
+ * TagsInput and MultiSelect), Chip, Radio, Slider, Stepper, Timeline, Avatar,
+ * Indicator and ColorSwatch only read the scale when a `radius` prop is
+ * passed; without one their stylesheet falls back to a hard `1000px` pill. So
+ * each gets `radius: "xs"` as a default prop below. The scrollbar thumb and a
+ * notification's icon have no prop at all and are squared through `styles`.
+ *
+ * A component that needs no radius at all still states `0`. A Loader is a
+ * spinner, not a corner, and keeps its shape.
  *
  * ## Fonts
  *
@@ -138,9 +166,17 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
   // transitions (Drawer, Popover, Collapse) follow the same preference here.
   respectReducedMotion: true,
 
+  defaultRadius: "xs",
+  radius: {
+    xs: RADIUS,
+    sm: RADIUS,
+    md: RADIUS,
+    lg: RADIUS,
+    xl: RADIUS,
+  },
+
   components: {
     Button: Button.extend({
-      defaultProps: { radius: "xl" },
       vars: (_theme, props) =>
         paintsPrimaryFilled(props)
           ? { root: { "--button-color": PRIMARY_CONTRAST } }
@@ -153,13 +189,14 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
           : { root: {} },
     }),
     Avatar: Avatar.extend({
+      defaultProps: { radius: "xs" },
       vars: (_theme, props) =>
         paintsPrimaryFilled(props, "light")
           ? { root: { "--avatar-color": PRIMARY_CONTRAST } }
           : { root: {} },
     }),
     Badge: Badge.extend({
-      defaultProps: { radius: "xl" },
+      defaultProps: { radius: "xs" },
       vars: (_theme, props) =>
         paintsPrimaryFilled(props)
           ? { root: { "--badge-color": PRIMARY_CONTRAST } }
@@ -171,7 +208,24 @@ export const MICROWORLD_THEME: MantineThemeOverride = {
           ? { root: { "--checkbox-icon-color": PRIMARY_CONTRAST } }
           : { root: {} },
     }),
-    TextInput: TextInput.extend({ defaultProps: { radius: "xl" } }),
-    PasswordInput: PasswordInput.extend({ defaultProps: { radius: "xl" } }),
+    Chip: Chip.extend({ defaultProps: { radius: "xs" } }),
+    ColorSwatch: ColorSwatch.extend({ defaultProps: { radius: "xs" } }),
+    Indicator: Indicator.extend({ defaultProps: { radius: "xs" } }),
+    Pill: Pill.extend({ defaultProps: { radius: "xs" } }),
+    Radio: Radio.extend({ defaultProps: { radius: "xs" } }),
+    RangeSlider: RangeSlider.extend({ defaultProps: { radius: "xs" } }),
+    Slider: Slider.extend({ defaultProps: { radius: "xs" } }),
+    Stepper: Stepper.extend({ defaultProps: { radius: "xs" } }),
+    Switch: Switch.extend({ defaultProps: { radius: "xs" } }),
+    Timeline: Timeline.extend({ defaultProps: { radius: "xs" } }),
+    Notification: Notification.extend({
+      styles: { icon: { borderRadius: RADIUS } },
+    }),
+    ScrollArea: ScrollArea.extend({
+      styles: { thumb: { borderRadius: RADIUS } },
+    }),
+    ScrollAreaAutosize: ScrollAreaAutosize.extend({
+      styles: { thumb: { borderRadius: RADIUS } },
+    }),
   },
 };
