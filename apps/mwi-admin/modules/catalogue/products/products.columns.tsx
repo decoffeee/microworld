@@ -8,7 +8,7 @@ import {
   type DataTableShellColumn,
   type RowAction,
 } from "@peppermint/admin";
-import { Text } from "@peppermint/ui";
+import { Center, Group, Text } from "@peppermint/ui";
 import {
   ArrowSquareOutIcon,
   CalendarBlankIcon,
@@ -61,10 +61,18 @@ function priceRange(row: ProductAdminRow) {
 
 function thumbnail(row: ProductAdminRow) {
   if (!row.primary_image_url) {
+    // Same footprint as a picture, so every name starts at the same x.
     return (
-      <Text aria-label="No image" c="dimmed" fz="xs">
-        —
-      </Text>
+      <Center
+        aria-label="No image"
+        c="dimmed"
+        h={THUMBNAIL_SIZE}
+        role="img"
+        style={{ flexShrink: 0 }}
+        w={THUMBNAIL_SIZE}
+      >
+        <ImageIcon aria-hidden size={18} />
+      </Center>
     );
   }
   return (
@@ -78,10 +86,23 @@ function thumbnail(row: ProductAdminRow) {
   );
 }
 
+/** The picture and the name in one cell — the row's identity, read as one. */
+function productCell(row: ProductAdminRow) {
+  return (
+    <Group gap="sm" wrap="nowrap">
+      {thumbnail(row)}
+      <Text fz="xs" lineClamp={2}>
+        {row.name}
+      </Text>
+    </Group>
+  );
+}
+
 /**
- * The list columns, in reading order: the picture and identity, then the two
- * org facts, then status, then the publish blocker (`variant_count`), the
- * money and stock the row now carries, the storefront flag, and when.
+ * The list columns, in reading order: the product (picture and name in one
+ * cell), then the two org facts, then status, then the publish blocker
+ * (`variant_count`), the money and stock the row now carries, the storefront
+ * flag, and when.
  *
  * Built as a function rather than a module-scope constant because `category`
  * and `brand` filter **by id**, and their option lists are dynamic (leaf
@@ -131,14 +152,12 @@ export function buildProductColumns(options: {
 
   return [
     {
-      accessor: "primary_image_url",
-      title: "Image",
-      icon: ImageIcon,
-      key: "image",
-      width: THUMBNAIL_SIZE + 32,
-      render: thumbnail,
+      accessor: "name",
+      title: "Product",
+      icon: PackageIcon,
+      sortable: true,
+      render: productCell,
     },
-    { accessor: "name", title: "Product", icon: PackageIcon, sortable: true },
     {
       accessor: "brand_name",
       title: "Brand",
