@@ -18,6 +18,10 @@ export {
   useProductTypes,
 } from "./taxonomy.hooks";
 
+// The product editor's quick fill reads every type's attributes at once —
+// `useQueries` over these, under the keys below.
+export { listAttributes, listAttributeValues } from "./taxonomy.api";
+
 export {
   attributeKeys,
   attributeValueKeys,

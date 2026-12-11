@@ -43,6 +43,7 @@ page** — `ProductEditor`, one `FormWrapper`, one Save, no tabs, no `FormShell`
 | `components/status-card/` · `organisation-card/` · `filters-card/` · `warranty-card/` | The rail                                                                                                                                         |
 | `components/product-category-select/`                                                 | The leaf-only, department-grouped category `Select`                                                                                              |
 | `components/blocked-dialog/` · `product-edit-states/`                                 | The "no, and here's why" dialog · Loading / NotFound / Failure for `/[id]`                                                                       |
+| `components/quick-fill-card/`                                                         | "Fill from Claude": the copied prompt, the paste → form mapping (`QuickFillCard.utils.ts`), image download                                       |
 
 ## How the editor works — read before editing
 
@@ -130,6 +131,20 @@ server `?ordering=`; `featured` is the column key, tri-state).
 
 **18. Images are `AuthedImage` wherever they are saved**, URL as returned. Only a
 staged tile uses a local object URL.
+
+**19. Fill from Claude** (`QuickFillCard`, top of the main column; open on
+`/new`, collapsed on `/[id]`). _Copy prompt_ builds a prompt from the live
+taxonomy — active brands, active leaf categories as `Department > … > Leaf
+[type]`, and each used type's option and filter values — so Claude answers in
+the shop's own words. The paste is one JSON object read leniently (a bad field
+becomes empty, never a refusal of the whole answer) and matched **by name**
+(case, spaces and punctuation ignored; `16 GB` = `16` + unit `GB`). Anything that
+does not match is a "Still to do" line, never a guess. Rules: text overwrites; a
+never-saved product's slug follows the name; a **saved product keeps its
+category**, and **saved variants are never replaced**. Images are fetched from
+the browser — a host without CORS fails, and its link is listed for a manual
+drop — re-encoded to WebP when not JPEG/PNG/WebP or over 5 MB, and staged
+like dropped files (`holdFile`). Nothing is saved; Discard undoes the fill.
 
 ## What not to touch
 
