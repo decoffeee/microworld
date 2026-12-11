@@ -8,7 +8,7 @@ import {
   type DataTableShellColumn,
   type RowAction,
 } from "@peppermint/admin";
-import { Text } from "@peppermint/ui";
+import { Center, Group, Text } from "@peppermint/ui";
 import {
   ArrowSquareOutIcon,
   CalendarBlankIcon,
@@ -25,13 +25,17 @@ import {
 } from "@peppermint/ui/icons";
 
 import { AuthedImage } from "@/components";
+import { formatDaysAgo, formatMoment } from "@/lib/format";
 import { formatAmount } from "@/lib/money";
+import type { Brand } from "@/modules/catalogue/taxonomy";
 
 import { PRODUCT_STATUS_TONES } from "./products.constants";
 import type { ProductAdminRow } from "./products.types";
 
 /** The list thumbnail's square frame, in pixels. */
 const THUMBNAIL_SIZE = 40;
+/** A brand logo's height in the list; logos are wider than tall. */
+const BRAND_LOGO_HEIGHT = 20;
 
 /**
  * Yes / no / any. "Any" is the absence of the filter — the picker's chip is
@@ -61,10 +65,18 @@ function priceRange(row: ProductAdminRow) {
 
 function thumbnail(row: ProductAdminRow) {
   if (!row.primary_image_url) {
+    // Same footprint as a picture, so every name starts at the same x.
     return (
-      <Text aria-label="No image" c="dimmed" fz="xs">
-        —
-      </Text>
+      <Center
+        aria-label="No image"
+        c="dimmed"
+        h={THUMBNAIL_SIZE}
+        role="img"
+        style={{ flexShrink: 0 }}
+        w={THUMBNAIL_SIZE}
+      >
+        <ImageIcon aria-hidden size={18} />
+      </Center>
     );
   }
   return (
@@ -79,9 +91,55 @@ function thumbnail(row: ProductAdminRow) {
 }
 
 /**
- * The list columns, in reading order: the picture and identity, then the two
- * org facts, then status, then the publish blocker (`variant_count`), the
- * money and stock the row now carries, the storefront flag, and when.
+ * The brand's logo beside its name. An inactive brand's logo endpoint 404s
+ * (`inventory` §7), so only an active brand with a logo asks for one.
+ */
+function brandCell(row: ProductAdminRow, brands: Map<string, Brand>) {
+  const brand = brands.get(row.brand);
+  const logo = brand?.is_active ? brand.logo_url : null;
+  return (
+    <Group gap="xs" wrap="nowrap">
+      {logo ? (
+        <AuthedImage
+          alt=""
+          fit="contain"
+          height={BRAND_LOGO_HEIGHT}
+          src={logo}
+          unavailableLabel=""
+          width={BRAND_LOGO_HEIGHT * 2}
+        />
+      ) : null}
+      <Text fz="xs">{row.brand_name}</Text>
+    </Group>
+  );
+}
+
+/** `Today, 14:05` / `3 days ago`, with the exact moment on hover. */
+function daysAgo(iso: string) {
+  return (
+    <Text fz="xs" title={formatMoment(iso)}>
+      {formatDaysAgo(iso)}
+    </Text>
+  );
+}
+
+/** The picture and the name in one cell — the row's identity, read as one. */
+function productCell(row: ProductAdminRow) {
+  return (
+    <Group gap="sm" wrap="nowrap">
+      {thumbnail(row)}
+      <Text fz="xs" lineClamp={2}>
+        {row.name}
+      </Text>
+    </Group>
+  );
+}
+
+/**
+ * The list columns, in reading order: the product (picture and name in one
+ * cell), then the two org facts, then status, then the publish blocker
+ * (`variant_count`), the money and stock the row now carries, the storefront
+ * flag, and when.
  *
  * Built as a function rather than a module-scope constant because `category`
  * and `brand` filter **by id**, and their option lists are dynamic (leaf
@@ -94,6 +152,8 @@ function thumbnail(row: ProductAdminRow) {
 export function buildProductColumns(options: {
   categoryOptions: { value: string; label: string }[];
   brandOptions: { value: string; label: string }[];
+  /** Every brand, for the logo beside each row's brand name. */
+  brands: Brand[];
   actions: {
     canDelete: boolean;
     onPublish: (row: ProductAdminRow) => void;
@@ -129,22 +189,23 @@ export function buildProductColumns(options: {
     },
   ];
 
+  const brandsById = new Map(options.brands.map((brand) => [brand.id, brand]));
+
   return [
     {
-      accessor: "primary_image_url",
-      title: "Image",
-      icon: ImageIcon,
-      key: "image",
-      width: THUMBNAIL_SIZE + 32,
-      render: thumbnail,
+      accessor: "name",
+      title: "Product",
+      icon: PackageIcon,
+      sortable: true,
+      render: productCell,
     },
-    { accessor: "name", title: "Product", icon: PackageIcon, sortable: true },
     {
       accessor: "brand_name",
       title: "Brand",
       icon: SealCheckIcon,
       key: "brand",
       filter: { type: "select", options: options.brandOptions },
+      render: (row) => brandCell(row, brandsById),
     },
     {
       accessor: "category_name",
@@ -190,6 +251,7 @@ export function buildProductColumns(options: {
         accessor: "updated_at",
         title: "Updated",
       }),
+      render: (row) => daysAgo(row.updated_at),
       icon: CalendarBlankIcon,
       sortable: true,
     },
@@ -198,6 +260,7 @@ export function buildProductColumns(options: {
         accessor: "created_at",
         title: "Created",
       }),
+      render: (row) => daysAgo(row.created_at),
       icon: CalendarDotIcon,
       sortable: true,
       defaultVisible: false,

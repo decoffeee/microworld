@@ -38,6 +38,7 @@ import {
   numberOrBlank,
   numberOrNull,
 } from "../product-editor/ProductEditor.utils";
+import type { VariantGridProps } from "./VariantsCard.types";
 
 /**
  * The variants, edited where they are listed.
@@ -63,7 +64,10 @@ import {
  * superadmin is offered it (`inventory.variant.delete`). Anyone can switch a
  * variant off, which is the right move for one that has ever held stock.
  */
-export function VariantGrid() {
+export function VariantGrid({
+  onAddRequest,
+  hideAdd = false,
+}: VariantGridProps) {
   const { form } = useFormInstance<ProductEditorValues>();
   const { isLoading } = useFormControls();
   const { axisAttributes } = useProductEditor();
@@ -125,8 +129,9 @@ export function VariantGrid() {
     <>
       {variants.length === 0 ? (
         <Text c="dimmed" size="sm">
-          No variants yet. Generate them from the values above, or add one by
-          hand.
+          {onAddRequest
+            ? "No variants yet. Add them with the button below."
+            : "No variants yet. Add one with the button below."}
         </Text>
       ) : (
         <Table.ScrollContainer minWidth={560 + axisAttributes.length * 130}>
@@ -331,16 +336,18 @@ export function VariantGrid() {
           </Table>
         </Table.ScrollContainer>
       )}
-      <Group justify="space-between">
-        <Button
-          disabled={isLoading}
-          leftSection={<PlusIcon aria-hidden size={14} />}
-          onClick={addRow}
-          size="xs"
-          variant="default"
-        >
-          Add variant
-        </Button>
+      <Group justify={hideAdd ? "flex-end" : "space-between"}>
+        {hideAdd ? null : (
+          <Button
+            disabled={isLoading}
+            leftSection={<PlusIcon aria-hidden size={14} />}
+            onClick={onAddRequest ?? addRow}
+            size="xs"
+            variant="default"
+          >
+            {onAddRequest ? "Add new variants" : "Add variant"}
+          </Button>
+        )}
         {variants.some((row) => row.id === null) ? (
           <Text c="dimmed" size="xs">
             Stock typed on a new row is recorded in the ledger when you save.

@@ -14,7 +14,7 @@ import {
   Stack,
   Text,
 } from "@peppermint/ui";
-import { SparkleIcon } from "@peppermint/ui/icons";
+import { PlusIcon, SparkleIcon } from "@peppermint/ui/icons";
 
 import {
   attributeValueKeys,
@@ -32,6 +32,7 @@ import {
   numberOrBlank,
   suggestSku,
 } from "../product-editor/ProductEditor.utils";
+import type { VariantGeneratorProps } from "./VariantsCard.types";
 
 /**
  * Pick the values, get the rows.
@@ -40,12 +41,16 @@ import {
  * six rows of two dropdowns each is the part of product entry people dread.
  * Here the operator picks `16GB, 32GB` and `512GB, 1TB, 2TB` once and the six
  * rows are written for them — each with a suggested SKU and, optionally, a
- * shared price — ready to be corrected in the grid below.
+ * shared price — ready to be corrected in the grid above.
  *
  * Only combinations the grid does not already hold are added, so it is safe
  * to come back later, add one more value, and generate again.
+ *
+ * It is the card's add panel: opened by "Add new variants", closed by
+ * whichever way out the operator takes — generate, a blank row, or Cancel —
+ * so the card goes back to being the list of what is sold.
  */
-export function VariantGenerator() {
+export function VariantGenerator({ onClose }: VariantGeneratorProps) {
   const queryClient = useQueryClient();
   const { form } = useFormInstance<ProductEditorValues>();
   const { isLoading } = useFormControls();
@@ -85,6 +90,15 @@ export function VariantGenerator() {
       };
     });
     form.setFieldValue("variants", [...current, ...rows]);
+    onClose();
+  };
+
+  /** A row the generator cannot express — filled in by hand in the grid. */
+  const handleBlankRow = () => {
+    const current = form.values.variants;
+    const first = !current.some((row) => !row.removed);
+    form.setFieldValue("variants", [...current, blankVariant(first)]);
+    onClose();
   };
 
   return (
@@ -107,32 +121,51 @@ export function VariantGenerator() {
           />
         ))}
       </SimpleGrid>
-      <Group align="flex-end" gap="sm">
-        <NumberInput
-          decimalScale={2}
-          disabled={isLoading}
-          hideControls
-          label="Price for the new variants"
-          min={0}
-          placeholder="Optional"
-          prefix="NPR "
-          size="xs"
-          thousandSeparator=","
-          value={price}
-          w={200}
-          onChange={(value) => setPrice(numberOrBlank(value))}
-        />
+      <NumberInput
+        decimalScale={2}
+        disabled={isLoading}
+        hideControls
+        label="Price for the new variants"
+        min={0}
+        placeholder="Optional"
+        prefix="NPR "
+        size="xs"
+        thousandSeparator=","
+        value={price}
+        w={200}
+        onChange={(value) => setPrice(numberOrBlank(value))}
+      />
+      <Group justify="space-between" mt="xs">
         <Button
-          disabled={missing.length === 0 || isLoading}
-          leftSection={<SparkleIcon aria-hidden size={14} />}
-          onClick={handleGenerate}
+          color="gray"
+          disabled={isLoading}
+          onClick={onClose}
           size="xs"
-          variant="default"
+          variant="subtle"
         >
-          {missing.length === 0
-            ? "Generate variants"
-            : `Generate ${missing.length} ${missing.length === 1 ? "variant" : "variants"}`}
+          Cancel
         </Button>
+        <Group gap="xs">
+          <Button
+            disabled={isLoading}
+            leftSection={<PlusIcon aria-hidden size={14} />}
+            onClick={handleBlankRow}
+            size="xs"
+            variant="default"
+          >
+            Add a blank row
+          </Button>
+          <Button
+            disabled={missing.length === 0 || isLoading}
+            leftSection={<SparkleIcon aria-hidden size={14} />}
+            onClick={handleGenerate}
+            size="xs"
+          >
+            {missing.length === 0
+              ? "Generate variants"
+              : `Generate ${missing.length} ${missing.length === 1 ? "variant" : "variants"}`}
+          </Button>
+        </Group>
       </Group>
     </Stack>
   );
