@@ -1,11 +1,12 @@
 "use client";
 
 import { useFormControls, useFormInstance } from "@peppermint/admin";
-import { Stack, Text, TextInput } from "@peppermint/ui";
+import { Stack, Text, TextInput, Textarea } from "@peppermint/ui";
 
 import { WindowFields } from "@/components";
 
 import {
+  CAMPAIGN_DESCRIPTION_MAX,
   CODE_HELPER,
   CODE_LOCKED_NOTE,
   WINDOW_DESCRIPTION,
@@ -15,7 +16,7 @@ import type { CampaignFormFieldsProps } from "./CampaignFormFields.types";
 
 /**
  * The five campaign fields, shared by the create modal and the detail's
- * Details section: name → code → headline → the date pair.
+ * Details section: name → code → headline → description → the date pair.
  *
  * ## Code is upper-cased as it is typed
  *
@@ -45,6 +46,8 @@ export function CampaignFormFields({
   const nameProps = form.getInputProps("name");
   const codeProps = form.getInputProps("code");
   const headlineProps = form.getInputProps("headline");
+  const descriptionProps = form.getInputProps("description");
+  const descriptionLength = form.values.description.length;
 
   return (
     <Stack gap="md">
@@ -81,6 +84,19 @@ export function CampaignFormFields({
         maxLength={200}
         {...headlineProps}
         error={serverErrors?.headline ?? headlineProps.error}
+      />
+
+      <Textarea
+        autosize
+        description={`Optional. Shown under the banner on the deals page. Plain text — line breaks are kept. ${descriptionLength} / ${CAMPAIGN_DESCRIPTION_MAX}`}
+        disabled={isLoading}
+        label="Description"
+        maxLength={CAMPAIGN_DESCRIPTION_MAX}
+        maxRows={8}
+        minRows={3}
+        placeholder="Five laptops and two phones at their lowest price this year."
+        {...descriptionProps}
+        error={serverErrors?.description ?? descriptionProps.error}
       />
 
       <Stack gap={4}>

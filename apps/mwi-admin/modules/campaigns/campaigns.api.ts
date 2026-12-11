@@ -125,6 +125,30 @@ export async function updateCampaign(
 }
 
 /**
+ * `PATCH /promotions/admin/campaigns/<id>/` — **multipart**, the banner only.
+ * No `Content-Type` is set by hand: the boundary comes with the `FormData`
+ * body. JPEG/PNG/WEBP ≤ 5 MB, checked by decoding; a refusal is
+ * `VALIDATION_ERROR` keyed `image`. The old file is deleted on replace.
+ */
+export async function uploadCampaignImage(
+  id: string,
+  file: File,
+): Promise<CampaignAdmin> {
+  const form = new FormData();
+  form.append("image", file);
+  const { data } = await api.patch<CampaignAdmin>(`${CAMPAIGNS}${id}/`, form);
+  return data;
+}
+
+/** `PATCH …/<id>/` with `{ image: null }` — the file is deleted. */
+export async function removeCampaignImage(id: string): Promise<CampaignAdmin> {
+  const { data } = await api.patch<CampaignAdmin>(`${CAMPAIGNS}${id}/`, {
+    image: null,
+  });
+  return data;
+}
+
+/**
  * `DELETE /promotions/admin/campaigns/<id>/` — 200 `{}`. Never-published only;
  * items go with it. `PROMOTIONS_CAMPAIGN_DELETE_BLOCKED` (409).
  */

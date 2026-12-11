@@ -1,13 +1,14 @@
 # API Contract — Promotions (campaigns)
 
-> Synced from: `docs/backend/promotions/` · backend version **1.1.1** (2026-12-08)
-> · synced 2026-12-09
+> Synced from: `docs/backend/promotions/` · backend version **1.2.0** (2026-12-12)
+> · synced 2026-12-12
 > Global conventions: [`_conventions.md`](./_conventions.md) — read that first.
 > Re-sync with `/sync-api mwi-admin promotions` when the Change History moves
-> past 1.1.1.
+> past 1.2.0.
 
-**Base path:** `/api/v1/promotions/` · **17 endpoints, of which 9 are this
-app's**: campaigns (5) and campaign items (4). A campaign is a named, time-boxed
+**Base path:** `/api/v1/promotions/` · **18 endpoints, of which 10 are this
+app's**: campaigns (5), campaign items (4), and the campaign image stream (1, for
+the staff preview). A campaign is a named, time-boxed
 sale; each item is one inventory variant at a hand-picked **deal price**. While
 the campaign is live, every card, product page, cart line and staff-placed order
 charges the deal price. This module owns _why_ a price is lower and _for how
@@ -37,6 +38,14 @@ reads (`public/campaigns/*`, which belong to `apps/mwi-web`).
   read "ends at the start of" or add a day silently. Never send a minute short.
 - **Campaign codes are case-insensitive.** Send any case; they are stored
   upper-case, and uniqueness ignores case.
+- **A campaign image is sent as `multipart/form-data`** on create or PATCH, with
+  the other fields in the same form. Without a file, send JSON as before. Clear
+  it with JSON `image: null`. JPEG, PNG or WEBP, checked by decoding, ≤ 5 MB and
+  ≤ 40 megapixels; stored re-encoded without metadata. A replaced or cleared
+  file is deleted; delete removes it with the campaign.
+- **The image stream answers the public only while the campaign is `live`.** A
+  draft, scheduled or ended campaign's `image_url` is a 404 to a bare `<img>`;
+  the admin preview fetches it **with the staff token** (`AuthedImage`).
 - **`name` and `headline` are Unicode-normalized** server-side. Compare against
   what came back, not what was typed (same caveat as `company`).
 - **No endpoint is superadmin-only.** Every one is gated by `is_staff`,
@@ -62,6 +71,17 @@ export interface CampaignAdmin {
   code: string;
   /** ≤ 200. The deals strip's subtitle. `""` when unset, never null. */
   headline: string;
+  /**
+   * ≤ 2000, plain text with line breaks kept — render as text, never Markdown
+   * or HTML. `""` when unset, never null.
+   */
+  description: string;
+  /**
+   * Root-relative path to the image stream, `?v=` versioned on every save; or
+   * null without an image. Load it as given — never build the path. Needs the
+   * staff token unless the campaign is live.
+   */
+  image_url: string | null;
   /** UTC. Inclusive. */
   starts_at: string;
   /** Never null: `starts_at` is required. */
@@ -119,6 +139,13 @@ export interface CampaignCreatePayload {
   ends_at: string;
   /** Optional, ≤ 200. Send `""` to clear. The field is not nullable. */
   headline?: string;
+  /** Optional, ≤ 2000, plain text. Send `""` to clear. Not nullable. */
+  description?: string;
+  /**
+   * Optional. A `File` makes the whole request `multipart/form-data`; `null`
+   * (PATCH, JSON) clears the image. Omit to leave it unchanged.
+   */
+  image?: File | null;
   /** Optional, default false. See gap 2 before offering this on create. */
   is_published?: boolean;
 }
@@ -143,23 +170,24 @@ export interface CampaignItemUpdatePayload {
 }
 ```
 
-Server-owned and never sent: `id`, `first_published_at`, `state`, `item_count`,
+Server-owned and never sent: `id`, `image_url`, `first_published_at`, `state`, `item_count`,
 the `_bs` twins, timestamps, and every item field except `variant` and
 `deal_price`.
 
 ## Endpoints
 
-| Endpoint                                            | Method | Permission key                    | Risk   | Returns                        |
-| --------------------------------------------------- | ------ | --------------------------------- | ------ | ------------------------------ |
-| `/promotions/admin/campaigns/`                      | GET    | `promotions.campaign.list`        | low    | paginated `CampaignAdmin[]`    |
-| `/promotions/admin/campaigns/`                      | POST   | `promotions.campaign.create`      | medium | **201** `CampaignAdmin`        |
-| `/promotions/admin/campaigns/<id>/`                 | GET    | `promotions.campaign.read`        | low    | `CampaignAdmin`                |
-| `/promotions/admin/campaigns/<id>/`                 | PATCH  | `promotions.campaign.update`      | high   | `CampaignAdmin`                |
-| `/promotions/admin/campaigns/<id>/`                 | DELETE | `promotions.campaign.delete`      | medium | `{}`; **never-published only** |
-| `/promotions/admin/campaigns/<id>/items/`           | GET    | `promotions.campaign_item.list`   | low    | paginated `CampaignItem[]`     |
-| `/promotions/admin/campaigns/<id>/items/`           | POST   | `promotions.campaign_item.create` | high   | **201** `CampaignItem`         |
-| `/promotions/admin/campaigns/<id>/items/<item_id>/` | PATCH  | `promotions.campaign_item.update` | high   | `CampaignItem`                 |
-| `/promotions/admin/campaigns/<id>/items/<item_id>/` | DELETE | `promotions.campaign_item.delete` | medium | `{}`                           |
+| Endpoint                                              | Method | Permission key                         | Risk   | Returns                                                    |
+| ----------------------------------------------------- | ------ | -------------------------------------- | ------ | ---------------------------------------------------------- |
+| `/promotions/admin/campaigns/`                        | GET    | `promotions.campaign.list`             | low    | paginated `CampaignAdmin[]`                                |
+| `/promotions/admin/campaigns/`                        | POST   | `promotions.campaign.create`           | medium | **201** `CampaignAdmin`                                    |
+| `/promotions/admin/campaigns/<id>/`                   | GET    | `promotions.campaign.read`             | low    | `CampaignAdmin`                                            |
+| `/promotions/admin/campaigns/<id>/`                   | PATCH  | `promotions.campaign.update`           | high   | `CampaignAdmin`                                            |
+| `/promotions/admin/campaigns/<id>/`                   | DELETE | `promotions.campaign.delete`           | medium | `{}`; **never-published only**                             |
+| `/promotions/admin/campaigns/<id>/items/`             | GET    | `promotions.campaign_item.list`        | low    | paginated `CampaignItem[]`                                 |
+| `/promotions/admin/campaigns/<id>/items/`             | POST   | `promotions.campaign_item.create`      | high   | **201** `CampaignItem`                                     |
+| `/promotions/admin/campaigns/<id>/items/<item_id>/`   | PATCH  | `promotions.campaign_item.update`      | high   | `CampaignItem`                                             |
+| `/promotions/admin/campaigns/<id>/items/<item_id>/`   | DELETE | `promotions.campaign_item.delete`      | medium | `{}`                                                       |
+| `/promotions/campaigns/<id>/image/` (via `image_url`) | GET    | `promotions.storefront.campaign_image` | low    | image bytes, not JSON; staff token for a non-live campaign |
 
 Every write records one audit event (`audit` module).
 
@@ -283,19 +311,19 @@ PROMOTIONS_ITEM_DUPLICATE`. Offer to edit the existing row's price.
 
 ## Error codes
 
-| Code                                 | HTTP | Where                          | UI state                                                                                                |
-| ------------------------------------ | ---: | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `VALIDATION_ERROR`                   |  400 | any write; list filters        | inline per field from `error.details` (bad code pattern, blank name, malformed UUID/decimal)            |
-| `PROMOTIONS_CAMPAIGN_WINDOW_INVALID` |  400 | campaign create / PATCH        | inline on the date pair: end not after start, or > 90 days                                              |
-| `PROMOTIONS_CAMPAIGN_CODE_TAKEN`     |  409 | campaign create / PATCH        | inline on `code`                                                                                        |
-| `PROMOTIONS_CAMPAIGN_CODE_LOCKED`    |  409 | campaign PATCH                 | should never fire: the code input is read-only once `first_published_at` is set                         |
-| `PROMOTIONS_CAMPAIGN_OVERLAP`        |  409 | publish, window move, item add | blocking alert listing `error.details.overlaps`. Highlight item rows by the SKU each string starts with |
-| `PROMOTIONS_CAMPAIGN_DELETE_BLOCKED` |  409 | campaign DELETE                | notification, then offer Unpublish. Should not fire if the action is hidden                             |
-| `PROMOTIONS_ITEM_VARIANT_INVALID`    |  400 | item add                       | inline on the picker: variant gone or inactive, pick another                                            |
-| `PROMOTIONS_ITEM_PRICE_INVALID`      |  400 | item add / PATCH               | inline on `deal_price`. Show the regular price beside it                                                |
-| `PROMOTIONS_ITEM_DUPLICATE`          |  409 | item add                       | inline. Offer to jump to the existing row                                                               |
-| `NOT_FOUND`                          |  404 | any `<id>` / `<item_id>`       | not-found state ("deleted meanwhile"). An item of **another** campaign is also 404                      |
-| `PERMISSION_DENIED`                  |  403 | any                            | permission-denied state (a non-`is_staff` account)                                                      |
+| Code                                 | HTTP | Where                          | UI state                                                                                                                                             |
+| ------------------------------------ | ---: | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`                   |  400 | any write; list filters        | inline per field from `error.details` (bad code pattern, blank name, malformed UUID/decimal, `description` > 2000, `image` not JPEG/PNG/WEBP ≤ 5 MB) |
+| `PROMOTIONS_CAMPAIGN_WINDOW_INVALID` |  400 | campaign create / PATCH        | inline on the date pair: end not after start, or > 90 days                                                                                           |
+| `PROMOTIONS_CAMPAIGN_CODE_TAKEN`     |  409 | campaign create / PATCH        | inline on `code`                                                                                                                                     |
+| `PROMOTIONS_CAMPAIGN_CODE_LOCKED`    |  409 | campaign PATCH                 | should never fire: the code input is read-only once `first_published_at` is set                                                                      |
+| `PROMOTIONS_CAMPAIGN_OVERLAP`        |  409 | publish, window move, item add | blocking alert listing `error.details.overlaps`. Highlight item rows by the SKU each string starts with                                              |
+| `PROMOTIONS_CAMPAIGN_DELETE_BLOCKED` |  409 | campaign DELETE                | notification, then offer Unpublish. Should not fire if the action is hidden                                                                          |
+| `PROMOTIONS_ITEM_VARIANT_INVALID`    |  400 | item add                       | inline on the picker: variant gone or inactive, pick another                                                                                         |
+| `PROMOTIONS_ITEM_PRICE_INVALID`      |  400 | item add / PATCH               | inline on `deal_price`. Show the regular price beside it                                                                                             |
+| `PROMOTIONS_ITEM_DUPLICATE`          |  409 | item add                       | inline. Offer to jump to the existing row                                                                                                            |
+| `NOT_FOUND`                          |  404 | any `<id>` / `<item_id>`       | not-found state ("deleted meanwhile"). An item of **another** campaign is also 404                                                                   |
+| `PERMISSION_DENIED`                  |  403 | any                            | permission-denied state (a non-`is_staff` account)                                                                                                   |
 
 ## Freshness
 
@@ -347,6 +375,11 @@ PROMOTIONS_ITEM_DUPLICATE`. Offer to edit the existing row's price.
     is 20 requests and 20 audit events.
 14. **The inventory digest is stale** (1.2.0 vs intake 1.16.1). The variant
     picker endpoint must be synced into `inventory.md` first.
-15. **Coupons are out of scope** for this app by decision (the cart is not used).
+15. **One image, no size guidance, no alt text.** The server neither crops nor
+    resizes and returns no width or height; the layout decides the banner's
+    shape. _Assumption:_ the admin preview uses `fit="contain"`, and the image's
+    alt text is the campaign `name`. **Product owner:** the storefront banner's
+    aspect ratio.
+16. **Coupons are out of scope** for this app by decision (the cart is not used).
     If that changes, `admin/coupons/*` and the redemption ledger need their own
-    sync from this same 1.1.1 intake.
+    sync from this same 1.2.0 intake.

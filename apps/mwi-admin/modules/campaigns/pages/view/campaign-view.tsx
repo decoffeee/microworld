@@ -24,6 +24,7 @@ import {
   overlapSkus,
   publishNotes,
 } from "../../campaigns.utils";
+import { CampaignBanner } from "../../components/CampaignBanner";
 import { CampaignDetailsForm } from "../../components/CampaignDetailsForm";
 import { CampaignHeader } from "../../components/CampaignHeader";
 import { CampaignItems } from "../../components/CampaignItems";
@@ -154,6 +155,8 @@ export function ModuleCampaignView() {
           highlightSkus={highlightSkus}
           onOverlap={markOverlap}
         />
+
+        <CampaignBanner campaign={campaign} />
 
         <Stack gap="md">
           <SectionHeading title="Details" />
