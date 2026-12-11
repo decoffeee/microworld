@@ -20,12 +20,23 @@ import type {
   CollectionPublic,
   FaqItem,
   HeroSlidePublic,
+  HomeSectionPublic,
 } from "./content.types";
 
 /** `GET /content/public/hero/` — live slides, unpaginated, at most 20. */
 export async function fetchHeroSlides(): Promise<HeroSlidePublic[]> {
   if (FIXTURES_ENABLED) return fixtureDelay([]);
   return listAll<HeroSlidePublic>("/content/public/hero/");
+}
+
+/**
+ * `GET /content/public/home-sections/` — the pinned categories the storefront
+ * shows (published, visible, with ≥ 1 listed product), each with up to 16
+ * cards. Unpaginated, at most 12; `[]` hides the home Browse section.
+ */
+export async function fetchHomeSections(): Promise<HomeSectionPublic[]> {
+  if (FIXTURES_ENABLED) return fixtureDelay([]);
+  return listAll<HomeSectionPublic>("/content/public/home-sections/");
 }
 
 /** `GET /content/public/collections/` — the home featured cards, unpaginated. */

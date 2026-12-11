@@ -70,13 +70,3 @@ export function usePopularProducts() {
 
   return noSales ? mostViewed : bestsellers;
 }
-
-/**
- * The home category rail for the selected tab's catalogue scope (D2). A tab
- * with no scope has no backend category behind it and shows an empty rail.
- */
-export function useCategoryProducts(
-  scope: Pick<ProductQuery, "category" | "brands"> | undefined,
-) {
-  return useRail({ ...scope, page_size: RAIL_SIZE }, Boolean(scope?.category));
-}

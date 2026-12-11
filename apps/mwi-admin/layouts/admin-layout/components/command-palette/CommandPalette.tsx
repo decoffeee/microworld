@@ -250,6 +250,7 @@ const DESTINATIONS = [
   { label: "Stock", href: "/catalogue/stock" },
   { label: "Structure", href: "/catalogue" },
   { label: "Home hero", href: "/storefront/hero" },
+  { label: "Home browse", href: "/storefront/browse" },
   { label: "Collections", href: "/storefront/collections" },
   { label: "FAQ", href: "/storefront/faq" },
   { label: "Blog", href: "/storefront/blog" },
