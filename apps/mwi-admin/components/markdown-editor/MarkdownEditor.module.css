@@ -1,0 +1,8 @@
+/* The writing surface opens tall, and the whole of it takes a click. */
+.editor :global(.ProseMirror) {
+  min-height: 22rem;
+}
+
+.invalid {
+  border-color: var(--mantine-color-error);
+}

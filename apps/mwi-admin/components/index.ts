@@ -25,6 +25,7 @@ export * from "./section-heading";
 export * from "./stat-tile";
 export * from "./step-chart";
 export * from "./live-state";
+export * from "./markdown-editor";
 export * from "./markdown-field";
 export * from "./media-slot";
 export * from "./move-buttons";
