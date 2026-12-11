@@ -1,17 +1,30 @@
 /**
- * `/sitemap.xml` — every page a crawler should find: the fixed pages, every
- * published product, live collections and published blog posts.
+ * `/sitemap.xml` — every page a crawler should find: the fixed pages, published
+ * products, live collections and published blog posts.
  *
  * Rendered per request (`connection()`), never at build, so it lists what is
  * live now. Each read goes through the server's 60-second cached `fetch`
  * (`lib/api.ts`), so a crawler hitting it repeatedly costs one pass a minute.
- * A failed read drops only its own section — a partial sitemap beats a 500.
+ *
+ * Failure rules:
+ * - A section that fails part-way keeps the pages it already read, and paging
+ *   stops at an overall deadline, so a slow API gives a partial sitemap fast
+ *   rather than a crawler timeout.
+ * - Collections or blog posts failing outright drop only their own section.
+ * - Products failing outright fail the whole sitemap (a 500): a crawler retries
+ *   that, where a 200 listing no products reads as the catalogue being gone.
+ *
+ * Page caps are a request budget, not a catalogue limit: every SSR read shares
+ * one IP's `storefront_read` throttle (120/min), so a cold sitemap may spend at
+ * most ~70 of it. Past 5,000 products it needs splitting into several sitemaps
+ * (`generateSitemaps`) — `pending-integration.md`.
  */
 
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
 import { absoluteUrl } from "@/config/site";
+import type { Paginated } from "@/lib/envelope";
 import { productHref } from "@/modules/catalogue/catalogue.adapters";
 import { fetchProducts } from "@/modules/catalogue/catalogue.api";
 import {
@@ -21,29 +34,51 @@ import {
 
 /** The listing's maximum page size (`core` §3: larger is clamped). */
 const PRODUCT_PAGE_SIZE = 100;
-/** Safety bounds on the paging loops: 5,000 products, 240 posts. */
+/** Request budget per section (see above): 5,000 products, 240 posts. */
 const MAX_PRODUCT_PAGES = 50;
 const MAX_BLOG_PAGES = 20;
+/** No new page is read after this long; what was read is still listed. */
+const PAGING_DEADLINE_MS = 10_000;
 
 type Entry = MetadataRoute.Sitemap[number];
 
-async function productEntries(): Promise<Entry[]> {
-  const entries: Entry[] = [];
-  for (let page = 1; page <= MAX_PRODUCT_PAGES; page += 1) {
-    const { rows, meta } = await fetchProducts({
-      page,
-      page_size: PRODUCT_PAGE_SIZE,
-    });
-    for (const product of rows) {
-      entries.push({
-        url: absoluteUrl(productHref(product)),
-        changeFrequency: "daily",
-        priority: 0.8,
-      });
+/**
+ * Reads pages until the last one, the cap or the deadline. The first page's
+ * failure is the section's; a later one ends the section with what it has.
+ */
+async function readPages<T>(
+  fetchPage: (page: number) => Promise<Paginated<T>>,
+  maxPages: number,
+  deadline: number,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    if (page > 1 && Date.now() >= deadline) break;
+    let result: Paginated<T>;
+    try {
+      result = await fetchPage(page);
+    } catch (error) {
+      if (page === 1) throw error;
+      console.error(`Sitemap stopped at page ${page}`, error);
+      break;
     }
-    if (!meta.next) break;
+    rows.push(...result.rows);
+    if (!result.meta.next) break;
   }
-  return entries;
+  return rows;
+}
+
+async function productEntries(deadline: number): Promise<Entry[]> {
+  const products = await readPages(
+    (page) => fetchProducts({ page, page_size: PRODUCT_PAGE_SIZE }),
+    MAX_PRODUCT_PAGES,
+    deadline,
+  );
+  return products.map((product) => ({
+    url: absoluteUrl(productHref(product)),
+    changeFrequency: "daily",
+    priority: 0.8,
+  }));
 }
 
 async function collectionEntries(): Promise<Entry[]> {
@@ -55,21 +90,14 @@ async function collectionEntries(): Promise<Entry[]> {
   }));
 }
 
-async function blogEntries(): Promise<Entry[]> {
-  const entries: Entry[] = [];
-  for (let page = 1; page <= MAX_BLOG_PAGES; page += 1) {
-    const { rows, meta } = await fetchBlogPosts(page);
-    for (const post of rows) {
-      entries.push({
-        url: absoluteUrl(`/blog/${post.slug}`),
-        lastModified: post.published_at,
-        changeFrequency: "monthly",
-        priority: 0.5,
-      });
-    }
-    if (!meta.next) break;
-  }
-  return entries;
+async function blogEntries(deadline: number): Promise<Entry[]> {
+  const posts = await readPages(fetchBlogPosts, MAX_BLOG_PAGES, deadline);
+  return posts.map((post) => ({
+    url: absoluteUrl(`/blog/${post.slug}`),
+    lastModified: post.published_at,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
 }
 
 const FIXED_PAGES: Entry[] = [
@@ -82,16 +110,21 @@ const FIXED_PAGES: Entry[] = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
 
-  const sections = await Promise.allSettled([
-    productEntries(),
+  const deadline = Date.now() + PAGING_DEADLINE_MS;
+  const [products, ...optional] = await Promise.allSettled([
+    productEntries(deadline),
     collectionEntries(),
-    blogEntries(),
+    blogEntries(deadline),
   ]);
+  if (products.status === "rejected") throw products.reason;
 
   return [
     ...FIXED_PAGES,
-    ...sections.flatMap((section) =>
-      section.status === "fulfilled" ? section.value : [],
-    ),
+    ...products.value,
+    ...optional.flatMap((section) => {
+      if (section.status === "fulfilled") return section.value;
+      console.error("Sitemap section dropped", section.reason);
+      return [];
+    }),
   ];
 }

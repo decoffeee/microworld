@@ -40,16 +40,22 @@ export async function generateMetadata({
   params,
 }: ModuleFeaturedProps): Promise<Metadata> {
   const { slug } = await params;
+  const path = `/featured/${slug}`;
   const loaded = await loadCollection(slug);
-  if (!loaded) return {};
+  if (!loaded) return { alternates: { canonical: path } };
 
   const { collection } = loaded;
   // An ended collection keeps its friendly "no longer available" page, but is
   // kept out of the index.
-  if (!collection) return { title: "Collection", robots: { index: false } };
+  if (!collection) {
+    return {
+      title: "Collection",
+      alternates: { canonical: path },
+      robots: { index: false },
+    };
+  }
 
   const description = collection.description || collection.tagline || undefined;
-  const path = `/featured/${slug}`;
   const image = collection.headerImage || collection.cardImage;
 
   return {

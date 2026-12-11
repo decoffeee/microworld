@@ -14,9 +14,12 @@ import type { ModuleProductProps } from "./types";
 export async function generateMetadata({
   params,
 }: ModuleProductProps): Promise<Metadata> {
-  const { id } = await params;
+  const { group, id } = await params;
   const product = await loadProduct(id);
-  return product ? productMetadata(product) : {};
+  // A failed read still points the canonical at this URL, never the default.
+  return product
+    ? productMetadata(product)
+    : { alternates: { canonical: `/${group}/${id}` } };
 }
 
 /**

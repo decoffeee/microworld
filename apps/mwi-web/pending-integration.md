@@ -45,7 +45,11 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
     and Open Graph tags (products: `meta_title` / `meta_description`; posts: `seo_title` /
     `seo_description`; collections: `page_title` / `description` — the public collection
     has no SEO fields). Products add schema.org `Product` JSON-LD; search results are
-    `noindex`; `/robots.txt` and `/sitemap.xml` exist. An unknown product or post answers 404. Category and brand `meta_*` are still unused (no listing header, item 28).
+    `noindex` and disallowed in `/robots.txt`; `/sitemap.xml` exists. An unknown product or
+    post answers 404. Still open: category and brand `meta_*` are unused (no listing header,
+    item 28); the sitemap lists at most 5,000 products and 240 posts (a request budget against
+    the single-IP throttle) and needs `generateSitemaps` splitting past that; a failed
+    non-404 product read renders a 200 skeleton (no 503) — see item 10.
 12. **Built-in demo collections** (kept as the fallback, by decision): with no live collection,
     home shows the four built-in featured cards. Their `/featured/<slug>` pages show the built-in
     header over an **unscoped** catalogue grid, because there is no collection to scope by.

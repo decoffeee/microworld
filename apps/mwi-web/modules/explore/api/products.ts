@@ -70,8 +70,12 @@ export function useExploreListing(
   );
 
   // Remember every label → id this page has seen, so a selection keeps its
-  // meaning when a later response's facets no longer list it.
-  const [mergedFrom, setMergedFrom] = useState(built);
+  // meaning when a later response's facets no longer list it. Starts unset so
+  // the first render merges too: with server-rendered navigation and listing
+  // already in the cache, `built` never changes before the URL's category and
+  // brands move into the panel, and they must resolve to the same slugs the
+  // server asked for (`modules/explore/index.tsx`).
+  const [mergedFrom, setMergedFrom] = useState<typeof built | null>(null);
   if (mergedFrom !== built) {
     setMergedFrom(built);
     setLookup((previous) => mergeLookup(previous, built.lookup));

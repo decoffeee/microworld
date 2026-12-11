@@ -11,6 +11,10 @@ import {
  * The site-wide metadata, re-exported by `app/layout.tsx`. Every page title
  * fills the template (`Laptops | microworld`); a page without its own gets the
  * default. `metadataBase` turns every relative canonical and image URL absolute.
+ *
+ * No canonical here: a page inherits whatever this sets, so a root canonical of
+ * `/` would mark every page whose own read failed as a copy of the home page.
+ * Each page sets its own, on success and on failure alike.
  */
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -20,13 +24,11 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     title: `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
-    url: "/",
     locale: "en_NP",
   },
   twitter: { card: "summary_large_image" },

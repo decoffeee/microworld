@@ -30,7 +30,7 @@ export async function generateMetadata({
 }: ModuleBlogPostProps): Promise<Metadata> {
   const { slug } = await params;
   const post = await loadPost(slug);
-  if (!post) return {};
+  if (!post) return { alternates: { canonical: `/blog/${slug}` } };
 
   // Both SEO fields are `""` when unset: fall back to the title and excerpt.
   const title = post.seo_title || post.title;
