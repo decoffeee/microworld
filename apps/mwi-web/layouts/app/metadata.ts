@@ -32,5 +32,7 @@ export const metadata: Metadata = {
     locale: "en_NP",
   },
   twitter: { card: "summary_large_image" },
-  robots: { index: true, follow: true },
+  // No `robots` here: crawlers read a missing tag as "index, follow", and a
+  // root value would be printed beside Next's own `noindex` on a 404 page.
+  // Pages that must stay out of the index set it themselves.
 };
