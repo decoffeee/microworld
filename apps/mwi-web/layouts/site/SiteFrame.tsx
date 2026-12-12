@@ -11,9 +11,11 @@ import {
 } from "@peppermint/ui";
 import { ArrowUpRightIcon, StarIcon } from "@peppermint/ui/icons";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Reveal } from "@/components/Reveal";
 import { Section } from "@/components/Section";
+import { NAV_PAGES } from "@/config/navigation";
 import { LAYOUT, SPACING } from "@/config/theme/tokens";
 import { useStoreContact } from "@/modules/company";
 import { Navigation } from "./navigation";
@@ -178,6 +180,23 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
               >
                 microworld.
               </Text>
+
+              {/* The nav bar's page links show only on wide screens; this
+                  row keeps them reachable at every width. */}
+              <Group component="nav" aria-label="Site pages" mt="xl" gap="lg">
+                {NAV_PAGES.map((page) => (
+                  <Box
+                    key={page.href}
+                    component={Link}
+                    href={page.href}
+                    style={{ color: "inherit", textDecoration: "none" }}
+                  >
+                    <Text c="gray.0" size="sm" className="mwi-nav-link">
+                      {page.label}
+                    </Text>
+                  </Box>
+                ))}
+              </Group>
 
               <Group mt="xl" justify="space-between" gap="xs">
                 <Text c="gray.0" opacity={0.5} size="xs">
