@@ -71,7 +71,7 @@ export function ProductCard({
   if (isLoading) {
     return (
       <Paper withBorder>
-        <Stack pb="md">
+        <Stack pb={{ base: "lg", lg: "xl" }}>
           <Skeleton h={MEDIA.cardImageH} />
           <Group justify="center" gap={3} px="md">
             <Skeleton h={SWATCH_PX} w={SWATCH_PX} circle />
@@ -131,7 +131,7 @@ export function ProductCard({
 
       <Box
         px={{ base: "xs", lg: "lg" }}
-        pb="sm"
+        pb={{ base: "lg", lg: "xl" }}
         style={{
           transform: revealed ? `translateY(-${REVEAL_PX}px)` : "translateY(0)",
           transition: "transform 250ms cubic-bezier(0.4, 0, 0.2, 1)",
