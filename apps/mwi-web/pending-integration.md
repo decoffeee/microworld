@@ -58,6 +58,10 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
 14. **Product page loading** is still the plain "Loading ..." text it was. Since server
     rendering it shows only when the server read failed or timed out (2.5 s) and the
     browser is fetching the product itself.
+    14a. **404 page** (`modules/not-found`, 2026-12-12): branded, inside the site nav and
+    footer. Unmatched URLs get it server-rendered; an unknown product or post (a thrown
+    `notFound()`) gets the 404 status, title and `noindex` with a body the browser renders —
+    Next 16's error recovery has no server-side boundary. Not checked in a real browser.
 15. **Blog, page past the end**: shows "No posts yet." with no pagination to step back.
 
 ## B. API exists, but the current UI does not fit it
