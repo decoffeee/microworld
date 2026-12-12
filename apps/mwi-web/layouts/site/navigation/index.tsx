@@ -2,15 +2,21 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  ActionIcon,
   Box,
+  Burger,
   Button,
   Container,
   Grid,
   Group,
   Text,
   UnstyledButton,
+  spotlight,
+  useDisclosure,
+  useMantineTheme,
+  useMediaQuery,
 } from "@peppermint/ui";
-import { StorefrontIcon } from "@peppermint/ui/icons";
+import { MagnifyingGlassIcon, StorefrontIcon } from "@peppermint/ui/icons";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,6 +24,7 @@ import { NAV_PAGES, STORE_MAP_URL } from "@/config/navigation";
 import { HERO, LAYOUT } from "@/config/theme/tokens";
 import { useStoreContact } from "@/modules/company";
 import { MegaMenu } from "./megamenu";
+import { MobileMenu } from "./mobile-menu";
 import { useNavCategories } from "./navigation.hooks";
 import { NavSearch } from "./search";
 
@@ -61,6 +68,13 @@ export function Navigation() {
   const [openId, setOpenId] = useState<string | null>(null);
   const navCategories = useNavCategories(openId);
   const contact = useStoreContact();
+  const theme = useMantineTheme();
+  const [menuOpened, { toggle: toggleMenu, close: closeMenu }] =
+    useDisclosure(false);
+  /* The drawer belongs to the narrow bar: widening past `lg` closes it rather
+     than leave a scroll-locked page behind a hidden burger. */
+  const isWide = useMediaQuery(`(min-width: ${theme.breakpoints.lg})`);
+  const mobileMenuOpened = menuOpened && !isWide;
 
   const close = useCallback(() => setOpenId(null), []);
 
@@ -82,6 +96,9 @@ export function Navigation() {
 
   const openCategory =
     navCategories.find((category) => category.id === openId) ?? null;
+
+  const phones =
+    contact.phones.length > 0 ? contact.phones.join(" , ") : FALLBACK_PHONES;
 
   return (
     <nav
@@ -196,23 +213,49 @@ export function Navigation() {
               <Group
                 justify="right"
                 h={LAYOUT.navHeight}
+                gap="xs"
                 wrap="nowrap"
                 onMouseEnter={close}
               >
                 <Text visibleFrom="lg" size="xs" c={textColor}>
-                  {contact.phones.length > 0
-                    ? contact.phones.join(" , ")
-                    : FALLBACK_PHONES}
+                  {phones}
                 </Text>
+                {/* Below `lg` the centre column is hidden: search and the
+                    menu move here. The Spotlight itself stays mounted by
+                    `NavSearch` — it renders in a portal, so it opens from
+                    this trigger too. */}
+                <ActionIcon
+                  hiddenFrom="lg"
+                  variant="subtle"
+                  color={transparent ? "gray.0" : "dark"}
+                  aria-label="Search the catalogue"
+                  onClick={spotlight.open}
+                >
+                  <MagnifyingGlassIcon weight="bold" />
+                </ActionIcon>
+                <Burger
+                  hiddenFrom="lg"
+                  size="sm"
+                  color={transparent ? "white" : undefined}
+                  opened={mobileMenuOpened}
+                  onClick={toggleMenu}
+                  aria-label={mobileMenuOpened ? "Close menu" : "Open menu"}
+                  aria-expanded={mobileMenuOpened}
+                />
                 <Button
                   component="a"
                   href={contact.mapUrl ?? STORE_MAP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   h={LAYOUT.navHeight}
-                  leftSection={<StorefrontIcon weight="fill" />}
+                  aria-label="Visit Store"
+                  leftSection={<StorefrontIcon weight="fill" aria-hidden />}
                 >
-                  Visit Store
+                  {/* Icon-only on the narrowest screens, where the burger
+                      and search need the room. */}
+                  <Box component="span" visibleFrom="xs">
+                    Visit Store
+                  </Box>
                 </Button>
               </Group>
             </Grid.Col>
@@ -221,6 +264,13 @@ export function Navigation() {
       </Box>
 
       <MegaMenu category={openCategory} onNavigate={close} />
+
+      <MobileMenu
+        opened={mobileMenuOpened}
+        onClose={closeMenu}
+        categories={navCategories}
+        phones={phones}
+      />
     </nav>
   );
 }
