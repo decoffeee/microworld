@@ -1,0 +1,11 @@
+/* The same surface as a stat tile — paper against the page plane, no hairline
+   (see StatTile.module.css) — so tiles and panels read as one set of cards. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--bit-paper);
+}

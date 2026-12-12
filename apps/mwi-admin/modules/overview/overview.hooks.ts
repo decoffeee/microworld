@@ -2,8 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { listCampaigns } from "@/modules/campaigns";
-import { listLowStockVariants, listProducts } from "@/modules/catalogue";
+import { type CampaignState, listCampaigns } from "@/modules/campaigns";
+import {
+  listLowStockVariants,
+  listProducts,
+  type ProductStatus,
+} from "@/modules/catalogue";
 import { listCollections } from "@/modules/storefront/collections";
 import { listHeroSlides } from "@/modules/storefront/hero";
 
@@ -35,27 +39,18 @@ import type {
 const COUNT_PAGE = { page: 1, pageSize: 1 } as const;
 
 export function useOverviewCounts(): OverviewCounts {
-  const drafts = useQuery({
-    queryKey: overviewKeys.list({ scope: "draft-products" }),
-    queryFn: () =>
-      listProducts({ ...COUNT_PAGE, filters: { status: "draft" } }),
-  });
+  const draftProducts = useProductCount("draft");
+  const publishedProducts = useProductCount("published");
+  const archivedProducts = useProductCount("archived");
 
-  const lowStock = useQuery({
-    queryKey: overviewKeys.list({ scope: "low-stock" }),
-    queryFn: () => listLowStockVariants(COUNT_PAGE),
-  });
+  const lowStockVariants = useCount("low-stock", () =>
+    listLowStockVariants(COUNT_PAGE),
+  );
 
-  const live = useQuery({
-    queryKey: overviewKeys.list({ scope: "campaigns-live" }),
-    queryFn: () => listCampaigns({ ...COUNT_PAGE, filters: { state: "live" } }),
-  });
-
-  const scheduled = useQuery({
-    queryKey: overviewKeys.list({ scope: "campaigns-scheduled" }),
-    queryFn: () =>
-      listCampaigns({ ...COUNT_PAGE, filters: { state: "scheduled" } }),
-  });
+  const draftCampaigns = useCampaignCount("draft");
+  const scheduledCampaigns = useCampaignCount("scheduled");
+  const liveCampaigns = useCampaignCount("live");
+  const endedCampaigns = useCampaignCount("ended");
 
   const collections = useLiveCollections();
   const slides = useHeroSlides();
@@ -64,10 +59,14 @@ export function useOverviewCounts(): OverviewCounts {
   const liveSlides = (slides.data?.rows ?? []).filter((s) => s.is_live);
 
   return {
-    draftProducts: fromOne(drafts),
-    lowStockVariants: fromOne(lowStock),
-    liveCampaigns: fromOne(live),
-    scheduledCampaigns: fromOne(scheduled),
+    draftProducts,
+    publishedProducts,
+    archivedProducts,
+    lowStockVariants,
+    draftCampaigns,
+    scheduledCampaigns,
+    liveCampaigns,
+    endedCampaigns,
     storefrontLive: {
       value: liveCollections.length + liveSlides.length,
       isPending: collections.isPending || slides.isPending,
@@ -168,6 +167,26 @@ export function useLowStockStrip() {
     queryKey: overviewKeys.list({ scope: "low-stock-strip" }),
     queryFn: () => listLowStockVariants({ page: 1, pageSize: STRIP_ROWS }),
   });
+}
+
+/** One `page_size=1` count, under its own key, failing on its own. */
+function useCount(
+  scope: string,
+  queryFn: () => Promise<{ total: number }>,
+): TileCount {
+  return fromOne(useQuery({ queryKey: overviewKeys.list({ scope }), queryFn }));
+}
+
+function useProductCount(status: ProductStatus): TileCount {
+  return useCount(`${status}-products`, () =>
+    listProducts({ ...COUNT_PAGE, filters: { status } }),
+  );
+}
+
+function useCampaignCount(state: CampaignState): TileCount {
+  return useCount(`campaigns-${state}`, () =>
+    listCampaigns({ ...COUNT_PAGE, filters: { state } }),
+  );
 }
 
 type CountQuery = {

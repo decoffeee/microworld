@@ -25,6 +25,9 @@ export const FRESHNESS_NOTE =
 /** How many rows each exception strip shows before "see all". */
 export const STRIP_ROWS = 5;
 
+/** Cells in a "Running out" row's stock meter — the threshold is the full bar. */
+export const STOCK_CELLS = 10;
+
 export const EMPTY_NOTE = "Nothing needs you right now.";
 
 /** A live campaign ending inside this many hours goes on "Needs attention". */

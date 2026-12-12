@@ -1,0 +1,21 @@
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.row + .row {
+  border-top: 1px solid var(--bit-hair);
+}
+
+.row:first-child {
+  padding-top: 0;
+}
+
+.row:last-child {
+  padding-bottom: 0;
+}

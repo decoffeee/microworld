@@ -1,0 +1,7 @@
+/* Wide enough for "100 / 100", so the meters beside it line up down the list. */
+.stock {
+  min-width: 4.5rem;
+  font-size: var(--mantine-font-size-xs);
+  text-align: right;
+  white-space: nowrap;
+}

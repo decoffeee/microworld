@@ -18,6 +18,12 @@ export interface OverviewCounts {
   liveCampaigns: TileCount;
   /** Context under the live-deals figure. */
   scheduledCampaigns: TileCount;
+  /** The rest of the catalogue, for the status split. */
+  publishedProducts: TileCount;
+  archivedProducts: TileCount;
+  /** The rest of the campaigns, for the state rows. `draft` includes paused. */
+  draftCampaigns: TileCount;
+  endedCampaigns: TileCount;
   /** Live collections + live hero slides. */
   storefrontLive: TileCount;
   liveCollections: number;
