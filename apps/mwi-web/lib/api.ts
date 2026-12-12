@@ -19,6 +19,7 @@
  * 4. **Error normalisation** to `ApiError`, so every `catch` has one shape.
  */
 
+import { cache } from "react";
 import axios, {
   AxiosError,
   type AxiosRequestConfig,
@@ -309,9 +310,9 @@ const SERVER_READ_REVALIDATE_SECONDS = 60;
  */
 const SERVER_READ_TIMEOUT_MS = 2500;
 
-async function serverRead<T>(
-  url: string,
-): Promise<{ data: T; meta: ResponseMeta }> {
+type ServerReadResult<T> = { data: T; meta: ResponseMeta };
+
+async function fetchOnServer<T>(url: string): Promise<ServerReadResult<T>> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${url}`, {
@@ -341,6 +342,50 @@ async function serverRead<T>(
     return { data: body.data as T, meta: body.meta ?? {} };
   }
   return { data: body as T, meta: {} };
+}
+
+/**
+ * Logged here because nothing else will: a server prefetch swallows its error
+ * by design (the browser retries), so without this a slow or down API leaves no
+ * trace in the server log. A 404 (an unknown product, an ended collection) and
+ * a 400 (a filter in the URL the catalogue does not have) are answers to what
+ * was asked, not failures: logging them would bury an outage under crawler
+ * noise.
+ */
+const ANSWERS_NOT_FAILURES: readonly string[] = [
+  ERROR.NOT_FOUND,
+  ERROR.VALIDATION_ERROR,
+];
+
+function logServerReadFailure(url: string, error: ApiError) {
+  if (ANSWERS_NOT_FAILURES.includes(error.code)) return;
+  console.error(`Server read failed: GET ${url}`, {
+    status: error.status,
+    code: error.code,
+    message: error.message,
+  });
+}
+
+/**
+ * One read per URL per server request. `cache()` keeps the promise — a
+ * rejection included — for the rest of the request, so when the metadata, the
+ * layout and the page ask for the same failed URL in turn they share one
+ * timeout instead of waiting on one each, and the failure is logged once.
+ * Outside a render (the sitemap route) it simply reads every time.
+ */
+const serverReadOncePerRequest = cache(
+  async (url: string): Promise<ServerReadResult<unknown>> => {
+    try {
+      return await fetchOnServer<unknown>(url);
+    } catch (thrown) {
+      logServerReadFailure(url, thrown as ApiError);
+      throw thrown;
+    }
+  },
+);
+
+function serverRead<T>(url: string): Promise<ServerReadResult<T>> {
+  return serverReadOncePerRequest(url) as Promise<ServerReadResult<T>>;
 }
 
 /** A single resource. The envelope is already unwrapped. */
