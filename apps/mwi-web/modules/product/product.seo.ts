@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { absoluteUrl } from "@/config/site";
+import { absoluteUrl, authoredTitle } from "@/config/site";
 import { ERROR, isApiError } from "@/lib/errors";
 import { mediaUrl } from "@/lib/media";
 import { getRequestQueryClient } from "@/lib/serverQueryClient";
@@ -52,7 +52,7 @@ export function productMetadata(product: ProductDetailPublic): Metadata {
   const image = primaryImageUrl(product);
 
   return {
-    title,
+    title: authoredTitle(title),
     description,
     // The first URL segment is cosmetic (`/[group]/[id]`); the canonical one is
     // the category's, which is what every card links to.

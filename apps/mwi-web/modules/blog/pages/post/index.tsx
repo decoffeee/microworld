@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Hydrate } from "@/components/Hydrate";
+import { authoredTitle } from "@/config/site";
 import { ERROR, isApiError } from "@/lib/errors";
 import { mediaUrl } from "@/lib/media";
 import { getRequestQueryClient } from "@/lib/serverQueryClient";
@@ -39,7 +40,7 @@ export async function generateMetadata({
   const cover = mediaUrl(post.cover_image_url);
 
   return {
-    title,
+    title: authoredTitle(title),
     description,
     alternates: { canonical: path },
     openGraph: {

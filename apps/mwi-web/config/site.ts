@@ -7,6 +7,8 @@
  * every deploy; the localhost fallback only keeps development working.
  */
 
+import type { Metadata } from "next";
+
 export const SITE_NAME = "microworld";
 
 export const SITE_TAGLINE = "your tech arsenal.";
@@ -18,6 +20,18 @@ export const SITE_DESCRIPTION =
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
 ).replace(/\/+$/, "");
+
+const ENDS_WITH_SITE_NAME = new RegExp(`[|·•:–—-]\\s*${SITE_NAME}\\s*$`, "i");
+
+/**
+ * A title authored in the admin (`meta_title`, `seo_title`) as page metadata.
+ * Editors often write the brand in already ("… Price in Nepal | Microworld");
+ * such a title is used whole, since the template would print the brand twice.
+ * One without it gets the template's suffix like any other page.
+ */
+export function authoredTitle(title: string): Metadata["title"] {
+  return ENDS_WITH_SITE_NAME.test(title) ? { absolute: title } : title;
+}
 
 /** An absolute URL on this site, for canonical links, the sitemap and JSON-LD. */
 export function absoluteUrl(path: string): string {
