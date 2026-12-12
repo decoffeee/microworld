@@ -19,6 +19,8 @@ import { toFeaturedCollection, useCollections } from "@/modules/content";
 import type { FeaturedCollection } from "@/modules/featured/types";
 import { FEATURED_COLLECTIONS } from "@/modules/featured/types";
 
+import styles from "./featured.module.css";
+
 function FeaturedCardSkeleton() {
   return (
     <Paper withBorder pos="relative">
@@ -36,6 +38,7 @@ function FeaturedCardContent({ card }: { card: FeaturedCollection }) {
     <Paper
       component={Link}
       href={`/featured/${card.slug}`}
+      className={styles.card}
       display="block"
       bg={card.cardBgImage}
       bgsz={card.cardBgImage ? "cover" : undefined}
