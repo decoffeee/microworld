@@ -64,6 +64,18 @@ export const ERROR = {
   CUSTOMERS_ACCOUNT_BLOCKED: "CUSTOMERS_ACCOUNT_BLOCKED",
   CUSTOMERS_REFRESH_INVALID: "CUSTOMERS_REFRESH_INVALID",
   CUSTOMERS_REFRESH_REUSED: "CUSTOMERS_REFRESH_REUSED",
+  /** 409 on login, verify or refresh: a sign-in on the same device collided. */
+  CUSTOMERS_SESSION_CONFLICT: "CUSTOMERS_SESSION_CONFLICT",
+  /** 403 in staging/production: the session call came from a disallowed origin. */
+  CUSTOMERS_ORIGIN_NOT_ALLOWED: "CUSTOMERS_ORIGIN_NOT_ALLOWED",
+
+  /* customers — emailed sign-in code */
+  /** 401 from login: the password was right; a code was emailed. */
+  CUSTOMERS_OTP_REQUIRED: "CUSTOMERS_OTP_REQUIRED",
+  CUSTOMERS_OTP_INVALID: "CUSTOMERS_OTP_INVALID",
+  CUSTOMERS_CHALLENGE_INVALID: "CUSTOMERS_CHALLENGE_INVALID",
+  /** 429 with no `Retry-After`: too many codes sent this hour. */
+  CUSTOMERS_OTP_RATE_LIMITED: "CUSTOMERS_OTP_RATE_LIMITED",
 
   /* customers — owned resources */
   CUSTOMERS_ADDRESS_LIMIT_REACHED: "CUSTOMERS_ADDRESS_LIMIT_REACHED",
@@ -266,13 +278,25 @@ export const BESPOKE_ERROR_CODES: Record<string, string> = {
      `Retry-After`, so there is no countdown to show. — modules/account/auth */
   [ERROR.CUSTOMERS_ACCOUNT_LOCKED]: "modules/account/auth",
 
-  /* One refusal sentence, shared with _BLOCKED. Never disclose which. */
+  /* One refusal sentence: unknown email and wrong password look the same. */
   [ERROR.CUSTOMERS_CREDENTIALS_INVALID]: "modules/account/auth",
+  /* A support path, not a retry. */
   [ERROR.CUSTOMERS_ACCOUNT_BLOCKED]: "modules/account/auth",
 
   /* The family is revoked; clear everything and go to sign-in. Never retry. */
   [ERROR.CUSTOMERS_REFRESH_REUSED]: "lib/api.ts",
   [ERROR.CUSTOMERS_REFRESH_INVALID]: "lib/api.ts",
+
+  /* Not a failure: the sign-in hook turns it into the code step, carrying
+     `details.challenge_id`. — modules/account/auth */
+  [ERROR.CUSTOMERS_OTP_REQUIRED]: "modules/account/auth",
+  /* Retype the code; a dead challenge goes back to the password step. */
+  [ERROR.CUSTOMERS_OTP_INVALID]: "modules/account/auth",
+  [ERROR.CUSTOMERS_CHALLENGE_INVALID]: "modules/account/auth",
+  /* Hide "send a new code"; no `Retry-After` to count down. */
+  [ERROR.CUSTOMERS_OTP_RATE_LIMITED]: "modules/account/auth",
+  /* Retried once by the refresh; a sign-in surfaces it as "try again". */
+  [ERROR.CUSTOMERS_SESSION_CONFLICT]: "lib/api.ts",
 
   /* Route to editing the existing review — a rejected review still occupies
      the one-per-product slot. — modules/product */

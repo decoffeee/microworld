@@ -4,8 +4,9 @@
  *
  * These reproduce the contract's *failure* branches as well as its happy path,
  * because the failure branches are the ones with bespoke UI: a lockout with no
- * `Retry-After`, a taken email, a weak password, and one refusal sentence covering
- * both invalid credentials and a blocked account.
+ * `Retry-After`, a weak password, invalid credentials, a blocked account, and
+ * the emailed-code step on a browser that
+ * is not trusted yet (the code is always `123456` here).
  */
 
 import { ERROR } from "@/lib/errors";
@@ -16,11 +17,15 @@ import type {
   LoginResult,
   Profile,
   RegisterInput,
+  VerifyLoginInput,
 } from "./auth.types";
 
 const FIXTURE_PROFILE: Profile = {
   id: "c0ffee00-1111-4222-8333-444455556666",
   email: "sita@example.com",
+  email_verified: true,
+  pending_email: "",
+  always_require_otp: false,
   name: "Sita Sharma",
   phone: "9801234567",
   gender: "female",
@@ -32,20 +37,18 @@ const FIXTURE_PROFILE: Profile = {
 };
 
 /** Emails that trigger a specific failure, so each branch is reachable by hand. */
-const TAKEN_EMAIL = "taken@example.com";
 const LOCKED_EMAIL = "locked@example.com";
 const BLOCKED_EMAIL = "blocked@example.com";
 const FIXTURE_PASSWORD = "correct-horse-battery";
+const FIXTURE_CODE = "123456";
+const FIXTURE_TRUST_TOKEN = "fixture-device-trust";
+const FIXTURE_CHALLENGE_ID = "5d0c9e7a-2b41-4f5e-9a3c-8e1f6d2b7c40";
 
-export async function register(input: RegisterInput): Promise<Profile> {
-  if (input.email === TAKEN_EMAIL) {
-    fixtureError(
-      ERROR.CUSTOMERS_EMAIL_TAKEN,
-      "An account with that email already exists.",
-      { details: { email: ["An account with that email already exists."] } },
-    );
-  }
-
+/**
+ * 202 with no body for a new *and* a known address alike — registration never
+ * reveals whether an account exists.
+ */
+export async function register(input: RegisterInput): Promise<void> {
   if (input.password.length < 12) {
     fixtureError(
       ERROR.CUSTOMERS_PASSWORD_WEAK,
@@ -54,14 +57,7 @@ export async function register(input: RegisterInput): Promise<Profile> {
     );
   }
 
-  return fixtureDelay<Profile>({
-    ...FIXTURE_PROFILE,
-    email: input.email,
-    name: input.name,
-    phone: input.phone ?? "",
-    newsletter_opt_in: input.newsletter_opt_in ?? false,
-    marketing_opt_in: input.marketing_opt_in ?? false,
-  });
+  await fixtureDelay(null);
 }
 
 export async function login(input: LoginInput): Promise<LoginResult> {
@@ -75,14 +71,35 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     );
   }
 
-  if (input.email === BLOCKED_EMAIL || input.password !== FIXTURE_PASSWORD) {
-    // Both branches return the *same* code on the real API by design — unknown
-    // email, wrong password and a blocked account are indistinguishable, by
-    // timing as well as by response.
+  if (input.email === BLOCKED_EMAIL) {
+    fixtureError(
+      ERROR.CUSTOMERS_ACCOUNT_BLOCKED,
+      "This account has been blocked. Contact the store.",
+      { status: 401 },
+    );
+  }
+
+  if (input.password !== FIXTURE_PASSWORD) {
+    // Unknown email and wrong password are indistinguishable by design.
     fixtureError(
       ERROR.CUSTOMERS_CREDENTIALS_INVALID,
       "Those details do not match an account.",
       { status: 401 },
+    );
+  }
+
+  if (input.trust_token !== FIXTURE_TRUST_TOKEN) {
+    // The right password on an untrusted browser: a code goes out by email.
+    fixtureError(
+      ERROR.CUSTOMERS_OTP_REQUIRED,
+      "A sign-in code was sent to your email.",
+      {
+        status: 401,
+        details: {
+          challenge_id: FIXTURE_CHALLENGE_ID,
+          expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        },
+      },
     );
   }
 
@@ -91,6 +108,31 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     refresh: "fixture-opaque-refresh-credential",
     customer: { ...FIXTURE_PROFILE, email: input.email },
   });
+}
+
+export async function verifyLogin(
+  input: VerifyLoginInput,
+): Promise<LoginResult> {
+  if (input.challenge_id !== FIXTURE_CHALLENGE_ID) {
+    fixtureError(
+      ERROR.CUSTOMERS_CHALLENGE_INVALID,
+      "That sign-in code has expired. Start again.",
+    );
+  }
+  if (input.code !== FIXTURE_CODE) {
+    fixtureError(ERROR.CUSTOMERS_OTP_INVALID, "That code is not right.");
+  }
+
+  return fixtureDelay<LoginResult>({
+    access: "fixture.access.token",
+    refresh: "fixture-opaque-refresh-credential",
+    trust_token: input.trust_device ? FIXTURE_TRUST_TOKEN : undefined,
+    customer: FIXTURE_PROFILE,
+  });
+}
+
+export async function resendLoginCode(): Promise<void> {
+  await fixtureDelay(null, 120);
 }
 
 export async function logout(): Promise<void> {

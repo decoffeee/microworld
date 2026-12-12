@@ -1,10 +1,10 @@
 /**
- * Public surface of the auth module.
+ * Public surface of the auth module: session plumbing and hooks, against the
+ * customers contract 3.x (emailed sign-in codes, cookie refresh in
+ * staging/production).
  *
- * **The two screens are not exported yet.** `ModuleSignIn` and `ModuleRegister`
- * are Phase 2's remaining work; they are blocked on the `anti-pattern-gate.sh`
- * exemption from Phase 0, because every Mantine import in this app is rejected
- * until that clause lands. Everything they will be built on is here and working.
+ * **There are no sign-in or register screens.** Account UI is out of scope for
+ * the storefront for now; everything a screen would need is here.
  */
 
 export {
@@ -14,11 +14,12 @@ export {
   useCustomer,
   useRequireAuth,
   useSignIn,
+  useVerifySignIn,
+  useResendSignInCode,
   useRegister,
   useSignOut,
   CREDENTIALS_REFUSAL,
   LOCKOUT_MESSAGE,
-  NO_PASSWORD_RESET_NOTE,
 } from "./auth.hooks";
 
 export { customerKeys } from "./auth.keys";
@@ -35,8 +36,12 @@ export type {
   Profile,
   LoginResult,
   RefreshResult,
+  CodeChallenge,
+  SignInOutcome,
   RegisterInput,
   LoginInput,
+  VerifyLoginInput,
+  ResendLoginCodeInput,
   Gender,
   PreferredChannel,
 } from "./auth.types";

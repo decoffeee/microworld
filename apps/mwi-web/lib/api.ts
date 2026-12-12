@@ -67,8 +67,11 @@ export const API_BASE_URL = resolveBaseUrl();
  */
 export interface SessionBridge {
   getAccess: () => string | null;
+  /** The development body refresh token, or `null` under the cookie transport. */
   getRefresh: () => string | null;
-  setAccess: (access: string, refresh: string) => void;
+  /** True when there is a session to refresh — in memory or remembered. */
+  hasSession: () => boolean;
+  setAccess: (access: string, refresh?: string) => void;
   clear: () => void;
 }
 
@@ -100,33 +103,40 @@ function loseSession(): void {
 /* The instance                                                               */
 /* -------------------------------------------------------------------------- */
 
-/** Marks a request that must not be retried or refreshed. */
-interface RequestFlags {
-  /** The refresh call itself, and anything else that must skip the 401 handler. */
-  skipAuthRefresh?: boolean;
-  /** Set after one replay, so a replay that 401s again fails instead of looping. */
-  hasRetried?: boolean;
-}
-
-type TaggedConfig = InternalAxiosRequestConfig & RequestFlags;
-
+/**
+ * No instance-wide `withCredentials`. Only the four session calls — login,
+ * login/verify, refresh, logout — carry cookies (`customers` §3): in staging and
+ * production the refresh and device-trust credentials are HttpOnly cookies scoped
+ * to `/api/v1/customers/`. Every other read stays a plain CORS request.
+ */
 export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
-  // No `withCredentials`: the customer refresh transport is the JSON body, not a
-  // cookie (`customers` §9). Sending credentials would also tighten the CORS
-  // requirements on the backend for no benefit.
 });
+
+/**
+ * Config for `login/` and `login/verify/`.
+ *
+ * `withCredentials` so the browser sends and accepts the session cookies.
+ * `skipAuthRefresh` because these must never pass through the refresh handler:
+ * `CUSTOMERS_OTP_REQUIRED` is itself a 401 (`customers` §8, step 5). Logout is
+ * different — it needs a live access token, so it may refresh first.
+ */
+export const SESSION_CALL: AxiosRequestConfig = {
+  withCredentials: true,
+  skipAuthRefresh: true,
+};
 
 /* -------------------------------------------------------------------------- */
 /* Request — bearer injection                                                 */
 /* -------------------------------------------------------------------------- */
 
-api.interceptors.request.use((config: TaggedConfig) => {
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   // Read per request. Capturing the token once would keep sending a token that
-  // expired fifteen minutes ago, turning every call into a refresh.
+  // expired fifteen minutes ago, turning every call into a refresh. Public
+  // endpoints ignore the header (`core` 1.16.0), and logout needs it.
   const access = session?.getAccess();
-  if (access && !config.skipAuthRefresh) {
+  if (access) {
     config.headers.Authorization = `Bearer ${access}`;
   }
   return config;
@@ -152,6 +162,12 @@ declare module "axios" {
   /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
   export interface AxiosResponse<T = any, D = any, H = {}, P = any> {
     meta?: ResponseMeta;
+  }
+  export interface AxiosRequestConfig<D = any> {
+    /** Never send this request through the 401 refresh handler. */
+    skipAuthRefresh?: boolean;
+    /** Set after one replay, so a replay that 401s again fails instead of looping. */
+    hasRetried?: boolean;
   }
   /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
 }
@@ -182,99 +198,168 @@ api.interceptors.response.use((response: AxiosResponse) => {
 let refreshInFlight: Promise<string> | null = null;
 
 /**
- * `POST /customers/refresh/` returns `{ access, refresh }` — no profile.
+ * Whether a failed refresh means the session is over, rather than that the call
+ * failed. The refresh endpoint answers **401** for every ending
+ * (`CUSTOMERS_REFRESH_INVALID`, `CUSTOMERS_REFRESH_REUSED`,
+ * `CUSTOMERS_ACCOUNT_BLOCKED`). A dropped connection, a 5xx, a 429 or a 403 origin
+ * refusal leaves the server session — and its cookie — intact, so clearing the
+ * local session for one of those would sign the shopper out for good: in cookie
+ * mode the `mwi.session` hint is the only way back to it.
+ */
+export function isSessionEnded(error: ApiError): boolean {
+  return error.status === 401;
+}
+
+/**
+ * `POST /customers/refresh/` returns `{ access, refresh? }` — no profile.
+ *
+ * Two transports (`customers` §3). Development sends the body token and gets the
+ * rotated one back in the body. Staging and production send an **empty body** and
+ * the HttpOnly cookie (hence `withCredentials`), and the rotated token comes back
+ * as a cookie only — so `refresh` is absent from the response and that is normal.
+ *
+ * The body token is read **per attempt**, so a retry sends whatever is current
+ * then, never a copy captured before the first attempt.
  *
  * It is sent on a **bare axios call**, not through `api`: going through the
- * instance would re-enter this very 401 handler and recurse. `skipAuthRefresh`
- * exists for the same reason and both guards are kept — the flag documents intent,
- * the bare call enforces it.
+ * instance would re-enter this very 401 handler and recurse.
  */
-async function requestRefresh(refreshToken: string): Promise<string> {
-  const { data } = await axios.post(
+async function postRefresh() {
+  const refreshToken = session?.getRefresh() ?? null;
+  return axios.post(
     `${API_BASE_URL}/customers/refresh/`,
-    { refresh: refreshToken },
-    { headers: { "Content-Type": "application/json" } },
+    refreshToken ? { refresh: refreshToken } : {},
+    {
+      headers: { "Content-Type": "application/json" },
+      withCredentials: true,
+    },
   );
+}
 
-  const payload = isSuccessEnvelope(data) ? data.data : data;
-  const pair = payload as { access?: unknown; refresh?: unknown };
-
-  if (typeof pair?.access !== "string" || typeof pair?.refresh !== "string") {
-    throw new Error("Refresh response did not carry an access/refresh pair.");
+/**
+ * `CUSTOMERS_SESSION_CONFLICT` (409) means another sign-in on this device
+ * collided while the session was being issued; the contract says retry once.
+ */
+async function requestRefresh(): Promise<string> {
+  let response;
+  try {
+    response = await postRefresh();
+  } catch (thrown) {
+    if (toApiError(thrown).code !== ERROR.CUSTOMERS_SESSION_CONFLICT) {
+      throw thrown;
+    }
+    response = await postRefresh();
   }
 
-  session?.setAccess(pair.access, pair.refresh);
+  const payload = isSuccessEnvelope(response.data)
+    ? response.data.data
+    : response.data;
+  const pair = payload as { access?: unknown; refresh?: unknown };
+
+  if (typeof pair?.access !== "string") {
+    throw new Error("Refresh response did not carry an access token.");
+  }
+
+  session?.setAccess(
+    pair.access,
+    typeof pair.refresh === "string" ? pair.refresh : undefined,
+  );
   return pair.access;
 }
 
-function refreshOnce(refreshToken: string): Promise<string> {
-  refreshInFlight ??= requestRefresh(refreshToken).finally(() => {
+/**
+ * Serialises refreshes **across tabs**. Every tab of this origin shares the
+ * refresh cookie (and, in development, the stored token), so two tabs refreshing
+ * at once would present the same token twice — and the second is reuse, which
+ * revokes the whole session family. With the lock, the second tab's call goes
+ * out after the first has rotated, carrying the new cookie or token.
+ *
+ * Browsers without the Web Locks API keep the in-tab single flight below.
+ */
+function withRefreshLock(task: () => Promise<string>): Promise<string> {
+  if (typeof navigator === "undefined" || !navigator.locks) return task();
+  return navigator.locks.request("mwi.customer-refresh", task);
+}
+
+function refreshOnce(): Promise<string> {
+  refreshInFlight ??= withRefreshLock(requestRefresh).finally(() => {
     refreshInFlight = null;
   });
   return refreshInFlight;
 }
 
 /** Exposed for the boot-time restore in the providers component. */
-export function refreshSession(refreshToken: string): Promise<string> {
-  return refreshOnce(refreshToken);
+export function refreshSession(): Promise<string> {
+  return refreshOnce();
 }
 
 api.interceptors.response.use(undefined, async (error: unknown) => {
   const axiosError = error as AxiosError;
-  const config = axiosError.config as TaggedConfig | undefined;
+  const config = axiosError.config as InternalAxiosRequestConfig | undefined;
   const status = axiosError.response?.status;
   const normalised = toApiError(error);
-
-  /**
-   * Reuse is terminal, not retryable. Presenting an already-rotated refresh token
-   * revokes every session in the family (`customers` §3), so there is nothing left
-   * to refresh — retrying would only confirm the revocation. Same for an unknown
-   * or expired refresh token.
-   */
-  if (
-    normalised.code === ERROR.CUSTOMERS_REFRESH_REUSED ||
-    normalised.code === ERROR.CUSTOMERS_REFRESH_INVALID
-  ) {
-    loseSession();
-    return Promise.reject(normalised);
-  }
 
   const isAuthFailure =
     status === 401 &&
     (normalised.code === ERROR.AUTHENTICATION_FAILED ||
       normalised.code === ERROR.AUTHENTICATION_REQUIRED);
 
-  /**
-   * `AUTHENTICATION_FAILED` is undifferentiated (`customers` §9): a revoked
-   * session, an expired one, a staff token on a customer endpoint, and a session
-   * predating a password change are indistinguishable. So every 401 gets exactly
-   * one refresh attempt, and if the replay 401s too, the session is gone.
-   */
-  if (
-    !isAuthFailure ||
-    !config ||
-    config.skipAuthRefresh ||
-    config.hasRetried
-  ) {
+  if (!isAuthFailure || !config || config.skipAuthRefresh) {
     return Promise.reject(normalised);
   }
 
-  const refreshToken = session?.getRefresh();
-  if (!refreshToken) {
+  if (!session?.hasSession()) {
     // Never had a session, or it was already cleared. Nothing to refresh — this is
     // an anonymous caller hitting an authenticated endpoint, which is a UI bug
     // rather than an expiry, so do not fire the session-lost handler.
     return Promise.reject(normalised);
   }
 
+  /*
+   * The replay already carried a fresh token and was refused anyway: the session
+   * is over.
+   */
+  if (config.hasRetried) {
+    loseSession();
+    return Promise.reject(normalised);
+  }
+
+  /**
+   * `AUTHENTICATION_FAILED` carries `details.reason` (`customers` §3). Only
+   * `token_not_valid` — an expired or malformed access JWT — is something a
+   * refresh can fix. Every other reason (`session_revoked`, `session_expired`,
+   * `account_blocked`, …) means the session is over: refreshing would only fail
+   * too, so go straight to sign-in.
+   *
+   * `AUTHENTICATION_REQUIRED` means no token went out — after a reload, before
+   * the boot restore has one — so a refresh is exactly what is needed.
+   */
+  if (
+    normalised.code === ERROR.AUTHENTICATION_FAILED &&
+    normalised.details.reason !== "token_not_valid"
+  ) {
+    loseSession();
+    return Promise.reject(normalised);
+  }
+
+  config.hasRetried = true;
+
+  // A refresh finished after this request went out: replay with its token
+  // instead of rotating the refresh credential a second time.
+  const current = session.getAccess();
+  if (current && config.headers.Authorization !== `Bearer ${current}`) {
+    config.headers.Authorization = `Bearer ${current}`;
+    return api.request(config);
+  }
+
   try {
-    const access = await refreshOnce(refreshToken);
-    config.hasRetried = true;
+    const access = await refreshOnce();
     config.headers.Authorization = `Bearer ${access}`;
     return api.request(config);
   } catch (refreshError) {
-    loseSession();
-    return Promise.reject(toApiError(refreshError));
+    const failure = toApiError(refreshError);
+    if (isSessionEnded(failure)) loseSession();
+    return Promise.reject(failure);
   }
 });
 
