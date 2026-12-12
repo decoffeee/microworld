@@ -76,6 +76,7 @@ export function ModuleForcePasswordChange() {
   return (
     <ModuleErrorBoundary moduleName="Password change">
       <AuthFrame
+        allowSignOut
         description={FORCE_PASSWORD_LEAD}
         footer={
           // An `Alert`, not a footnote: this is a consequence of the button, and

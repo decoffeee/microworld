@@ -37,7 +37,11 @@ export function ModuleMfaEnroll() {
 
   return (
     <ModuleErrorBoundary moduleName="Two-factor setup">
-      <AuthFrame description={MFA_ENROLL_LEAD} title={MFA_ENROLL_HEADING}>
+      <AuthFrame
+        allowSignOut
+        description={MFA_ENROLL_LEAD}
+        title={MFA_ENROLL_HEADING}
+      >
         {user ? (
           <MfaSetupFlow
             isSuperadmin={user.authority_type === "superadmin"}

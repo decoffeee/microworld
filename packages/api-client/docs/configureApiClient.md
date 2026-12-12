@@ -77,6 +77,13 @@ refresh endpoint returned 401 — infinite recursion. It reconstructs `baseURL`,
 The refresh response is accepted enveloped or bare, since auth endpoints
 frequently sit outside the main API's response conventions.
 
+**The refresh body.** `{ refresh }` when `getRefreshToken()` returns a token.
+With none held, the default throws ("No refresh token available.") and the
+failure path below runs. `cookieRefresh: true` instead posts an empty body, for
+backends that keep the refresh credential in an `HttpOnly` cookie and never
+return it to the app (Microworld in staging and production) — the browser sends
+the cookie, so it needs `withCredentials`.
+
 ## Failure path
 
 Any throw inside the refresh block fires `onAuthFailure()` and rejects with the

@@ -50,8 +50,22 @@ export interface ApiClientConfig {
   /** Returns the current access token, or `null` when signed out. */
   getAccessToken?: () => string | null;
 
-  /** Returns the current refresh token. Required when `refreshEndpoint` is set. */
+  /**
+   * Returns the current refresh token. Required when `refreshEndpoint` is set,
+   * unless `cookieRefresh` lets an HttpOnly cookie carry the credential instead.
+   */
   getRefreshToken?: () => string | null;
+
+  /**
+   * Refresh with the browser's cookie when no refresh token is held.
+   *
+   * Some backends keep the refresh credential in an `HttpOnly` cookie and never
+   * return it in a body, so the app has no token to send. With `true`, a
+   * refresh while `getRefreshToken()` is `null` posts an **empty body** and the
+   * cookie carries the credential (needs `withCredentials`). A held token is
+   * still sent in the body. Defaults to `false`: no token, no refresh.
+   */
+  cookieRefresh?: boolean;
 
   /** Called after a successful refresh so the app can persist the new tokens. */
   onTokensRefreshed?: (tokens: AuthTokens) => void;

@@ -1,6 +1,8 @@
 "use client";
 
 import { AuthShell } from "@peppermint/admin";
+import { Button, Group } from "@peppermint/ui";
+import { SignOutIcon } from "@peppermint/ui/icons";
 
 import { ColorSchemeToggle } from "@/components";
 
@@ -11,6 +13,7 @@ import {
   PANEL_BODY,
   PANEL_HEADING,
 } from "../../auth.constants";
+import { useSignOut } from "../../auth.hooks";
 import { AuthAside } from "../auth-aside";
 import type { AuthFrameProps } from "./auth-frame.types";
 
@@ -39,7 +42,10 @@ export function AuthFrame({
   description,
   children,
   footer,
+  allowSignOut = false,
 }: AuthFrameProps) {
+  const signOut = useSignOut();
+
   return (
     <AuthShell
       aside={<AuthAside body={PANEL_BODY} heading={PANEL_HEADING} />}
@@ -52,7 +58,23 @@ export function AuthFrame({
       // The one thing a signed-out person is allowed to change. It sits in the
       // header band rather than in the form, because a display preference inside
       // the credential fields reads as a step in signing in.
-      headerAction={<ColorSchemeToggle />}
+      headerAction={
+        allowSignOut ? (
+          <Group gap="xs" wrap="nowrap">
+            <Button
+              leftSection={<SignOutIcon aria-hidden />}
+              onClick={() => void signOut()}
+              size="xs"
+              variant="subtle"
+            >
+              Sign out
+            </Button>
+            <ColorSchemeToggle />
+          </Group>
+        ) : (
+          <ColorSchemeToggle />
+        )
+      }
       heading={title}
       headingLead={lead}
       subheading={description}
