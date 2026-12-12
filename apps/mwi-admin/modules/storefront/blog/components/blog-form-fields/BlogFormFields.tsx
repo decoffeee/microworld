@@ -7,9 +7,16 @@ import {
   useFormControls,
   useFormInstance,
 } from "@peppermint/admin";
-import { Accordion, Stack, Text, TextInput, Textarea } from "@peppermint/ui";
+import {
+  Accordion,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+} from "@peppermint/ui";
 
-import { MarkdownField, SlugField } from "@/components";
+import { MarkdownEditor, SlugField } from "@/components";
 
 import {
   BLOG_AUTHOR_MAX,
@@ -26,10 +33,24 @@ import { counterText } from "../../blog.utils";
 import type { BlogFormFieldsProps } from "./BlogFormFields.types";
 
 /**
- * The editor's fields, shared by `/new` and `/[id]`: Post → Body → Search
- * engines (collapsed). The cover is not a form field — it is its own request
- * against a saved post.
+ * The editor's fields, shared by `/new` and `/[id]`, laid out as a page being
+ * written rather than a form being filled in: the **title** as a quiet line of
+ * heading type, the **details** (address, author, excerpt), then the **body**
+ * in a rich text editor. Search engines stay collapsed underneath.
+ *
+ * The body is still stored as Markdown; `MarkdownEditor` converts. The cover is
+ * not a form field — it is its own request against a saved post.
  */
+
+/** The title reads as the post's heading, not as a boxed input. */
+const TITLE_STYLES = {
+  input: {
+    fontSize: "var(--mantine-h3-font-size)",
+    fontWeight: 600,
+    lineHeight: "var(--mantine-h3-line-height)",
+  },
+};
+
 export function BlogFormFields({
   formRef,
   published,
@@ -55,23 +76,38 @@ export function BlogFormFields({
 
   return (
     <Stack gap="xl">
-      <FormSection title="Post">
-        <TextInput
-          disabled={isLoading}
-          label="Title"
-          maxLength={BLOG_TITLE_MAX}
-          withAsterisk
-          {...form.getInputProps("title")}
-        />
-        <SlugField
-          disabled={isLoading}
-          maxLength={BLOG_SLUG_MAX}
-          placeholder="how-to-choose-a-laptop"
-          prefix="/blog/"
-          published={published}
-          savedValue={savedSlug}
-          sourceField="title"
-        />
+      <TextInput
+        aria-label="Title"
+        aria-required
+        disabled={isLoading}
+        maxLength={BLOG_TITLE_MAX}
+        placeholder="Post title"
+        size="lg"
+        styles={TITLE_STYLES}
+        variant="unstyled"
+        {...form.getInputProps("title")}
+      />
+
+      <FormSection title="Details">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <SlugField
+            disabled={isLoading}
+            label="Address"
+            maxLength={BLOG_SLUG_MAX}
+            placeholder="how-to-choose-a-laptop"
+            prefix="/blog/"
+            published={published}
+            savedValue={savedSlug}
+            sourceField="title"
+          />
+          <TextInput
+            description="A plain byline, not an account."
+            disabled={isLoading}
+            label="Author"
+            maxLength={BLOG_AUTHOR_MAX}
+            {...form.getInputProps("author_name")}
+          />
+        </SimpleGrid>
         <Textarea
           autosize
           description={`${BLOG_EXCERPT_HINT} ${counterText(form.values.excerpt, BLOG_EXCERPT_MAX)}`}
@@ -80,24 +116,14 @@ export function BlogFormFields({
           minRows={2}
           {...form.getInputProps("excerpt")}
         />
-        <TextInput
-          description="A plain byline, not an account."
-          disabled={isLoading}
-          label="Author"
-          maxLength={BLOG_AUTHOR_MAX}
-          {...form.getInputProps("author_name")}
-        />
       </FormSection>
 
-      <FormSection title="Body">
-        <MarkdownField
-          disabled={isLoading}
-          label="Post body"
-          maxLength={BLOG_BODY_MAX}
-          name="body"
-          required
-        />
-      </FormSection>
+      <MarkdownEditor
+        disabled={isLoading}
+        label="Post body"
+        maxLength={BLOG_BODY_MAX}
+        name="body"
+      />
 
       <Accordion
         onChange={(value) => setSeoOpen(value === "seo")}

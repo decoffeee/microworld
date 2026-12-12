@@ -20,25 +20,25 @@ publish, unpublish, delete. Contract: `docs/api-contracts/content.md` → Blog.
 
 ## Files
 
-| File                           | Holds                                                                                            |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `blog.tsx`                     | The list — server mode, client-side tabs (All / Published / Drafts), no sort                     |
-| `blog.columns.tsx`             | `buildBlogColumns` — cover thumb, post, author, state, edited, row menu                          |
-| `blog.api.ts`                  | Every endpoint; multipart cover PATCH; out-of-range page → empty                                 |
-| `blog.hooks.ts`                | `useBlogPost`, publish / delete / cover mutations (click-triggered only)                         |
-| `blog.keys.ts`                 | `blogKeys = createQueryKeys("blog")`                                                             |
-| `blog.schema.ts`               | `blogFormSchema` (limits + `markdownProblem` on the body)                                        |
-| `blog.constants.ts`            | Limits, tones, copy, `blogErrorCode` / `blogErrorDetails` / `blogFieldMessage`                   |
-| `blog.dialogs.tsx`             | Unpublish, delete, and slug-change confirms                                                      |
-| `blog.utils.ts`                | Form-value mapping, `applyBlogFieldErrors`, `counterText`                                        |
-| `blog.types.ts`                | `BlogAdmin`, `BlogAdminRow`, `BlogFormValues`, `BlogFormHandle`                                  |
-| `pages/new/blog-new.tsx`       | `ModuleBlogNew`                                                                                  |
-| `pages/edit/blog-edit.tsx`     | `ModuleBlogEdit` — load / not-found / failure / editor                                           |
-| `components/blog-editor/`      | The shared page; `BlogEditor.hooks.ts` owns `finalSubmitFn` (create, edit, slug confirm, errors) |
-| `components/blog-form-fields/` | Post → Body → Search engines (collapsed); hands the form to the editor via `formRef`             |
-| `components/blog-state-bar/`   | State badge + dates, Publish / Unpublish, Delete                                                 |
-| `components/blog-cover/`       | `MediaSlot` wiring (edit only; `/new` explains)                                                  |
-| `components/blog-edit-states/` | Loading / NotFound / Failure                                                                     |
+| File                           | Holds                                                                                                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blog.tsx`                     | The list — server mode, client-side tabs (All / Published / Drafts), no sort                                                                                               |
+| `blog.columns.tsx`             | `buildBlogColumns` — cover thumb, post, author, state, edited, row menu                                                                                                    |
+| `blog.api.ts`                  | Every endpoint; multipart cover PATCH; out-of-range page → empty                                                                                                           |
+| `blog.hooks.ts`                | `useBlogPost`, publish / delete / cover mutations (click-triggered only)                                                                                                   |
+| `blog.keys.ts`                 | `blogKeys = createQueryKeys("blog")`                                                                                                                                       |
+| `blog.schema.ts`               | `blogFormSchema` (limits + `markdownProblem` on the body)                                                                                                                  |
+| `blog.constants.ts`            | Limits, tones, copy, `blogErrorCode` / `blogErrorDetails` / `blogFieldMessage`                                                                                             |
+| `blog.dialogs.tsx`             | Unpublish, delete, and slug-change confirms                                                                                                                                |
+| `blog.utils.ts`                | Form-value mapping, `applyBlogFieldErrors`, `counterText`                                                                                                                  |
+| `blog.types.ts`                | `BlogAdmin`, `BlogAdminRow`, `BlogFormValues`, `BlogFormHandle`                                                                                                            |
+| `pages/new/blog-new.tsx`       | `ModuleBlogNew`                                                                                                                                                            |
+| `pages/edit/blog-edit.tsx`     | `ModuleBlogEdit` — load / not-found / failure / editor                                                                                                                     |
+| `components/blog-editor/`      | The shared page; `BlogEditor.hooks.ts` owns `finalSubmitFn` (create, edit, slug confirm, errors)                                                                           |
+| `components/blog-form-fields/` | Title (a quiet heading-type line) → Details (address, author, excerpt) → body in `MarkdownEditor` → Search engines (collapsed); hands the form to the editor via `formRef` |
+| `components/blog-state-bar/`   | State badge + dates, Publish / Unpublish, Delete                                                                                                                           |
+| `components/blog-cover/`       | `MediaSlot` wiring (edit only; `/new` explains)                                                                                                                            |
+| `components/blog-edit-states/` | Loading / NotFound / Failure                                                                                                                                               |
 
 ## Common edit targets
 
@@ -78,9 +78,16 @@ publish, unpublish, delete. Contract: `docs/api-contracts/content.md` → Blog.
    (`isFetchedAfterMount`). A background failure would otherwise replace the
    editor and lose unsaved text.
 9. **Search is capped at 100 chars** in `blog.tsx` (`?q=` longer is a 400).
+10. **The body is a rich text editor over a Markdown field** (`MarkdownEditor`,
+    owner request 2026-12-12). The API still stores Markdown and refuses HTML,
+    so the editor offers only what Markdown can say (no underline, colour or
+    alignment) and writes Markdown back on every change. It normalises on the
+    first edit (`_x_` → `*x*`, table padding), which is harmless but shows as a
+    larger diff than the edit. The title has no visible label; its accessible
+    name is `aria-label`.
 
 ## What not to touch
 
 - The remount-after-save mechanism (risk 1) and the `formRef` bridge (risk 3).
 - The `FormShell` flex-column `Box` in `BlogEditor` — the footer scrolls away without it.
-- Shared `MarkdownField`, `SlugField`, `MediaSlot`, `AuthedImage` — they live in `@/components`; extend there, never fork.
+- Shared `MarkdownEditor`, `MarkdownField`, `SlugField`, `MediaSlot`, `AuthedImage` — they live in `@/components`; extend there, never fork.
