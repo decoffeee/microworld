@@ -53,7 +53,16 @@ export function ExploreView() {
     setPage(1);
   }
 
-  const { data, isLoading, options, lookup, facetsReady } = useExploreListing({
+  const {
+    data,
+    isLoading,
+    options,
+    lookup,
+    facetsReady,
+    loadFailed,
+    retry,
+    retrying,
+  } = useExploreListing({
     search: debouncedSearch,
     filters,
     sort,
@@ -148,6 +157,9 @@ export function ExploreView() {
             page={page}
             totalPages={totalPages}
             onPageChange={setPage}
+            loadFailed={loadFailed}
+            onRetry={retry}
+            retrying={retrying}
           />
         </Grid>
       </Stack>

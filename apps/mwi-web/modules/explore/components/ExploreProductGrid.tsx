@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
 } from "@peppermint/ui";
+import { LoadError } from "@/components/LoadError";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { GRID, SPACING } from "@/config/theme/tokens";
@@ -19,6 +20,10 @@ interface ExploreProductGridProps {
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  /** The listing could not be read: show a retry instead of the grid. */
+  loadFailed?: boolean;
+  onRetry?: () => void;
+  retrying?: boolean;
 }
 
 export function ExploreProductGrid({
@@ -27,8 +32,23 @@ export function ExploreProductGrid({
   page,
   totalPages,
   onPageChange,
+  loadFailed = false,
+  onRetry,
+  retrying = false,
 }: ExploreProductGridProps) {
   const skeletonArray = Array(12).fill(null);
+
+  if (loadFailed && onRetry) {
+    return (
+      <Grid.Col span={{ base: 12, lg: 9, xl: 10 }}>
+        <LoadError
+          message="We couldn't load the products."
+          onRetry={onRetry}
+          retrying={retrying}
+        />
+      </Grid.Col>
+    );
+  }
 
   if (!isLoading && products.length === 0) {
     return (

@@ -4,6 +4,7 @@ import { Center, Grid, Stack, Text, useDebouncedValue } from "@peppermint/ui";
 
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { LoadError } from "@/components/LoadError";
 import { Section } from "@/components/Section";
 import { GRID, SPACING } from "@/config/theme/tokens";
 import { ExploreFiltersPanel } from "@/modules/explore/components/ExploreFiltersPanel";
@@ -31,16 +32,20 @@ export function FeaturedView() {
     data: collection,
     isLoading: collectionLoading,
     isLive,
+    loadFailed: collectionFailed,
+    retry: retryCollection,
+    retrying: retryingCollection,
   } = useFeaturedCollection(slug);
 
-  const { data, isLoading, options } = useCollectionProducts(
-    slug,
-    { isLive, ready: collection !== undefined },
-    debouncedSearch,
-    filters,
-    sort,
-    page,
-  );
+  const { data, isLoading, options, loadFailed, retry, retrying } =
+    useCollectionProducts(
+      slug,
+      { isLive, ready: collection !== undefined },
+      debouncedSearch,
+      filters,
+      sort,
+      page,
+    );
 
   const totalPages = useMemo(() => {
     if (!data) return 1;
@@ -61,6 +66,18 @@ export function FeaturedView() {
     setSearchInput(value);
     setPage(1);
   };
+
+  if (collectionFailed) {
+    return (
+      <Section variant="page">
+        <LoadError
+          message="We couldn't load this collection."
+          onRetry={retryCollection}
+          retrying={retryingCollection}
+        />
+      </Section>
+    );
+  }
 
   if (slug && !collectionLoading && !collection) {
     return (
@@ -115,6 +132,9 @@ export function FeaturedView() {
               page={page}
               totalPages={totalPages}
               onPageChange={setPage}
+              loadFailed={loadFailed}
+              onRetry={retry}
+              retrying={retrying}
             />
           </Grid>
         </Stack>

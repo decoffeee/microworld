@@ -2,9 +2,11 @@
 
 import {
   Button,
+  Center,
   Container,
   Divider,
   Grid,
+  Loader,
   SimpleGrid,
   useDisclosure,
 } from "@peppermint/ui";
@@ -19,6 +21,7 @@ import { ProductInfo } from "./components/ProductInfo";
 import { ProductSpecHighlights } from "./components/ProductInfo/ProductSpecHighlights";
 import { ProductSpecTable } from "./components/ProductInfo/ProductSpecTable";
 import { toProductData, useProductDetail } from "./product.api";
+import { LoadError } from "@/components/LoadError";
 import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeading } from "@/components/Section";
 import { VideoModal } from "@/components/VideoModal";
@@ -36,7 +39,13 @@ export function ProductView() {
   const params = useParams<{ group: string; id: string }>();
   const slug = params?.id ?? "";
 
-  const { data: detail, isLoading, error } = useProductDetail(slug);
+  const {
+    data: detail,
+    isLoading,
+    error,
+    refetch,
+    isFetching,
+  } = useProductDetail(slug);
   const { data: departments } = useNavigation();
   const { mutate: recordView } = useRecordProductView();
   const recordedSlug = useRef<string | null>(null);
@@ -68,17 +77,27 @@ export function ProductView() {
   }, [detail, recordView]);
 
   if (isLoading) {
-    return <>Loading ...</>;
+    return (
+      <Center mih={480}>
+        <Loader aria-label="Loading product" />
+      </Center>
+    );
   }
 
   /*
    * D9: only a real 404 — a draft, archived or unknown product — is "not
-   * found". Anything else (the API down, a 500) is re-thrown to the error
-   * boundary, so an outage never reads as a missing product.
+   * found". Anything else (the API down, a 500) is a failed read with a retry,
+   * so an outage never reads as a missing product.
    */
   if (error) {
     if (isApiError(error) && error.code === ERROR.NOT_FOUND) notFound();
-    throw error;
+    return (
+      <LoadError
+        message="We couldn't load this product."
+        onRetry={() => refetch()}
+        retrying={isFetching}
+      />
+    );
   }
 
   if (!data) {
