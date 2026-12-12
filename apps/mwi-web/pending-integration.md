@@ -13,8 +13,10 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
 ## A. UI with no API behind it (kept as it was)
 
 1. **Home "difference" cards** (free shipping, genuine products, …): no store-promises endpoint.
-2. **Legal fine print** (`TERMS_TEXT` in the site layout, also in the unused `HomeQuickLinks`):
-   no matching content. It could become a `content/public/pages/<slug>` body.
+2. ~~**Legal fine print** (`TERMS_TEXT` in the site layout)~~ — **removed 2026-12-12**
+   (`dev/mwi-web-stress-fixes`): it was Apple Card / AirPods placeholder copy shown on every
+   page. The unused `HomeQuickLinks` still carries a copy. Real store terms, when wanted,
+   could be a `content/public/pages/<slug>` body.
 3. **Footer**: the "Talk to experts…" copy, background image and copyright line are static.
    The Instagram / Facebook / WhatsApp / Google Map labels stay unlinked text (D5); the profile
    has `instagram_url`, `facebook_url`, `whatsapp_number` and `map_url` for when links are wanted.
@@ -35,9 +37,9 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
    The slide's `quote` has no slot. `display_price` is shown only as the strike-through when it
    is higher than the price paid; a lower one has no slot. With no live slide, the built-in
    feature shows (D6), and its link (`/product/asus-zenbook-a14-ux3407`) 404s against real data.
-9. **No error state on home rails, explore or collection grids**: a failed read shows the empty
-   state ("No products match your filters." or an empty rail). Explore logs the error to the
-   console. An error state would be new UI.
+9. **No error state on home rails**: a failed read shows an empty rail. Explore and collection
+   grids, the collection header and the product page show `LoadError` with a retry since
+   2026-12-12 (`dev/mwi-web-stress-fixes`); browser requests time out after 10 s.
 10. **No `error.tsx`**: a product page that fails with anything other than a 404 is re-thrown
     to Next's default error screen (D9).
 11. ~~**SEO**~~ — **resolved 2026-12-12** (`dev/mwi-web-seo-ssr`): every route renders on

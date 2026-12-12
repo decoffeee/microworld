@@ -1,0 +1,5 @@
+/* The card is a Paper rendered as a link, which gets no focus ring of its own. */
+.card:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}

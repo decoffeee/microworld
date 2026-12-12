@@ -22,6 +22,8 @@ import { discountPercent } from "@/utils/pricing";
 
 import Link from "next/link";
 
+import styles from "./ProductCard.module.css";
+
 const REVEAL_PX = 52;
 
 const SWATCH_PX = 16;
@@ -99,6 +101,7 @@ export function ProductCard({
       withBorder
       component={Link}
       href={productHref}
+      className={styles.card}
       display="block"
       style={{
         color: "inherit",

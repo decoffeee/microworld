@@ -14,7 +14,7 @@ import { getFeaturedCollection } from "../types";
  *
  * Only a 404 means a collection is gone (`fetchCollection` reads it as `null`).
  * Any other failure falls back to a built-in collection of the slug, and
- * otherwise reaches the error boundary rather than claim it was removed (D9).
+ * otherwise is `loadFailed` — a retry, never a claim it was removed (D9).
  *
  * `isLive` says which: only a live collection can scope the product grid.
  */
@@ -22,21 +22,35 @@ export function useFeaturedCollection(slug: string): {
   data: FeaturedCollection | null | undefined;
   isLoading: boolean;
   isLive: boolean;
+  loadFailed: boolean;
+  retry: () => void;
+  retrying: boolean;
 } {
   const query = useCollection(slug);
+  const retry = () => void query.refetch();
+  const retrying = query.isFetching;
 
   if (query.isPending) {
-    return { data: undefined, isLoading: query.isLoading, isLive: false };
+    return {
+      data: undefined,
+      isLoading: query.isLoading,
+      isLive: false,
+      loadFailed: false,
+      retry,
+      retrying,
+    };
   }
 
   const live = query.data ? toFeaturedCollection(query.data) : null;
   const builtIn = getFeaturedCollection(slug);
-  if (query.isError && !builtIn) throw query.error;
 
   return {
     data: live ?? builtIn ?? null,
     isLoading: false,
     isLive: live !== null,
+    loadFailed: query.isError && !builtIn,
+    retry,
+    retrying,
   };
 }
 

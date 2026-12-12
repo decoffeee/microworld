@@ -105,6 +105,14 @@ function loseSession(): void {
 /* -------------------------------------------------------------------------- */
 
 /**
+ * How long a browser request may wait before it fails as a network error.
+ * axios's default is no limit, so an unreachable API held a page on its loading
+ * state until the OS gave up on the connection — over a minute, times every
+ * retry. With this, an outage reaches the page's error state in seconds.
+ */
+const CLIENT_TIMEOUT_MS = 10_000;
+
+/**
  * No instance-wide `withCredentials`. Only the four session calls — login,
  * login/verify, refresh, logout — carry cookies (`customers` §3): in staging and
  * production the refresh and device-trust credentials are HttpOnly cookies scoped
@@ -113,6 +121,7 @@ function loseSession(): void {
 export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
+  timeout: CLIENT_TIMEOUT_MS,
 });
 
 /**

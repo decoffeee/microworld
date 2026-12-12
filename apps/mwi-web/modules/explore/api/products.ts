@@ -42,6 +42,14 @@ export interface ExploreListing {
    * the response before that would list every brand.
    */
   isLoading: boolean;
+  /**
+   * True when the listing could not be read at all — the API down or a 5xx, not
+   * an out-of-range page or a filter the catalogue does not have.
+   */
+  loadFailed: boolean;
+  retry: () => void;
+  /** True while a retry (or any refetch) is in flight. */
+  retrying: boolean;
 }
 
 /**
@@ -49,10 +57,10 @@ export interface ExploreListing {
  *
  * Shared by `/explore` and `/featured/<slug>`, which differ only in `scope`.
  *
- * A failed request renders as an empty grid: an out-of-range page is already
- * empty (`listTolerant`), a `VALIDATION_ERROR` means the filters asked for
- * something the catalogue does not have, and the page has no error state of its
- * own (`pending-integration.md`).
+ * An out-of-range page is already empty (`listTolerant`) and a
+ * `VALIDATION_ERROR` means the filters asked for something the catalogue does
+ * not have, so both render as an empty grid. Any other failure is `loadFailed`:
+ * the grid shows a retry rather than claim nothing matched.
  */
 export function useExploreListing(
   state: ListingState,
@@ -82,8 +90,11 @@ export function useExploreListing(
   }
 
   const error = result.error as ApiError | null;
-  if (error && error.code !== ERROR.VALIDATION_ERROR && !result.data) {
-    // Logged, not swallowed: the grid shows "no products" for it.
+  const loadFailed = Boolean(
+    error && error.code !== ERROR.VALIDATION_ERROR && !result.data,
+  );
+  if (loadFailed) {
+    // Logged as well as shown: the grid offers a retry for it.
     console.error("Explore listing failed", error);
   }
 
@@ -112,5 +123,8 @@ export function useExploreListing(
     lookup: merged,
     facetsReady,
     isLoading: result.isLoading || awaitingEnable || awaitingBrand,
+    loadFailed,
+    retry: () => void result.refetch(),
+    retrying: result.isFetching,
   };
 }
