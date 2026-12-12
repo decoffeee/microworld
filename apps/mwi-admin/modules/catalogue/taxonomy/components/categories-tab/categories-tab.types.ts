@@ -10,7 +10,7 @@ export interface CategoriesTabProps {
 export interface CategoryCreateTarget {
   /** The node "Add inside" was pressed on; `null` for a top-level category. */
   parent: CategoryNode | null;
-  /** The shelf "Add category" was pressed on, pre-selected in the form. */
+  /** The department "Add category" was pressed on, pre-selected in the form. */
   department: string | null;
 }
 

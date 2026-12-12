@@ -173,9 +173,8 @@ export function useUpdateCategory() {
  * ## Buttons, not drag
  *
  * The owner's decision of 2026-12-10 (`lib/positions.ts`): positioned lists
- * move with explicit controls. It matters more here than elsewhere. The root
- * categories now sit in a carousel, and a carousel swipe and an HTML5 drag
- * would be fighting over the same pointer gesture.
+ * move with explicit controls. In the tree that is Move up / Move down in
+ * each row's menu.
  *
  * ## Two fields per request, never the form shape
  *
@@ -190,7 +189,7 @@ export function useUpdateCategory() {
  *
  * ## Silent on success, loud on failure
  *
- * There is no notification on success, because the card has already moved.
+ * There is no notification on success, because the row has already moved.
  * A failure does notify, and it reloads the tree as well as reporting. A move
  * can be several PATCHes, and one that fails half-way leaves the server with
  * an order the cache does not show.
