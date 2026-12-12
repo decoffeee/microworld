@@ -24,6 +24,7 @@ import {
   toScheduleValues,
 } from "../../collections.utils";
 import { CollectionSaveBar } from "../collection-save-bar";
+import { DirtyReporter } from "../dirty-reporter";
 import { FormErrorBridge } from "../form-error-bridge";
 import type { CollectionScheduleSectionProps } from "./CollectionScheduleSection.types";
 
@@ -53,6 +54,7 @@ export function CollectionScheduleSection({
         validation={[collectionScheduleSchema]}
       >
         <FormErrorBridge onReady={fieldErrors.register} />
+        <DirtyReporter section="Schedule" />
         <Stack gap="md">
           <ScheduleFields />
           <CollectionSaveBar label="Save schedule" />

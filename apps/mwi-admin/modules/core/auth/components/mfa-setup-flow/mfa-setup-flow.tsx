@@ -99,7 +99,7 @@ export function MfaSetupFlow({
               return { ok: true };
             } catch {
               // `useMfaVerify` notified with the sentence for the code.
-              return { ok: false };
+              return { ok: false, reported: true };
             }
           }}
         >
@@ -119,7 +119,7 @@ export function MfaSetupFlow({
           setEnrollment(await enroll.mutateAsync(values.current_password));
           return { ok: true };
         } catch {
-          return { ok: false };
+          return { ok: false, reported: true };
         }
       }}
     >

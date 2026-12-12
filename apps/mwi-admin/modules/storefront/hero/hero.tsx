@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ModalTableShell, ModuleErrorBoundary } from "@peppermint/admin";
 import { VisuallyHidden } from "@peppermint/ui";
 
+import { useRefetchAtWindowEdges } from "@/components";
+
 import { HeroForm } from "./components/hero-form";
 import { HeroHeaderActions } from "./components/hero-header-actions";
 import { createHeroSlide, listHeroSlides, updateHeroSlide } from "./hero.api";
@@ -57,6 +59,7 @@ export function ModuleHero() {
   const { data } = useHeroSlides();
   const rows = data?.rows ?? NO_SLIDES;
   const total = data?.total ?? 0;
+  useRefetchAtWindowEdges(rows, heroKeys.lists());
 
   const { move, pending } = useMoveHeroSlide(rows);
   const reload = useReloadHeroSlides();

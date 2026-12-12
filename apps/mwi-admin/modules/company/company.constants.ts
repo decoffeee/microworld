@@ -50,8 +50,12 @@ export const WEEKDAYS = [
   "Sunday",
 ] as const;
 
-/** Tuesday–Friday, the rows "Copy Monday" fills. Named so the intent survives. */
-export const COPY_MONDAY_TARGETS = [1, 2, 3, 4] as const;
+/**
+ * The rows "Copy Monday" fills: the rest of the Nepali working week, Sunday and
+ * Tuesday–Friday (`weekday` 6 and 1–4). Saturday, the weekly holiday, is left
+ * alone. Named so the intent survives.
+ */
+export const COPY_MONDAY_TARGETS = [1, 2, 3, 4, 6] as const;
 
 export const HOURS_SAVE_LABEL = "Save the week";
 

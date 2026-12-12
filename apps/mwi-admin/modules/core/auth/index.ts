@@ -37,6 +37,8 @@ export {
   profileSchema,
 } from "./auth.schema";
 
+export { returnPathFrom, signInHref } from "./auth.utils";
+
 export {
   APP_NAME,
   authErrorCode,

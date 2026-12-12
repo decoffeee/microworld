@@ -46,6 +46,7 @@ import { CategoryForm } from "../category-form";
 import { CategoryTree } from "../category-tree";
 import type { DepartmentGroup } from "../category-tree";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
+import { openConfirmTaxonomyDelete } from "../../taxonomy.modals";
 import type {
   CategoriesFailedProps,
   CategoryCreateTarget,
@@ -142,7 +143,14 @@ export function CategoriesTab() {
     }
   };
 
-  const handleDelete = (node: CategoryNode) => {
+  const handleDelete = (node: CategoryNode) =>
+    openConfirmTaxonomyDelete({
+      resource: "Category",
+      name: node.name,
+      onConfirm: () => deleteCategory(node),
+    });
+
+  const deleteCategory = (node: CategoryNode) => {
     remove.mutate(node.id, {
       onError: (error) => {
         if (taxonomyErrorCode(error) === "INVENTORY_CATEGORY_IN_USE") {

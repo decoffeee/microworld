@@ -8,6 +8,7 @@ import {
   FORCE_PASSWORD_CHANGE_PATH,
   MFA_ENROLL_PATH,
 } from "@/modules/core/auth/auth.constants";
+import { signInHref } from "@/modules/core/auth/auth.utils";
 import { authTokens, useAuthStore } from "@/stores/authStore";
 
 // Re-exported so a module can render a query's failure with the same message
@@ -111,6 +112,12 @@ export const api = configureApiClient({
   refreshEndpoint: "/auth/refresh/",
   getAccessToken: authTokens.getAccess,
   getRefreshToken: authTokens.getRefresh,
+  // Staging and production never hand the app a refresh token: it lives in the
+  // `microworld_refresh` HttpOnly cookie, so `getRefresh` is `null` all session.
+  // Without this the first expired access token (15 min) ended the session;
+  // with it the refresh posts an empty body and the cookie is the credential,
+  // exactly as the boot restore does (`authenticate` §3).
+  cookieRefresh: true,
   onTokensRefreshed: (tokens) => useAuthStore.getState().setTokens(tokens),
   // Required for the production HttpOnly refresh cookie to be sent on a
   // cross-origin request. Harmless in development, where the credential is in
@@ -119,13 +126,16 @@ export const api = configureApiClient({
   onAuthFailure: () => {
     useAuthStore.getState().signOut();
     if (typeof window !== "undefined") {
-      // The lint rule wants a router push. There is no router here — this runs
-      // inside an Axios interceptor, outside React entirely — and a hard
+      // A hard navigation, not a router push: there is no router here — this
+      // runs inside an Axios interceptor, outside React entirely — and a hard
       // navigation is the behaviour we want anyway: an ended session should
       // tear down every cached query and every piece of component state, not
       // soft-navigate with them intact.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = "/sign-in";
+      // The page they were on rides along, so signing back in returns them
+      // there instead of to the overview.
+      window.location.href = signInHref(
+        `${window.location.pathname}${window.location.search}`,
+      );
     }
   },
 });

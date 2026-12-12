@@ -24,6 +24,7 @@ import {
 } from "../../collections.utils";
 import { CollectionFormFields } from "../collection-form-fields";
 import { CollectionSaveBar } from "../collection-save-bar";
+import { DirtyReporter } from "../dirty-reporter";
 import { FormErrorBridge } from "../form-error-bridge";
 import type { CollectionDetailsSectionProps } from "./CollectionDetailsSection.types";
 
@@ -60,6 +61,7 @@ export function CollectionDetailsSection({
         validation={[collectionDetailsSchema]}
       >
         <FormErrorBridge onReady={fieldErrors.register} />
+        <DirtyReporter section="Details" />
         <Stack gap="md">
           <CollectionFormFields
             published={collection.is_published}

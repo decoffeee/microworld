@@ -13,7 +13,7 @@ import { BrandSplash } from "@/components";
 import { ADMIN_SURFACE } from "@/config/theme";
 import {
   landingFor,
-  SIGN_IN_PATH,
+  signInHref,
   useSessionRestore,
   useSessionUser,
   useSignOut,
@@ -138,8 +138,13 @@ export function LayoutAdmin({ children }: LayoutAdminProps) {
   const navigation = navigationFor(isSuperadmin);
 
   useEffect(() => {
-    if (needsSignIn) router.replace(SIGN_IN_PATH);
-    else if (forcedRoute) router.replace(forcedRoute);
+    // The page asked for rides along to the door, so a deep link opened while
+    // signed out lands where it pointed once the person signs in.
+    if (needsSignIn) {
+      router.replace(
+        signInHref(`${window.location.pathname}${window.location.search}`),
+      );
+    } else if (forcedRoute) router.replace(forcedRoute);
   }, [forcedRoute, needsSignIn, router]);
 
   if (restoring || needsSignIn || userUnknown || forcedRoute) {

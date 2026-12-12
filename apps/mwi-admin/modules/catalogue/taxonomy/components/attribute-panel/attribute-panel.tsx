@@ -46,6 +46,7 @@ import type { Attribute, AttributeFormValues } from "../../taxonomy.types";
 import { AttributeForm } from "../attribute-form";
 import { AttributeValueList } from "../attribute-value-list";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
+import { openConfirmTaxonomyDelete } from "../../taxonomy.modals";
 import type {
   AttributePanelProps,
   AttributeRowProps,
@@ -120,7 +121,14 @@ export function AttributePanel({ productType }: AttributePanelProps) {
     }
   };
 
-  const handleDelete = (attribute: Attribute) => {
+  const handleDelete = (attribute: Attribute) =>
+    openConfirmTaxonomyDelete({
+      resource: "Attribute",
+      name: attribute.name,
+      onConfirm: () => deleteAttribute(attribute),
+    });
+
+  const deleteAttribute = (attribute: Attribute) => {
     remove.mutate(attribute.id, {
       onError: (error) => {
         if (taxonomyErrorCode(error) === "INVENTORY_ATTRIBUTE_IN_USE") {

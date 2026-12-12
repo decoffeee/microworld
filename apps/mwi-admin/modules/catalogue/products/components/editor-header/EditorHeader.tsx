@@ -21,7 +21,6 @@ import { ArrowLeftIcon } from "@peppermint/ui/icons";
 import { useCanUse } from "@/lib/superadmin";
 
 import {
-  PRODUCT_DELETE_CONSEQUENCE,
   PRODUCT_STATUS_TONES,
   PUBLISH_CONSEQUENCE,
   productsErrorCode,
@@ -31,6 +30,7 @@ import {
   useDeleteProduct,
   usePublishProduct,
 } from "../../products.hooks";
+import { openDeleteProductModal } from "../../products.modals";
 import type { ProductEditorValues } from "../../products.types";
 import { openBlockedDialog } from "../blocked-dialog";
 import { useProductEditor } from "../product-editor/ProductEditor.context";
@@ -135,29 +135,11 @@ export function EditorHeader() {
     }
   };
 
-  const handleDelete = () => {
-    modals.openConfirmModal({
-      title: "Delete this product?",
-      children: <Text size="sm">{PRODUCT_DELETE_CONSEQUENCE}</Text>,
-      labels: { confirm: "Delete", cancel: "Cancel" },
-      confirmProps: { color: "red" },
-      styles: { inner: { padding: 16 } },
-      onConfirm: async () => {
-        try {
-          await deleteProduct.mutateAsync(id);
-          router.push(LIST);
-        } catch (error) {
-          if (productsErrorCode(error) === "INVENTORY_PRODUCT_DELETE_BLOCKED") {
-            openBlockedDialog({
-              title: "Can't delete this product",
-              message:
-                "It isn't a never-published draft, or it has stock movements, orders or reviews.",
-            });
-          }
-        }
-      },
+  const handleDelete = () =>
+    openDeleteProductModal({
+      remove: () => deleteProduct.mutateAsync(id),
+      onDeleted: () => router.push(LIST),
     });
-  };
 
   return (
     <Stack gap={4}>

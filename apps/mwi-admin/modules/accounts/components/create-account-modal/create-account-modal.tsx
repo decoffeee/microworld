@@ -189,21 +189,21 @@ function CreateAccountForm({ onClose }: { onClose: () => void }) {
               if (code === "AUTH_USERNAME_TAKEN") {
                 // Inline on the field only — no separate banner for the same fact.
                 setUsernameTaken("That username is already taken.");
-                return { ok: false };
+                return { ok: false, reported: true };
               }
               if (code === "AUTH_EMAIL_TAKEN") {
                 setEmailTaken(EMAIL_TAKEN_MESSAGE);
-                return { ok: false };
+                return { ok: false, reported: true };
               }
               if (code === "AUTH_PASSWORD_WEAK") {
                 setPasswordErrors(
                   fieldMessages(accountsErrorDetails(error), "password"),
                 );
-                return { ok: false };
+                return { ok: false, reported: true };
               }
               const message = "That account could not be created.";
               setRefusal(message);
-              return { ok: false, message };
+              return { ok: false, reported: true };
             }
           }}
         >

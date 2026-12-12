@@ -86,14 +86,14 @@ export function PasswordSection() {
               setStrengthErrors(
                 fieldMessages(authErrorDetails(error), "new_password"),
               );
-              return { ok: false };
+              return { ok: false, reported: true };
             }
             const message =
               authErrorCode(error) === "AUTH_PASSWORD_INCORRECT"
                 ? "That is not your current password."
                 : "That password was not accepted.";
             setRefusal(message);
-            return { ok: false, message };
+            return { ok: false, reported: true };
           }
         }}
       >

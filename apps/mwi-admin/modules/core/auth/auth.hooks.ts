@@ -49,6 +49,7 @@ import type {
   SignInValues,
   User,
 } from "./auth.types";
+import { returnPathFromLocation } from "./auth.utils";
 
 export const authKeys = createQueryKeys("auth");
 
@@ -79,7 +80,12 @@ function useSessionStart() {
   return useCallback(
     (result: SignInResult) => {
       setSession(result);
-      router.replace(landingFor(result.user));
+      // A forced gate always wins; otherwise go back to the page a lost session
+      // interrupted, if the sign-in URL carries one.
+      const landing = landingFor(result.user);
+      router.replace(
+        landing === "/" ? (returnPathFromLocation() ?? landing) : landing,
+      );
     },
     [router, setSession],
   );

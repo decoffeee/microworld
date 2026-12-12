@@ -49,6 +49,7 @@ export function configureApiClient(config: ApiClientConfig): ApiClient {
     refreshEndpoint,
     getAccessToken,
     getRefreshToken,
+    cookieRefresh = false,
     onTokensRefreshed,
     onAuthFailure,
     authScheme = "Bearer",
@@ -80,14 +81,17 @@ export function configureApiClient(config: ApiClientConfig): ApiClient {
   async function refreshAccessToken(): Promise<string> {
     if (!refreshEndpoint) throw new Error("No refreshEndpoint configured.");
 
-    const refresh = getRefreshToken?.();
-    if (!refresh) throw new Error("No refresh token available.");
+    const refresh = getRefreshToken?.() ?? null;
+    if (!refresh && !cookieRefresh) {
+      throw new Error("No refresh token available.");
+    }
 
     // A bare instance — the configured client would recurse through this
-    // interceptor if the refresh call itself returned 401.
+    // interceptor if the refresh call itself returned 401. With no token held
+    // under `cookieRefresh`, the body is empty and the cookie is the credential.
     const response = await axios.post<ApiEnvelope<AuthTokens> | AuthTokens>(
       refreshEndpoint,
-      { refresh },
+      refresh ? { refresh } : {},
       { baseURL, withCredentials, timeout },
     );
 

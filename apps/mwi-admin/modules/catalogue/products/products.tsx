@@ -25,6 +25,7 @@ import {
   usePublishProductRow,
 } from "./products.hooks";
 import { productKeys } from "./products.keys";
+import { openDeleteProductModal } from "./products.modals";
 import { leafOptionsByDepartment, toOrdering } from "./products.utils";
 
 /**
@@ -82,7 +83,12 @@ export function ModuleProducts() {
           canDelete,
           onPublish: (row) => publish.mutate(row.id),
           onArchive: (row) => archive.mutate(row.id),
-          onDelete: (row) => deleteProduct.mutate(row.id),
+          // Permanent, so it confirms here as it does in the editor.
+          onDelete: (row) =>
+            openDeleteProductModal({
+              name: row.name,
+              remove: () => deleteProduct.mutateAsync(row.id),
+            }),
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt only when the option lists or the gate change

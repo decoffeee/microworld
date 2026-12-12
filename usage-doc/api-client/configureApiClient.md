@@ -32,20 +32,21 @@ import { api } from "@/lib/api";
 
 ## Config
 
-| Option              | Type                           | Default           | Notes                                                   |
-| ------------------- | ------------------------------ | ----------------- | ------------------------------------------------------- |
-| `baseURL`           | `string`                       | — (required)      | absolute API root                                       |
-| `refreshEndpoint`   | `string`                       | —                 | relative to `baseURL`; omit to disable the refresh flow |
-| `getAccessToken`    | `() => string \| null`         | —                 | read per request, not captured once                     |
-| `getRefreshToken`   | `() => string \| null`         | —                 | required when `refreshEndpoint` is set                  |
-| `onTokensRefreshed` | `(tokens: AuthTokens) => void` | —                 | persist the new tokens here                             |
-| `onAuthFailure`     | `() => void`                   | —                 | clear session and redirect to sign-in                   |
-| `authScheme`        | `string`                       | `"Bearer"`        |                                                         |
-| `authHeader`        | `string`                       | `"Authorization"` |                                                         |
-| `withCredentials`   | `boolean`                      | `false`           | send cookies cross-origin                               |
-| `timeout`           | `number`                       | `30_000`          | milliseconds                                            |
-| `headers`           | `Record<string, string>`       | —                 | merged into every request                               |
-| `unwrapEnvelope`    | `boolean`                      | `true`            | `false` returns raw `{ success, data, meta }`           |
+| Option              | Type                           | Default           | Notes                                                                             |
+| ------------------- | ------------------------------ | ----------------- | --------------------------------------------------------------------------------- |
+| `baseURL`           | `string`                       | — (required)      | absolute API root                                                                 |
+| `refreshEndpoint`   | `string`                       | —                 | relative to `baseURL`; omit to disable the refresh flow                           |
+| `getAccessToken`    | `() => string \| null`         | —                 | read per request, not captured once                                               |
+| `getRefreshToken`   | `() => string \| null`         | —                 | required when `refreshEndpoint` is set                                            |
+| `cookieRefresh`     | `boolean`                      | `false`           | no token held → refresh with an empty body; the HttpOnly cookie is the credential |
+| `onTokensRefreshed` | `(tokens: AuthTokens) => void` | —                 | persist the new tokens here                                                       |
+| `onAuthFailure`     | `() => void`                   | —                 | clear session and redirect to sign-in                                             |
+| `authScheme`        | `string`                       | `"Bearer"`        |                                                                                   |
+| `authHeader`        | `string`                       | `"Authorization"` |                                                                                   |
+| `withCredentials`   | `boolean`                      | `false`           | send cookies cross-origin                                                         |
+| `timeout`           | `number`                       | `30_000`          | milliseconds                                                                      |
+| `headers`           | `Record<string, string>`       | —                 | merged into every request                                                         |
+| `unwrapEnvelope`    | `boolean`                      | `true`            | `false` returns raw `{ success, data, meta }`                                     |
 
 Returns an `AxiosInstance` (aliased `ApiClient`).
 
@@ -79,6 +80,13 @@ On a 401, if `refreshEndpoint` is configured:
 If refresh is impossible — no refresh token, or the refresh call itself fails —
 `onAuthFailure()` fires and the error propagates to the caller. Nothing is
 swallowed.
+
+**Cookie-held refresh credentials.** Some backends keep the refresh token in an
+`HttpOnly` cookie and never return it in a body (Microworld in staging and
+production), so `getRefreshToken()` is `null` for the whole session. Set
+`cookieRefresh: true` (with `withCredentials: true`) and a refresh with no token
+held posts an empty body; the browser sends the cookie. Without it, the first
+expired access token ends the session.
 
 Note that the refresh request bypasses this instance's interceptors deliberately.
 Sending it through the configured client would re-enter the same 401 handler if

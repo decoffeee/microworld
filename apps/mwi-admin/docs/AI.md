@@ -262,18 +262,18 @@ in practice.
 Built for the rebuild and shared by catalogue, storefront, campaigns and
 company. Reach for these before writing a module-local copy.
 
-| Component                         | Path                                                       | What it is                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `AuthedImage`                     | `components/authed-image/`                                 | an `<img>` for a root-relative, versioned media URL (`?v=`), resolved through `toApiPath`                         |
-| `MediaSlot`                       | `components/media-slot/`                                   | one image slot: preview, upload (one file per request), remove (sends JSON `null`)                                |
-| `SlugField`                       | `components/slug-field/`                                   | a slug input with a "Use …" suggestion from the name; warns, never blocks, when a published record's slug changes |
-| `MarkdownEditor`                  | `components/markdown-editor/`                              | Mantine rich text editor over a Markdown form field (blog body); Markdown in, Markdown out                        |
-| `MarkdownField`                   | `components/markdown-field/`                               | Write / Preview tabs; the server's refusals show on Preview                                                       |
-| `WindowFields`                    | `components/window-fields/`                                | the shows-from / shows-until pair, in Nepal wall time (`+05:45`)                                                  |
-| `LiveState`                       | `components/live-state/`                                   | the badge for a scheduled record: draft, scheduled, live, not shown, ended                                        |
-| `MoveButtons`                     | `components/move-buttons/`                                 | ↑ / ↓ reorder buttons, driven by `useMovePosition`                                                                |
-| `ProductPicker` / `VariantPicker` | `components/product-picker/`, `components/variant-picker/` | searchable selects over the inventory lists (2+ characters)                                                       |
-| `QrCode`                          | `components/qr-code/`                                      | the MFA enrolment QR                                                                                              |
+| Component                         | Path                                                       | What it is                                                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthedImage`                     | `components/authed-image/`                                 | an `<img>` for a root-relative, versioned media URL (`?v=`), resolved through `toApiPath`                                                             |
+| `MediaSlot`                       | `components/media-slot/`                                   | one image slot: preview, upload (one file per request), remove (sends JSON `null`)                                                                    |
+| `SlugField`                       | `components/slug-field/`                                   | a slug input with a "Use …" suggestion from the name; warns, never blocks, when a published record's slug changes                                     |
+| `MarkdownEditor`                  | `components/markdown-editor/`                              | Mantine rich text editor over a Markdown form field (blog body); Markdown in, Markdown out                                                            |
+| `MarkdownField`                   | `components/markdown-field/`                               | Write / Preview tabs; the server's refusals show on Preview                                                                                           |
+| `WindowFields`                    | `components/window-fields/`                                | the shows-from / shows-until pair, in Nepal wall time (`+05:45`)                                                                                      |
+| `LiveState`                       | `components/live-state/`                                   | the badge for a scheduled record: draft, scheduled, starting, live, not shown, ended; `useRefetchAtWindowEdges` re-reads the list at each window edge |
+| `MoveButtons`                     | `components/move-buttons/`                                 | ↑ / ↓ reorder buttons, driven by `useMovePosition`                                                                                                    |
+| `ProductPicker` / `VariantPicker` | `components/product-picker/`, `components/variant-picker/` | searchable selects over the inventory lists (2+ characters)                                                                                           |
+| `QrCode`                          | `components/qr-code/`                                      | the MFA enrolment QR                                                                                                                                  |
 
 Their helpers live in `lib/`:
 

@@ -898,7 +898,7 @@ async function reencode(blob: Blob, baseName: string): Promise<File> {
   try {
     bitmap = await createImageBitmap(blob);
   } catch {
-    throw new Error("The link is not an image this page can read.");
+    throw new Error("It is not an image this browser can read.");
   }
   const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -939,8 +939,21 @@ export async function downloadImage(
     );
   }
   if (!response.ok) throw new Error(`The link answered ${response.status}.`);
-  const blob = await response.blob();
+  return toUploadableImage(await response.blob(), baseName);
+}
+
+/**
+ * An image the backend will take: a JPEG, PNG or WEBP within the size limit
+ * goes as it is (a dropped file keeps its own name); anything else the
+ * browser can decode is redrawn as WEBP. Shared by the paste download and
+ * the Media card's drop, so both send only what `inventory` accepts.
+ */
+export async function toUploadableImage(
+  blob: Blob,
+  baseName: string,
+): Promise<File> {
   if (ACCEPTED_TYPES.includes(blob.type) && blob.size <= IMAGE_MAX_BYTES) {
+    if (blob instanceof File) return blob;
     return new File([blob], `${baseName}.${extensionOf(blob.type)}`, {
       type: blob.type,
     });

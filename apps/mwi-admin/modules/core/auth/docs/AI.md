@@ -99,6 +99,23 @@ reload, in the window before the restore answers.
 `"settled"` means **attempted**, not succeeded. A failed restore settles, and the
 gate then does exactly what it did before the restore existed.
 
+### Mid-session refresh, and keeping the operator's place
+
+The same cookie keeps a session alive past the 15-minute access token: `lib/api.ts`
+sets `cookieRefresh: true`, so the API client's 401 refresh posts an **empty
+body** when no refresh token is held (always, in staging and production) instead
+of giving up. Before this, the first expired token signed everyone out.
+
+When a session is lost anyway — the API client's auth failure, or the admin gate
+on a cold load — the door is reached through `signInHref(path)`
+(`auth.utils.ts`), which carries the page as `?next=`. `useSessionStart` goes
+there after sign-in unless a forced gate applies. `returnPathFrom` accepts only a
+same-origin path and never `/sign-in`; a deliberate sign-out carries nothing.
+
+The two forced gates pass `allowSignOut` to `AuthFrame`, which adds "Sign out" to
+the header band: the person is signed in there but cannot reach the console's own
+sign-out.
+
 **In development this always fails**, because the credential comes back in the
 response body rather than a cookie. A reload signs you out. That difference
 belongs to the contract (§3), not to this app. Production behaviour is open
@@ -117,6 +134,7 @@ interceptor in `lib/api.ts`, which hard-navigates to the gate.
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auth.types.ts`                      | `User`, `Session`, `AuthEvent`, `MfaEnrollment`, `BackupCodes`, `BackupCodesStatus`, `SignInResult`, the enums, the form-value shapes                                                                                                                                                                                                                                                                                                         |
 | `auth.constants.ts`                  | Every string, the `AuthErrorCode` union, `authErrorCode`/`authErrorDetails`, the route paths. Imports only types — `lib/api.ts` and `app-providers.tsx` import it **by path**                                                                                                                                                                                                                                                                 |
+| `auth.utils.ts`                      | `signInHref` / `returnPathFrom` / `returnPathFromLocation` — the `?next=` return path, same-origin only                                                                                                                                                                                                                                                                                                                                       |
 | `auth.storage.ts`                    | The remembered username **and `device_id`**                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `auth.schema.ts`                     | Zod — presence only, except the six-digit code, the backup code (`[a-z2-7]{10}` after dropping spaces and dashes) and the profile limits                                                                                                                                                                                                                                                                                                      |
 | `auth.api.ts`                        | Every `authenticate` self-service call: login, refresh, me / `PATCH me`, password change / reset / reset-confirm, MFA enrol / verify / disable / backup codes, sessions                                                                                                                                                                                                                                                                       |

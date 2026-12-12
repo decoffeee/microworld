@@ -101,9 +101,10 @@ demands 0–6 once each — with no way for the operator to add the seventh. A g
 becomes a **closed** day, which is the safe reading: a day with no hours is not
 open.
 
-**12. "Copy Monday" does not touch Saturday or Sunday.** The weekend is the part
-that actually differs in a Nepali shop; overwriting it would cost more than the
-four rows saved.
+**12. "Copy Monday" fills the Nepali working week and leaves Saturday alone.**
+The week works Sunday–Friday, so it copies to Sunday and Tuesday–Friday
+(`COPY_MONDAY_TARGETS`). Saturday, the weekly holiday, is the row that actually
+differs; overwriting it would cost more than the five rows saved.
 
 **13. `is_open_now` has no holiday calendar, and the screen says so.** It is
 weekly-schedule-versus-Nepal-time only, so **a festival closure reads "open"**

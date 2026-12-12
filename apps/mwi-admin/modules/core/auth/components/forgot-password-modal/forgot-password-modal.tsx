@@ -83,7 +83,7 @@ export function ForgotPasswordModal({
                 } else {
                   setRefusal(NETWORK_REFUSAL);
                 }
-                return { ok: false };
+                return { ok: false, reported: true };
               }
             }}
           >

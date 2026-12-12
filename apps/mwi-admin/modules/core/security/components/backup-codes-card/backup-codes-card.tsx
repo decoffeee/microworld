@@ -160,7 +160,7 @@ function RegenerateModal({ opened, onClose, username }: RegenerateModalProps) {
                   return { ok: true };
                 } catch {
                   // `useRegenerateBackupCodes` notified with the sentence.
-                  return { ok: false };
+                  return { ok: false, reported: true };
                 }
               }}
             >

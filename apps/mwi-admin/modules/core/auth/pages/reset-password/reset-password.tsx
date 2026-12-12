@@ -121,10 +121,10 @@ export function ModuleResetPassword() {
                   setStrengthErrors(
                     fieldMessages(authErrorDetails(error), "new_password"),
                   );
-                  return { ok: false };
+                  return { ok: false, reported: true };
                 }
                 setRefusal(resetConfirmRefusalFor(error) ?? undefined);
-                return { ok: false };
+                return { ok: false, reported: true };
               }
             }}
           >

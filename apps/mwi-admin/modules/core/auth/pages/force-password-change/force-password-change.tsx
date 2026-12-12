@@ -76,6 +76,7 @@ export function ModuleForcePasswordChange() {
   return (
     <ModuleErrorBoundary moduleName="Password change">
       <AuthFrame
+        allowSignOut
         description={FORCE_PASSWORD_LEAD}
         footer={
           // An `Alert`, not a footnote: this is a consequence of the button, and
@@ -110,14 +111,14 @@ export function ModuleForcePasswordChange() {
                 setStrengthErrors(
                   fieldMessages(authErrorDetails(error), "new_password"),
                 );
-                return { ok: false };
+                return { ok: false, reported: true };
               }
               const message =
                 authErrorCode(error) === "AUTH_PASSWORD_INCORRECT"
                   ? "That is not the password this account was issued with."
                   : "That password was not accepted.";
               setRefusal(message);
-              return { ok: false, message };
+              return { ok: false, reported: true };
             }
           }}
         >

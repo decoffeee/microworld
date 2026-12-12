@@ -82,7 +82,7 @@ export function ProductTypeModal({
             } catch (error) {
               const message = taxonomyRefusalFor(error);
               setRefusal(message);
-              return { ok: false, message };
+              return { ok: false, reported: true };
             } finally {
               setSaving(false);
             }

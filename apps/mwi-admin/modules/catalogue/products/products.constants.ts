@@ -95,7 +95,7 @@ export const SPEC_EMPTY_STATE = "No specifications yet — add a group to start.
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_DROPZONE_NOTE =
-  "JPEG, PNG or WEBP, up to 5 MB and 40 megapixels. Camera metadata is stripped on upload.";
+  "JPEG, PNG or WEBP up to 5 MB go up as they are; other images, and larger ones, are converted to WEBP. Camera metadata is stripped on upload.";
 
 export const IMAGE_NO_REPLACE_NOTE =
   "The file itself is immutable — remove an image and upload a new one to replace it.";

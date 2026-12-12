@@ -162,9 +162,9 @@ export function ModuleCampaignView() {
           <SectionHeading title="Details" />
           <CampaignDetailsForm
             campaign={campaign}
-            // Remounts on the server's version after every save, so "unsaved
-            // changes" is judged against the normalized record, not the typing.
-            key={`${campaign.id}:${campaign.updated_at}`}
+            // Per campaign only: the form remounts itself after a save (see
+            // `CampaignDetailsForm`), never on a publish or a banner upload.
+            key={campaign.id}
             onOverlap={markOverlap}
           />
         </Stack>

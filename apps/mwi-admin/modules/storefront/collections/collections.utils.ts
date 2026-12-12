@@ -209,3 +209,35 @@ export function collectionsRefusalFor(error: unknown): string {
       );
   }
 }
+
+/** `2026-12-19 18:00` (Nepal time) — the wall time without seconds. */
+function nepalMinute(iso: string): string {
+  return `${toNepalWallTime(iso).slice(0, 16)} (Nepal time)`;
+}
+
+/**
+ * What pressing Publish will do with the **saved** window, in one sentence —
+ * the confirm says it because a window typed but not saved is not the one that
+ * goes live.
+ */
+export function publishWindowSentence(
+  collection: Pick<CollectionRow, "shows_from" | "shows_until">,
+  now: Date = new Date(),
+): string {
+  const from = collection.shows_from ? new Date(collection.shows_from) : null;
+  const until = collection.shows_until
+    ? new Date(collection.shows_until)
+    : null;
+
+  if (until && until <= now) {
+    return `Its window ended ${nepalMinute(collection.shows_until as string)}, so it will not show until the schedule is changed.`;
+  }
+  const start =
+    from && from > now
+      ? `It will show from ${nepalMinute(collection.shows_from as string)}`
+      : "It will show as soon as it is published";
+  const end = until
+    ? ` until ${nepalMinute(collection.shows_until as string)}.`
+    : ", with no end date — until you unpublish it.";
+  return start + end;
+}

@@ -160,7 +160,7 @@ export function MfaSection({ user }: MfaSectionProps) {
                 // The hook clears the session and replaces the route.
                 return { ok: true };
               } catch {
-                return { ok: false };
+                return { ok: false, reported: true };
               }
             }}
           >

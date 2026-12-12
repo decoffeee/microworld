@@ -72,6 +72,11 @@ resolved `{ ok: false }` and a rejected promise are handled identically —
 notification, step marked `"error"`, loading released. Without the `finally`, a
 thrown error would latch the form disabled forever.
 
+A resolved `{ ok: false, reported: true }` skips the notification and nothing
+else. The screens that already show the failure — an inline refusal, field
+errors, an explanation dialogue, a `useAppMutation` `errorMessage` toast — use
+it, so one failure is said once rather than twice.
+
 `handleSubmit` clones values with `structuredClone` before handing them to
 `finalSubmitFn` so a consumer mutating the payload cannot corrupt live form
 state.

@@ -33,6 +33,7 @@ single-page `FormShell` form, `/[id]` a **workbench with no `FormShell`** (see r
 | `collections.constants.ts`                                                | Limits, copy, product status tones, error codes + readers                                                             |
 | `collections.schema.ts`                                                   | Zod: details (limits, slug pattern, hex colour) and schedule (end after start)                                        |
 | `collections.utils.ts`                                                    | Form ↔ payload mapping, Nepal-time display, `moveId`, tab filters, `collectionsRefusalFor`, `fieldErrorEntries`       |
+| `collections.context.ts`                                                  | `UnsavedSectionsContext`: which sections hold unsaved edits, so the header can hold Publish until they are saved      |
 | `collections.modals.tsx`                                                  | Delete confirm; `confirmLiveSlugChange` (a Promise)                                                                   |
 | `pages/new/collection-new.tsx`                                            | `FormWrapper` + `FormShell`; create → `/[id]`                                                                         |
 | `pages/view/collection-view.tsx`                                          | Header + Products + Details + Schedule + Images                                                                       |
@@ -46,6 +47,7 @@ single-page `FormShell` form, `/[id]` a **workbench with no `FormShell`** (see r
 | `components/collection-color-field/`                                      | `ColorInput` hex with a clear button (`""`)                                                                           |
 | `components/collection-save-bar/`                                         | Dirty-aware Save for in-page forms                                                                                    |
 | `components/form-error-bridge/`                                           | Gives the page the form's `setFieldError` (slug taken, window invalid)                                                |
+| `components/dirty-reporter/`                                              | Renderless; reports its section's `isDirty` to `UnsavedSectionsContext`                                               |
 | `components/collection-states/`                                           | Loading / NotFound / Failure for `/[id]`                                                                              |
 
 ## Common edit targets

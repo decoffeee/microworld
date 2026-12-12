@@ -97,9 +97,11 @@ are marked red with a word and a sentence. `percentOff` is display-only.
 **9. Dates are Nepal wall time.** Form values are `YYYY-MM-DD HH:mm:ss`; they
 reach the wire only through `fromNepalWallTime` (`+05:45`). End is exclusive.
 
-**10. Details dirty state is judged against the server's record.** The page keys
-`CampaignDetailsForm` on `id:updated_at`, so it remounts on the normalized
-version after each save.
+**10. Details dirty state is judged against the server's record.**
+`CampaignDetailsForm` keys its `FormWrapper` on the form values plus a save
+counter, so it remounts on the normalized version after each save — and **not**
+on Publish or a banner upload, which also move `updated_at` and used to wipe
+unsaved typing.
 
 ## What not to touch
 
