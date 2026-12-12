@@ -40,15 +40,28 @@ Backend-side work (seed data, missing categories) is in [`updates-backend.md`](.
    console. An error state would be new UI.
 10. **No `error.tsx`**: a product page that fails with anything other than a 404 is re-thrown
     to Next's default error screen (D9).
-11. **SEO**: no page sets `<title>` or meta tags. The API carries `meta_title` /
-    `meta_description` (products, categories, brands) and `seo_title` / `seo_description`
-    (collections, pages, blog posts); `generateMetadata` in `app/` would be new code.
+11. ~~**SEO**~~ — **resolved 2026-12-12** (`dev/mwi-web-seo-ssr`): every route renders on
+    the server per request with its data, and carries a title, description, canonical URL
+    and Open Graph tags (products: `meta_title` / `meta_description`; posts: `seo_title` /
+    `seo_description`; collections: `page_title` / `description` — the public collection
+    has no SEO fields). Products add schema.org `Product` JSON-LD; search results are
+    `noindex` and disallowed in `/robots.txt`; `/sitemap.xml` exists. An unknown product or
+    post answers 404. Still open: category and brand `meta_*` are unused (no listing header,
+    item 28); the sitemap lists at most 5,000 products and 240 posts (a request budget against
+    the single-IP throttle) and needs `generateSitemaps` splitting past that; a failed
+    non-404 product read renders a 200 skeleton (no 503) — see item 10.
 12. **Built-in demo collections** (kept as the fallback, by decision): with no live collection,
     home shows the four built-in featured cards. Their `/featured/<slug>` pages show the built-in
     header over an **unscoped** catalogue grid, because there is no collection to scope by.
 13. **Built-in nav menus**: while navigation loads, or if it fails or is empty, the nav shows
     the built-in `NAV_CATEGORIES`. Their links search by text (`?q=`) and brand name (`?brand=`).
-14. **Product page loading** is still the plain "Loading ..." text it was.
+14. **Product page loading** is still the plain "Loading ..." text it was. Since server
+    rendering it shows only when the server read failed or timed out (2.5 s) and the
+    browser is fetching the product itself.
+    14a. **404 page** (`modules/not-found`, 2026-12-12): branded, inside the site nav and
+    footer. Unmatched URLs get it server-rendered; an unknown product or post (a thrown
+    `notFound()`) gets the 404 status, title and `noindex` with a body the browser renders —
+    Next 16's error recovery has no server-side boundary. Not checked in a real browser.
 15. **Blog, page past the end**: shows "No posts yet." with no pagination to step back.
 
 ## B. API exists, but the current UI does not fit it

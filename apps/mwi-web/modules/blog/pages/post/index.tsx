@@ -1,113 +1,68 @@
-"use client";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
-import Link from "next/link";
-import { notFound, useParams } from "next/navigation";
-import {
-  Button,
-  Container,
-  Image,
-  Skeleton,
-  Stack,
-  Text,
-} from "@peppermint/ui";
-import { ArrowLeftIcon } from "@peppermint/ui/icons";
-
-import { LoadError } from "@/components/LoadError";
-import { Markdown } from "@/components/Markdown";
-import { Section } from "@/components/Section";
-import { SPACING, TYPE } from "@/config/theme/tokens";
-import { formatBoth } from "@/lib/bs";
+import { Hydrate } from "@/components/Hydrate";
+import { authoredTitle } from "@/config/site";
 import { ERROR, isApiError } from "@/lib/errors";
 import { mediaUrl } from "@/lib/media";
-import { useBlogPost } from "@/modules/content";
+import { getRequestQueryClient } from "@/lib/serverQueryClient";
+import type { BlogPost } from "@/modules/content/content.types";
+import { fetchBlogPostOnServer } from "@/modules/content/content.prefetch";
 
-function PostSkeleton() {
-  return (
-    <Stack gap="md" aria-busy="true" aria-label="Loading post">
-      <Skeleton h={40} w="80%" />
-      <Skeleton h={14} w="40%" />
-      {Array.from({ length: 6 }, (_, idx) => (
-        <Skeleton key={idx} h={14} w={idx % 3 === 2 ? "60%" : "100%"} />
-      ))}
-    </Stack>
-  );
+import type { ModuleBlogPostProps } from "../../blog.types";
+import { BlogPostView } from "./BlogPostView";
+
+/**
+ * The post for this request, read once for metadata and page. An unknown or
+ * unpublished slug is a real 404; any other failure returns `null` and the
+ * browser fetches the post itself.
+ */
+async function loadPost(slug: string): Promise<BlogPost | null> {
+  try {
+    return await fetchBlogPostOnServer(await getRequestQueryClient(), slug);
+  } catch (thrown) {
+    if (isApiError(thrown) && thrown.code === ERROR.NOT_FOUND) notFound();
+    return null;
+  }
 }
 
-/** `/blog/<slug>`: one post in a narrow reading column. */
-export function ModuleBlogPost() {
-  const params = useParams<{ slug: string }>();
-  const slug = params?.slug ?? "";
+export async function generateMetadata({
+  params,
+}: ModuleBlogPostProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await loadPost(slug);
+  if (!post) return { alternates: { canonical: `/blog/${slug}` } };
 
-  const {
-    data: post,
-    isLoading,
-    error,
-    refetch,
-    isFetching,
-  } = useBlogPost(slug);
+  // Both SEO fields are `""` when unset: fall back to the title and excerpt.
+  const title = post.seo_title || post.title;
+  const description = post.seo_description || post.excerpt || undefined;
+  const path = `/blog/${post.slug}`;
+  const cover = mediaUrl(post.cover_image_url);
 
-  if (isApiError(error) && error.code === ERROR.NOT_FOUND) notFound();
+  return {
+    title: authoredTitle(title),
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url: path,
+      publishedTime: post.published_at,
+      authors: post.author_name ? [post.author_name] : undefined,
+      images: cover ? [{ url: cover, alt: post.title }] : undefined,
+    },
+  };
+}
 
-  const byline = post
-    ? [post.author_name, formatBoth(post.published_at, post.published_at_bs)]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-  const cover = mediaUrl(post?.cover_image_url);
+/** One post, server-rendered. */
+export async function ModuleBlogPost({ params }: ModuleBlogPostProps) {
+  const { slug } = await params;
+  await loadPost(slug);
 
   return (
-    <Section variant="page">
-      <Container size="sm" p={0}>
-        <Stack gap={SPACING.stackGap}>
-          <Button
-            component={Link}
-            href="/blog"
-            size="xs"
-            h={40}
-            variant="light"
-            leftSection={<ArrowLeftIcon aria-hidden />}
-            style={{ alignSelf: "flex-start" }}
-          >
-            Back to Blog
-          </Button>
-
-          {isLoading && <PostSkeleton />}
-
-          {error && !post && (
-            <LoadError
-              message="We couldn't load this post."
-              onRetry={() => refetch()}
-              retrying={isFetching}
-            />
-          )}
-
-          {post && (
-            <Stack component="article" gap="lg">
-              <Stack gap="xs">
-                <Text
-                  component="h1"
-                  m={0}
-                  fz={TYPE.pageTitle}
-                  fw={700}
-                  lh={1.15}
-                >
-                  {post.title}
-                </Text>
-                {byline && (
-                  <Text size="sm" opacity={TYPE.mutedOpacity}>
-                    {byline}
-                  </Text>
-                )}
-              </Stack>
-
-              {/* No alt-text field in the API: the title describes the cover. */}
-              {cover && <Image src={cover} alt={post.title} w="100%" />}
-
-              <Markdown>{post.body}</Markdown>
-            </Stack>
-          )}
-        </Stack>
-      </Container>
-    </Section>
+    <Hydrate>
+      <BlogPostView />
+    </Hydrate>
   );
 }

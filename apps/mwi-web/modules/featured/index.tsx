@@ -1,124 +1,106 @@
-"use client";
+import type { Metadata } from "next";
 
-import { Center, Grid, Stack, Text, useDebouncedValue } from "@peppermint/ui";
+import { Hydrate } from "@/components/Hydrate";
+import { getRequestQueryClient } from "@/lib/serverQueryClient";
+import { prefetchProducts } from "@/modules/catalogue/catalogue.prefetch";
+import { toFeaturedCollection } from "@/modules/content/content.adapters";
+import { fetchCollectionOnServer } from "@/modules/content/content.prefetch";
+import { emptyLookup, toProductQuery } from "@/modules/explore/explore.utils";
+import { DEFAULT_FILTERS } from "@/modules/explore/types";
 
-import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { Section } from "@/components/Section";
-import { GRID, SPACING } from "@/config/theme/tokens";
-import { ExploreFiltersPanel } from "@/modules/explore/components/ExploreFiltersPanel";
-import { ExploreProductGrid } from "@/modules/explore/components/ExploreProductGrid";
-import { ExploreToolbar } from "@/modules/explore/components/ExploreToolbar";
-import type { ExploreFilters, SortOption } from "@/modules/explore/types";
-import { DEFAULT_FILTERS, PAGE_SIZE } from "@/modules/explore/types";
+import { FeaturedView } from "./FeaturedView";
 import {
-  useCollectionProducts,
-  useFeaturedCollection,
-} from "./api/collections";
-import { FeaturedBanner, FeaturedHeading } from "./components/FeaturedHeader";
+  getFeaturedCollection,
+  type FeaturedCollection,
+  type ModuleFeaturedProps,
+} from "./types";
 
-export function ModuleFeatured() {
-  const params = useParams<{ slug: string }>();
-  const slug = params?.slug ?? "";
-
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch] = useDebouncedValue(searchInput, 400);
-  const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_FILTERS);
-  const [sort, setSort] = useState<SortOption>("release_date");
-  const [page, setPage] = useState(1);
-
-  const {
-    data: collection,
-    isLoading: collectionLoading,
-    isLive,
-  } = useFeaturedCollection(slug);
-
-  const { data, isLoading, options } = useCollectionProducts(
+/**
+ * What the page will show for this slug, the way `useFeaturedCollection`
+ * decides it: the live collection, else the built-in one of that slug, else
+ * nothing. `undefined` when the read failed (the browser retries it).
+ */
+async function loadCollection(slug: string): Promise<
+  | {
+      collection: FeaturedCollection | null;
+      isLive: boolean;
+    }
+  | undefined
+> {
+  const live = await fetchCollectionOnServer(
+    await getRequestQueryClient(),
     slug,
-    { isLive, ready: collection !== undefined },
-    debouncedSearch,
-    filters,
-    sort,
-    page,
   );
+  if (live === undefined) return undefined;
+  if (live) return { collection: toFeaturedCollection(live), isLive: true };
+  return { collection: getFeaturedCollection(slug) ?? null, isLive: false };
+}
 
-  const totalPages = useMemo(() => {
-    if (!data) return 1;
-    return Math.ceil(data.total / PAGE_SIZE);
-  }, [data]);
+export async function generateMetadata({
+  params,
+}: ModuleFeaturedProps): Promise<Metadata> {
+  const { slug } = await params;
+  const path = `/featured/${slug}`;
+  const loaded = await loadCollection(slug);
+  if (!loaded) return { alternates: { canonical: path } };
 
-  const handleFiltersChange = (newFilters: ExploreFilters) => {
-    setFilters(newFilters);
-    setPage(1);
+  const { collection } = loaded;
+  // An ended collection keeps its friendly "no longer available" page, but is
+  // kept out of the index.
+  if (!collection) {
+    return {
+      title: "Collection",
+      alternates: { canonical: path },
+      robots: { index: false },
+    };
+  }
+
+  const description = collection.description || collection.tagline || undefined;
+  const image = collection.headerImage || collection.cardImage;
+
+  return {
+    title: collection.title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: collection.title,
+      description,
+      url: path,
+      images: image ? [{ url: image, alt: collection.title }] : undefined,
+    },
   };
+}
 
-  const handleSortChange = (newSort: SortOption) => {
-    setSort(newSort);
-    setPage(1);
-  };
+/**
+ * A featured collection, server-rendered with its header and its first page of
+ * products — the query `FeaturedView` asks first: the collection's curated order
+ * when it is live, the unscoped catalogue under a built-in header otherwise.
+ */
+export async function ModuleFeatured({ params }: ModuleFeaturedProps) {
+  const { slug } = await params;
+  const loaded = await loadCollection(slug);
 
-  const handleSearchChange = (value: string) => {
-    setSearchInput(value);
-    setPage(1);
-  };
-
-  if (slug && !collectionLoading && !collection) {
-    return (
-      <Section variant="page">
-        <Center h={400}>
-          <Text size="lg" c="dimmed">
-            This collection is no longer available.
-          </Text>
-        </Center>
-      </Section>
+  if (loaded?.collection) {
+    const query = toProductQuery(
+      {
+        search: "",
+        filters: DEFAULT_FILTERS,
+        sort: "release_date",
+        page: 1,
+        scope: loaded.isLive ? { collection: slug } : {},
+        defaultSortIsCurated: loaded.isLive,
+      },
+      emptyLookup(),
     );
+    await prefetchProducts(await getRequestQueryClient(), {
+      ...query,
+      include_facets: true,
+    });
   }
 
   return (
-    <>
-      {/* Banner: full-bleed, so it sits outside the page container */}
-      <FeaturedBanner collection={collection} isLoading={collectionLoading} />
-
-      <Section variant="page" pt={0}>
-        {/* Collection heading — its own padding separates it from the banner */}
-        <FeaturedHeading
-          collection={collection}
-          isLoading={collectionLoading}
-        />
-
-        <Stack gap={SPACING.blockMy}>
-          {/* Toolbar */}
-          <ExploreToolbar
-            search={searchInput}
-            onSearchChange={handleSearchChange}
-            sort={sort}
-            onSortChange={handleSortChange}
-            total={data?.total ?? 0}
-            page={page}
-            pageSize={PAGE_SIZE}
-            isLoading={isLoading}
-          />
-
-          {/* Content: Filters + Grid */}
-          <Grid columns={12} gap={GRID.colGap}>
-            <Grid.Col span={{ base: 12, lg: 2 }}>
-              <ExploreFiltersPanel
-                filters={filters}
-                options={options}
-                onChange={handleFiltersChange}
-              />
-            </Grid.Col>
-
-            <ExploreProductGrid
-              products={data?.items ?? []}
-              isLoading={isLoading}
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          </Grid>
-        </Stack>
-      </Section>
-    </>
+    <Hydrate>
+      <FeaturedView />
+    </Hydrate>
   );
 }

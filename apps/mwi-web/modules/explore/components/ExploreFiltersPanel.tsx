@@ -55,7 +55,9 @@ function toggleItem<T>(items: T[], item: T): T[] {
 }
 
 function formatPrice(value: number): string {
-  return `रु ${value.toLocaleString()}`;
+  // A fixed locale: the server renders this too, and its default would differ
+  // from the shopper's browser. `en-IN` is the store's lakh grouping.
+  return `रु ${value.toLocaleString("en-IN")}`;
 }
 
 function FilterHeading({ label, count = 0 }: FilterHeadingProps) {

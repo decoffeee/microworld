@@ -48,3 +48,8 @@ export interface PropProductData {
   specifications: SpecItem[];
   vatInclusive: boolean;
 }
+
+/** The product route's props: `/[group]/[id]`, where `id` is the slug. */
+export interface ModuleProductProps {
+  params: Promise<{ group: string; id: string }>;
+}

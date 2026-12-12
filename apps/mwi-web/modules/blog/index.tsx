@@ -1,120 +1,41 @@
-"use client";
+import type { Metadata } from "next";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Button,
-  Center,
-  Group,
-  Pagination,
-  SimpleGrid,
-  Stack,
-  Text,
-} from "@peppermint/ui";
+import { Hydrate } from "@/components/Hydrate";
+import { getRequestQueryClient } from "@/lib/serverQueryClient";
+import { prefetchBlogPosts } from "@/modules/content/content.prefetch";
 
-import { LoadError } from "@/components/LoadError";
-import { Reveal } from "@/components/Reveal";
-import { Section } from "@/components/Section";
-import { GRID, SPACING, TYPE } from "@/config/theme/tokens";
-import { BLOG_PAGE_SIZE, useBlogPosts } from "@/modules/content";
+import { BlogView } from "./BlogView";
+import type { ModuleBlogProps } from "./blog.types";
+import { pageFrom } from "./blog.utils";
 
-import { BlogPostCard } from "./components/BlogPostCard";
+const DESCRIPTION =
+  "Buying guides, comparisons and news from the microworld team.";
 
-/** `?page=`, a whole number from 1; anything else is page 1. */
-function pageFrom(value: string | null) {
-  const page = Number(value);
-  return Number.isInteger(page) && page > 0 ? page : 1;
+export async function generateMetadata({
+  searchParams,
+}: ModuleBlogProps): Promise<Metadata> {
+  const page = pageFrom(firstValue((await searchParams).page));
+  const path = page === 1 ? "/blog" : `/blog?page=${page}`;
+  return {
+    title: page === 1 ? "Blog" : `Blog — page ${page}`,
+    description: DESCRIPTION,
+    alternates: { canonical: path },
+    openGraph: { title: "Blog", description: DESCRIPTION, url: path },
+  };
 }
 
-export function ModuleBlog() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const page = pageFrom(searchParams.get("page"));
+function firstValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
-  const { data, isLoading, isError, refetch, isFetching } = useBlogPosts(page);
-
-  const posts = data?.rows ?? [];
-  const total = data?.meta.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / BLOG_PAGE_SIZE));
-
-  const goToPage = (next: number) => {
-    router.push(next === 1 ? "/blog" : `/blog?page=${next}`);
-  };
+/** The blog list, server-rendered with the requested page of posts. */
+export async function ModuleBlog({ searchParams }: ModuleBlogProps) {
+  const page = pageFrom(firstValue((await searchParams).page));
+  await prefetchBlogPosts(await getRequestQueryClient(), page);
 
   return (
-    <Section variant="page">
-      <Stack gap={SPACING.blockMy}>
-        <Group justify="space-between" align="flex-end" py={SPACING.headerPy}>
-          <Text component="h1" m={0} fz={TYPE.pageTitle} fw={700}>
-            the blog
-          </Text>
-          <Text
-            c="brand.8"
-            fz={TYPE.pageTitle}
-            fw={700}
-            opacity={0.2}
-            visibleFrom="lg"
-          >
-            stories &amp; guides.
-          </Text>
-        </Group>
-
-        {isError && !data ? (
-          <LoadError
-            message="We couldn't load the blog."
-            onRetry={() => refetch()}
-            retrying={isFetching}
-          />
-        ) : !isLoading && posts.length === 0 ? (
-          <Center h={400}>
-            {page > 1 ? (
-              <Stack align="center" gap="md">
-                <Text size="lg" c="dimmed">
-                  This page has no posts.
-                </Text>
-                <Button component={Link} href="/blog" variant="light">
-                  Go to the first page
-                </Button>
-              </Stack>
-            ) : (
-              <Text size="lg" c="dimmed">
-                No posts yet.
-              </Text>
-            )}
-          </Center>
-        ) : (
-          <Stack gap={SPACING.stackGap}>
-            <SimpleGrid cols={GRID.railCols} spacing={GRID.spacing}>
-              {isLoading
-                ? Array.from({ length: GRID.railSkeletonCount }, (_, idx) => (
-                    <Reveal key={idx} index={idx}>
-                      <BlogPostCard isLoading />
-                    </Reveal>
-                  ))
-                : posts.map((post, idx) => (
-                    <Reveal
-                      key={post.slug}
-                      index={idx % GRID.railSkeletonCount}
-                    >
-                      <BlogPostCard post={post} />
-                    </Reveal>
-                  ))}
-            </SimpleGrid>
-
-            {totalPages > 1 && (
-              <Center>
-                <Pagination
-                  value={page}
-                  onChange={goToPage}
-                  total={totalPages}
-                  size="sm"
-                  boundaries={2}
-                />
-              </Center>
-            )}
-          </Stack>
-        )}
-      </Stack>
-    </Section>
+    <Hydrate>
+      <BlogView />
+    </Hydrate>
   );
 }
