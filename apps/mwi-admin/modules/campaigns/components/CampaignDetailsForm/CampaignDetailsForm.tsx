@@ -45,10 +45,16 @@ import type { CampaignDetailsFormProps } from "./CampaignDetailsForm.types";
  *
  * ## Dirty is judged against the server's record
  *
- * `name` and `headline` come back Unicode-normalized. The parent keys this
- * component on `updated_at`, so after a save it remounts on the server's
- * version and "unsaved changes" is computed against *that*, not against what
- * was typed.
+ * `name` and `headline` come back Unicode-normalized, so after a save the form
+ * remounts on the server's version and "unsaved changes" is computed against
+ * *that*, not against what was typed.
+ *
+ * **Keyed on the server's values plus a save counter, not on `updated_at`.**
+ * Publishing and a banner upload also move `updated_at`, and a remount then
+ * threw away whatever was being typed. Keying on the form's own values (and a
+ * counter, for a save the server normalised back to the same text) remounts
+ * after a save and at no other time — the pattern `CollectionDetailsSection`
+ * uses.
  *
  * Output contract: loading and pending-mutation are the Save button's;
  * request-failed is inline per field (`serverErrors`), an overlap dialog for a
@@ -60,6 +66,8 @@ export function CampaignDetailsForm({
 }: CampaignDetailsFormProps) {
   const queryClient = useQueryClient();
   const [serverErrors, setServerErrors] = useState<CampaignServerErrors>({});
+  const [saves, setSaves] = useState(0);
+  const initial = campaignToFormValues(campaign);
 
   const datesLocked = areDatesLocked(campaign);
   const windowNote = datesLocked
@@ -68,6 +76,7 @@ export function CampaignDetailsForm({
 
   return (
     <FormWrapper<CampaignFormValues>
+      key={`${JSON.stringify(initial)}:${saves}`}
       finalSubmitFn={async (values) => {
         setServerErrors({});
         const payload = toUpdatePayload(
@@ -88,6 +97,7 @@ export function CampaignDetailsForm({
             title: "Saved",
             message: "Campaign details saved.",
           });
+          setSaves((count) => count + 1);
           return { ok: true };
         } catch (error) {
           const sentences = overlapSentences(error);
@@ -105,7 +115,7 @@ export function CampaignDetailsForm({
         }
       }}
       hasDirtCheck
-      initial={campaignToFormValues(campaign)}
+      initial={initial}
       validation={[campaignFormSchema]}
     >
       <Stack gap="md">

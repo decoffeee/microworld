@@ -35,6 +35,7 @@ import { useProductTypes } from "../../taxonomy.hooks";
 import type { ProductType } from "../../taxonomy.types";
 import { AttributePanel } from "../attribute-panel";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
+import { openConfirmTaxonomyDelete } from "../../taxonomy.modals";
 import { ProductTypeModal } from "./product-type-modal";
 
 /**
@@ -98,7 +99,14 @@ export function TypesTab() {
    */
   const selected = rows.find((type) => type.id === selectedId) ?? rows[0];
 
-  const handleDelete = async (type: ProductType) => {
+  const handleDelete = (type: ProductType) =>
+    openConfirmTaxonomyDelete({
+      resource: "Product type",
+      name: type.name,
+      onConfirm: () => void deleteType(type),
+    });
+
+  const deleteType = async (type: ProductType) => {
     try {
       await removeProductType(type.id);
       await types.refetch();
@@ -237,7 +245,7 @@ export function TypesTab() {
                           <ActionIcon
                             aria-label={`Delete ${type.name}`}
                             color="red"
-                            onClick={() => void handleDelete(type)}
+                            onClick={() => handleDelete(type)}
                             size="sm"
                             variant="subtle"
                           >

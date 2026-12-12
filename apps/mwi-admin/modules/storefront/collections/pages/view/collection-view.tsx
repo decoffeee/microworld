@@ -8,6 +8,10 @@ import { Stack, VisuallyHidden } from "@peppermint/ui";
 import { getApiErrorMessage } from "@/lib/api";
 
 import { collectionsErrorCode } from "../../collections.constants";
+import {
+  UnsavedSectionsContext,
+  useUnsavedSectionsRegistry,
+} from "../../collections.context";
 import { useCollection } from "../../collections.hooks";
 import { CollectionDetailsSection } from "../../components/collection-details-section";
 import { CollectionHeader } from "../../components/collection-header";
@@ -40,6 +44,7 @@ export function ModuleCollectionView() {
     error,
     refetch,
   } = useCollection(id);
+  const unsaved = useUnsavedSectionsRegistry();
 
   // A failed *background* refetch keeps the page on screen; only a record that
   // never arrived gets a state of its own.
@@ -58,14 +63,16 @@ export function ModuleCollectionView() {
 
   return (
     <ModuleErrorBoundary moduleName="Collection" resetKeys={[id]}>
-      <VisuallyHidden component="h1">{collection.card_title}</VisuallyHidden>
-      <Stack gap="xl" p="lg">
-        <CollectionHeader collection={collection} />
-        <CollectionItemsSection collectionId={collection.id} />
-        <CollectionDetailsSection collection={collection} />
-        <CollectionScheduleSection collection={collection} />
-        <CollectionImagesSection collection={collection} />
-      </Stack>
+      <UnsavedSectionsContext value={unsaved}>
+        <VisuallyHidden component="h1">{collection.card_title}</VisuallyHidden>
+        <Stack gap="xl" p="lg">
+          <CollectionHeader collection={collection} />
+          <CollectionItemsSection collectionId={collection.id} />
+          <CollectionDetailsSection collection={collection} />
+          <CollectionScheduleSection collection={collection} />
+          <CollectionImagesSection collection={collection} />
+        </Stack>
+      </UnsavedSectionsContext>
     </ModuleErrorBoundary>
   );
 }

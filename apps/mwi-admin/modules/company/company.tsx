@@ -70,6 +70,10 @@ import { HoursGrid, ProfileFields } from "./components";
  * belonged to. A tab set is what two parallel categories want (`forms.md` §7),
  * and it keeps exactly one save on screen.
  *
+ * Both panels stay mounted (Mantine's default): switching tabs only hides the
+ * other one, so an unsaved edit on one tab is still there after a look at the
+ * other.
+ *
  * ## The saves are not symmetrical, and the labels say so
  *
  * The profile patches a subset. The week **replaces all seven rows** — there is
@@ -103,7 +107,7 @@ export function ModuleCompany() {
           </Text>
         </Stack>
 
-        <Tabs defaultValue="profile" keepMounted={false}>
+        <Tabs defaultValue="profile">
           <Tabs.List>
             <Tabs.Tab value="profile">Profile</Tabs.Tab>
             <Tabs.Tab value="hours">Opening hours</Tabs.Tab>

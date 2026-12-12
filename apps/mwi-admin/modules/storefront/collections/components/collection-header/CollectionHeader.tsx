@@ -13,26 +13,47 @@ import {
   NOT_SHOWN_REASON,
   SLUG_PREFIX,
 } from "../../collections.constants";
+import { useUnsavedSections } from "../../collections.context";
 import {
   useDeleteCollection,
   useSetCollectionPublished,
 } from "../../collections.hooks";
-import { openDeleteCollectionModal } from "../../collections.modals";
-import { liveStateInput } from "../../collections.utils";
+import {
+  openDeleteCollectionModal,
+  openPublishCollectionModal,
+} from "../../collections.modals";
+import { liveStateInput, publishWindowSentence } from "../../collections.utils";
 import type { CollectionHeaderProps } from "./CollectionHeader.types";
 
 /**
  * Title, where it stands with shoppers, and the two acts on the whole record:
  * Publish / Unpublish (the primary one) and a quiet Delete.
  *
- * Publishing is a one-press toggle — it is reversible and the window decides
- * when it actually shows. Delete is permanent, so it confirms with what goes
- * with it, then returns to the list.
+ * Publishing confirms with what the **saved** window will do, and waits while
+ * Details or Schedule hold unsaved edits — publishing then would put the saved
+ * version live, not the one on screen. Unpublishing is one press: it only ever
+ * takes something off the storefront. Delete is permanent, so it confirms with
+ * what goes with it, then returns to the list.
  */
 export function CollectionHeader({ collection }: CollectionHeaderProps) {
   const router = useRouter();
   const setPublished = useSetCollectionPublished();
   const remove = useDeleteCollection();
+  const { names: unsavedSections } = useUnsavedSections();
+  const publishBlocked = !collection.is_published && unsavedSections.length > 0;
+
+  const handlePublishToggle = () => {
+    if (collection.is_published) {
+      setPublished.mutate({ id: collection.id, is_published: false });
+      return;
+    }
+    openPublishCollectionModal({
+      name: collection.card_title,
+      windowSentence: publishWindowSentence(collection),
+      onConfirm: () =>
+        setPublished.mutate({ id: collection.id, is_published: true }),
+    });
+  };
 
   const handleDelete = () =>
     openDeleteCollectionModal({
@@ -75,14 +96,18 @@ export function CollectionHeader({ collection }: CollectionHeaderProps) {
           </Text>
         </Stack>
         <Group gap="xs">
+          {publishBlocked ? (
+            <Text c="dimmed" id="collection-publish-blocked" size="xs">
+              Save or discard {unsavedSections.join(" and ")} first.
+            </Text>
+          ) : null}
           <Button
-            loading={setPublished.isPending}
-            onClick={() =>
-              setPublished.mutate({
-                id: collection.id,
-                is_published: !collection.is_published,
-              })
+            aria-describedby={
+              publishBlocked ? "collection-publish-blocked" : undefined
             }
+            disabled={publishBlocked}
+            loading={setPublished.isPending}
+            onClick={handlePublishToggle}
             size="xs"
             variant={collection.is_published ? "light" : "filled"}
           >

@@ -24,6 +24,21 @@ export function openDeleteCollectionModal(options: {
   });
 }
 
+/** Publish puts the *saved* window live, so the confirm says what that is. */
+export function openPublishCollectionModal(options: {
+  name: string;
+  windowSentence: string;
+  onConfirm: () => void;
+}) {
+  modals.openConfirmModal({
+    title: `Publish “${options.name}”?`,
+    children: <Text size="sm">{options.windowSentence}</Text>,
+    labels: { confirm: "Publish", cancel: "Not yet" },
+    styles: INNER_PADDING,
+    onConfirm: options.onConfirm,
+  });
+}
+
 /**
  * Resolves `true` only on an explicit confirm. Closing the modal any other way
  * resolves `false`, so a dismissed warning never saves.

@@ -36,6 +36,7 @@ import {
 } from "../../taxonomy.hooks";
 import type { AttributeValue } from "../../taxonomy.types";
 import { openDeleteBlockedDialog } from "../delete-blocked-dialog";
+import { openConfirmTaxonomyDelete } from "../../taxonomy.modals";
 import type {
   AttributeValueListProps,
   SwatchEditorProps,
@@ -112,7 +113,14 @@ export function AttributeValueList({ attribute }: AttributeValueListProps) {
     );
   };
 
-  const handleDelete = (id: string, label: string) => {
+  const handleDelete = (id: string, label: string) =>
+    openConfirmTaxonomyDelete({
+      resource: "Value",
+      name: label,
+      onConfirm: () => deleteValue(id, label),
+    });
+
+  const deleteValue = (id: string, label: string) => {
     remove.mutate(id, {
       onError: (error) => {
         if (taxonomyErrorCode(error) === "INVENTORY_ATTRIBUTE_VALUE_IN_USE") {
