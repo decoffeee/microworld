@@ -31,10 +31,11 @@ import type { HoursGridProps } from "./hours-grid.types";
  *
  * ## "Copy Monday" is the one real effort reduction here
  *
- * A single-vendor shop almost always keeps one weekday schedule, so four of the
- * seven rows are usually the same. One press fills Tuesday–Friday and leaves
- * them editable. It does **not** touch Saturday or Sunday: the weekend is the
- * part that actually differs, and overwriting it would cost more than it saved.
+ * A single-vendor shop almost always keeps one working-day schedule, so six of
+ * the seven rows are usually the same. The Nepali week works Sunday–Friday, so
+ * one press fills Sunday and Tuesday–Friday from Monday and leaves them
+ * editable. It does **not** touch Saturday: the weekly holiday is the row that
+ * actually differs, and overwriting it would cost more than it saved.
  *
  * ### Output contract
  *
@@ -67,7 +68,7 @@ export function HoursGrid({ disabled }: HoursGridProps) {
         style={{ alignSelf: "flex-start" }}
         variant="default"
       >
-        Copy Monday to Tuesday–Friday
+        Copy Monday to Tuesday–Friday and Sunday
       </Button>
 
       <Table withTableBorder>

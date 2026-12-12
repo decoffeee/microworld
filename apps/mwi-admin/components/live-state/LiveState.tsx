@@ -19,10 +19,18 @@ import type {
 export const LIVE_STATE_TONES: StatusToneMap<LiveStateValue> = {
   draft: { label: "Draft", color: "ink" },
   scheduled: { label: "Scheduled", color: "gray" },
+  starting: { label: "Starting", color: "gray" },
   live: { label: "Live", color: "gray" },
   not_shown: { label: "Not shown", color: "red" },
   ended: { label: "Ended", color: "gray" },
 };
+
+/**
+ * How long after `shows_from` a not-yet-live record reads "Starting" rather
+ * than "Not shown": the server's `is_live` may predate the start, and
+ * `useRefetchAtWindowEdges` re-reads it a couple of seconds after the edge.
+ */
+const START_GRACE_MS = 2 * 60 * 1_000;
 
 /**
  * Derives the state from what the server computed.
@@ -43,6 +51,14 @@ export function deriveLiveState(
   }
   if (record.shows_until && Date.parse(record.shows_until) <= now) {
     return "ended";
+  }
+  // The window has only just opened: a "not live" read before the start is
+  // not news. Gray until the re-read settles it.
+  if (
+    record.shows_from &&
+    now - Date.parse(record.shows_from) < START_GRACE_MS
+  ) {
+    return "starting";
   }
   // Published, inside its window (or with none), and still not live: the
   // server is not showing it for a reason the window does not explain.

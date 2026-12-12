@@ -17,6 +17,15 @@ import type {
   StepStatus,
 } from "./FormWrapper.types.js";
 
+/** The notification for a resolved `{ ok: false }` the caller has not shown. */
+function notifyFailure(message: string | undefined) {
+  notifications.show({
+    color: "red",
+    title: "Error",
+    message: message ?? "Something went wrong.",
+  });
+}
+
 export function FormWrapper<T extends FormValues>({
   initial,
   stepApiConfigs,
@@ -161,11 +170,7 @@ export function FormWrapper<T extends FormValues>({
         : await config.createFn(data, ids);
 
     if (!response.ok) {
-      notifications.show({
-        color: "red",
-        title: "Error",
-        message: response.message ?? "Something went wrong.",
-      });
+      if (!response.reported) notifyFailure(response.message);
       setStepStatus((prev) => ({ ...prev, [stepIndex]: "error" }));
       return false;
     }
@@ -275,11 +280,7 @@ export function FormWrapper<T extends FormValues>({
         const clone = structuredClone(f.values) as T;
         const response = await finalFn(clone, stepIdsRef.current);
         if (!response.ok) {
-          notifications.show({
-            color: "red",
-            title: "Error",
-            message: response.message ?? "Something went wrong.",
-          });
+          if (!response.reported) notifyFailure(response.message);
           setStepStatus((prev) => ({ ...prev, [currentRef.current]: "error" }));
           return;
         }

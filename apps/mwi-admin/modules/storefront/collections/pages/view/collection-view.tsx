@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { ModuleErrorBoundary } from "@peppermint/admin";
 import { Stack, VisuallyHidden } from "@peppermint/ui";
 
+import { useRefetchAtWindowEdges } from "@/components";
 import { getApiErrorMessage } from "@/lib/api";
 
 import { collectionsErrorCode } from "../../collections.constants";
@@ -13,6 +14,8 @@ import {
   useUnsavedSectionsRegistry,
 } from "../../collections.context";
 import { useCollection } from "../../collections.hooks";
+import { collectionKeys } from "../../collections.keys";
+import { liveStateInput } from "../../collections.utils";
 import { CollectionDetailsSection } from "../../components/collection-details-section";
 import { CollectionHeader } from "../../components/collection-header";
 import { CollectionImagesSection } from "../../components/collection-images-section";
@@ -45,6 +48,10 @@ export function ModuleCollectionView() {
     refetch,
   } = useCollection(id);
   const unsaved = useUnsavedSectionsRegistry();
+  useRefetchAtWindowEdges(
+    collection ? [liveStateInput(collection)] : [],
+    collectionKeys.detail(id),
+  );
 
   // A failed *background* refetch keeps the page on screen; only a record that
   // never arrived gets a state of its own.

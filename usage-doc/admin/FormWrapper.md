@@ -107,9 +107,13 @@ export function UserForm() {
 `createFn`/`patchFn` receive only the fields listed in `stepFields[i]` (all
 values when the step has no field list), plus the IDs collected so far.
 
-Every API function returns `ApiResponse`: `{ ok, data?, message? }`. A `false`
-`ok` shows a red notification with `message`, marks the step `"error"`, and
-halts navigation or submission. A rejected promise is caught and treated the
+Every API function returns `ApiResponse`: `{ ok, data?, message?, reported? }`.
+A `false` `ok` shows a red notification with `message`, marks the step
+`"error"`, and halts navigation or submission. Return `reported: true` with it
+when the screen has already said what went wrong (an inline refusal, field
+errors, a dialogue, or the mutation's own `errorMessage` notification): the step
+is still marked and submission still halts, but no second notification
+appears. A rejected promise is caught and treated the
 same way, so the form never latches into a loading state.
 
 ## Hooks

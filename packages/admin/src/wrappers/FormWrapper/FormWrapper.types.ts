@@ -26,6 +26,14 @@ export interface ApiResponse<T = unknown> {
   ok: boolean;
   data?: T;
   message?: string;
+  /**
+   * On a failure: the screen has already said what went wrong — inline, in a
+   * dialogue, or through the mutation's own notification — so `FormWrapper`
+   * adds no notification of its own. The step is still marked `"error"` and
+   * submission still halts. Without it, a resolved `{ ok: false }` always
+   * notifies (with `message`, or "Something went wrong.").
+   */
+  reported?: boolean;
 }
 
 export type StepApiMode = "on-next" | "on-submit";

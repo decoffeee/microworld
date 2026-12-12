@@ -1,6 +1,6 @@
 /** The editorial state of a windowed, publishable record (hero slide, collection). */
 export type LiveStateValue =
-  "draft" | "scheduled" | "live" | "not_shown" | "ended";
+  "draft" | "scheduled" | "starting" | "live" | "not_shown" | "ended";
 
 export interface LiveStateInput {
   is_published: boolean;

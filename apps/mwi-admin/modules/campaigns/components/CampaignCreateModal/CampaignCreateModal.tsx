@@ -94,7 +94,7 @@ function CampaignCreateForm({ onClose }: { onClose: () => void }) {
               const inline = campaignServerErrors(error);
               if (hasServerErrors(inline)) {
                 setServerErrors(inline);
-                return { ok: false };
+                return { ok: false, reported: true };
               }
               return { ok: false, message: getApiErrorMessage(error) };
             }

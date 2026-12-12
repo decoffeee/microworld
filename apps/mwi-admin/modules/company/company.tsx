@@ -23,7 +23,6 @@ import { fieldMessages } from "@/lib/types";
 
 import {
   COMPANY_LEAD,
-  companyErrorCode,
   companyErrorDetails,
   companyRefusalFor,
   HOURS_SAVE_LABEL,
@@ -169,12 +168,10 @@ function ProfilePanel() {
           await update.mutateAsync(formToProfile(values));
           setFormKey((key) => key + 1);
           return { ok: true };
-        } catch (error) {
-          // `VALIDATION_ERROR` is already on the fields; a second copy of it
-          // in the panel's alert would say it twice.
-          return companyErrorCode(error) === "VALIDATION_ERROR"
-            ? { ok: false }
-            : { ok: false, message: companyRefusalFor(error) };
+        } catch {
+          // `useUpdateProfile` has notified, and `VALIDATION_ERROR` is on the
+          // fields too.
+          return { ok: false, reported: true };
         }
       }}
     >
@@ -256,10 +253,10 @@ function HoursForm({ hours, onSave, pending }: HoursFormProps) {
         try {
           await onSave(formToHours(values));
           return { ok: true };
-        } catch (error) {
-          // Passed through verbatim: the contract guarantees this message
+        } catch {
+          // `useSetHours` has notified with the contract's message, which
           // names the weekday.
-          return { ok: false, message: companyRefusalFor(error) };
+          return { ok: false, reported: true };
         }
       }}
     >

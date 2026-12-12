@@ -134,7 +134,7 @@ export function ModuleSignIn() {
 
               const message = signInRefusalFor(error);
               setRefusal(message);
-              return { ok: false, message };
+              return { ok: false, reported: true };
             }
           }}
         >

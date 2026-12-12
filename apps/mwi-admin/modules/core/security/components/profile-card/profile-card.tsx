@@ -93,7 +93,7 @@ export function ProfileCard({ user }: ProfileCardProps) {
             return { ok: true };
           } catch {
             // `useUpdateMe` notified.
-            return { ok: false };
+            return { ok: false, reported: true };
           }
         }}
       >

@@ -67,7 +67,7 @@ export function AccountProfileForm({ account }: AccountProfileFormProps) {
           } catch {
             // `useUpdateAccount`'s own `errorMessage` already notified —
             // nothing further to say here.
-            return { ok: false };
+            return { ok: false, reported: true };
           }
         }}
       >

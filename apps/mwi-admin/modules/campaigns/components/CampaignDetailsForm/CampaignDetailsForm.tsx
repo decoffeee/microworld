@@ -104,12 +104,12 @@ export function CampaignDetailsForm({
           if (sentences.length > 0) {
             openOverlapDialog({ sentences, attempt: "move the dates" });
             onOverlap?.(sentences);
-            return { ok: false };
+            return { ok: false, reported: true };
           }
           const inline = campaignServerErrors(error);
           if (hasServerErrors(inline)) {
             setServerErrors(inline);
-            return { ok: false };
+            return { ok: false, reported: true };
           }
           return { ok: false, message: getApiErrorMessage(error) };
         }

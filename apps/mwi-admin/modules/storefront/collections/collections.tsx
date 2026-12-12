@@ -13,6 +13,8 @@ import { VisuallyHidden } from "@peppermint/ui";
 import "@peppermint/ui/styles/datatable.css";
 import { NotePencilIcon, PulseIcon, TrayIcon } from "@peppermint/ui/icons";
 
+import { useRefetchAtWindowEdges } from "@/components";
+
 import { listCollections } from "./collections.api";
 import { buildCollectionColumns } from "./collections.columns";
 import {
@@ -57,6 +59,8 @@ export function ModuleCollections() {
   const { data: all } = useAllCollections();
   const allRows = useMemo(() => all?.rows ?? [], [all]);
   const orderedIds = useMemo(() => allRows.map((row) => row.id), [allRows]);
+  // Every collection's window, so the shell's pages refresh at each edge too.
+  useRefetchAtWindowEdges(allRows, collectionKeys.lists());
 
   const { mutate: moveRow, isPending: movePending } =
     useMoveCollection(allRows);

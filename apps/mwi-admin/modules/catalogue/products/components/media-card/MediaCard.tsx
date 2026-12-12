@@ -28,7 +28,6 @@ import { AuthedImage, MoveButtons } from "@/components";
 
 import {
   IMAGE_DROPZONE_NOTE,
-  IMAGE_MAX_BYTES,
   IMAGE_NO_REPLACE_NOTE,
 } from "../../products.constants";
 import type {
@@ -38,6 +37,7 @@ import type {
 } from "../../products.types";
 import { EditorCard } from "../editor-card";
 import { useProductEditor } from "../product-editor/ProductEditor.context";
+import { toUploadableImage } from "../quick-fill-card/QuickFillCard.utils";
 import {
   defaultAltText,
   liveVariants,
@@ -51,6 +51,13 @@ const WHOLE_PRODUCT = "whole";
 /** What a variant is called where there is room for one line. */
 function variantName(variant: VariantDraft): string {
   return variant.sku.trim() || variant.name_suffix.trim() || "New variant";
+}
+
+/** Why a dropped file could not be made uploadable, as a sentence. */
+function refusalReason(reason: unknown): string {
+  return reason instanceof Error
+    ? reason.message
+    : "It could not be prepared for upload.";
 }
 
 /** After a change, exactly one surviving image is primary — the first, if none claims it. */
@@ -81,6 +88,7 @@ export function MediaCard() {
   const { isLoading } = useFormControls();
   const { holdFile, releaseFile } = useProductEditor();
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   const images = form.values.images;
   const setImages = (next: ImageDraft[]) =>
@@ -93,23 +101,56 @@ export function MediaCard() {
       ),
     );
 
-  const handleDrop = (dropped: File[]) => {
-    const staged = dropped.map((file): ImageDraft => {
-      const key = newKey("image");
-      holdFile(key, file);
-      return {
-        key,
-        id: null,
-        url: "",
-        previewUrl: URL.createObjectURL(file),
-        fileName: file.name,
-        alt_text: "",
-        is_primary: false,
-        variantKey: null,
-        removed: false,
-      };
-    });
-    setImages([...images, ...staged]);
+  /**
+   * The backend takes JPEG, PNG and WEBP up to 5 MB. Anything else the browser
+   * can read — HEIC on Safari, AVIF, GIF, a large camera JPEG — is converted
+   * here rather than staged and refused on Save. What cannot be read is named.
+   */
+  const handleDrop = async (dropped: File[]) => {
+    setPreparing(true);
+    const results = await Promise.allSettled(
+      dropped.map((file) =>
+        toUploadableImage(file, file.name.replace(/\.[^.]+$/, "") || "image"),
+      ),
+    );
+    setPreparing(false);
+    const files = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    );
+    const refusals = results.flatMap((result, index) =>
+      result.status === "rejected"
+        ? [`${dropped[index]?.name}: ${refusalReason(result.reason)}`]
+        : [],
+    );
+    if (refusals.length > 0) {
+      notifications.show({
+        color: "red",
+        title: "Not added",
+        message: refusals.join(" "),
+      });
+    }
+    // Read the images afresh: the conversion is async, and the operator may
+    // have changed the list meanwhile.
+    form.setFieldValue(
+      "images",
+      withOnePrimary([...form.getValues().images, ...files.map(stage)]),
+    );
+  };
+
+  const stage = (file: File): ImageDraft => {
+    const key = newKey("image");
+    holdFile(key, file);
+    return {
+      key,
+      id: null,
+      url: "",
+      previewUrl: URL.createObjectURL(file),
+      fileName: file.name,
+      alt_text: "",
+      is_primary: false,
+      variantKey: null,
+      removed: false,
+    };
   };
 
   const handleRemove = (image: ImageDraft) => {
@@ -161,9 +202,9 @@ export function MediaCard() {
       <Dropzone
         accept={IMAGE_MIME_TYPE}
         disabled={isLoading}
-        maxSize={IMAGE_MAX_BYTES}
+        loading={preparing}
         p="md"
-        onDrop={handleDrop}
+        onDrop={(files) => void handleDrop(files)}
         onReject={(rejections) =>
           notifications.show({
             color: "red",
