@@ -48,7 +48,10 @@ export interface Product {
 interface ProductCardProps {
   product?: Product;
   isLoading?: boolean;
-  /** Corner flag, e.g. "Sale". Rendered red and upper-cased in the top-left. */
+  /**
+   * Corner flag, e.g. "Sale". Rendered red and upper-cased, flush in the
+   * top-left corner. A discounted product shows "Save X%" there instead.
+   */
   badge?: string;
   href?: string;
   onClick?: () => void;
@@ -93,6 +96,7 @@ export function ProductCard({
   const productHref =
     href ?? `/${product.group ?? DEFAULT_GROUP}/${product.id}`;
   const discount = discountPercent(product.price, product.originalPrice);
+  const flag = discount !== null ? `Save ${discount}%` : badge;
 
   return (
     <Paper
@@ -116,19 +120,22 @@ export function ProductCard({
     >
       {/* Outside the block below so the flag stays put while the card
           content slides up on hover. */}
-      {badge && (
+      {flag && (
         <Badge
-          radius="xs"
           size="sm"
           variant="filled"
           color={SALE.color}
           tt="uppercase"
           pos="absolute"
-          top={8}
-          left={8}
-          style={{ zIndex: 2, letterSpacing: "0.06em" }}
+          top={0}
+          left={0}
+          style={{
+            zIndex: 2,
+            letterSpacing: "0.06em",
+            borderRadius: "0 0 var(--mantine-radius-xs) 0",
+          }}
         >
-          {badge}
+          {flag}
         </Badge>
       )}
 
@@ -225,16 +232,6 @@ export function ProductCard({
                     style={{ whiteSpace: "nowrap" }}
                   >
                     Rs. {product.originalPrice.toLocaleString("en-IN")}
-                  </Text>
-                )}
-                {discount !== null && (
-                  <Text
-                    size="xs"
-                    fw={600}
-                    c={SALE.textColor}
-                    style={{ whiteSpace: "nowrap" }}
-                  >
-                    {discount}% off
                   </Text>
                 )}
               </Group>
